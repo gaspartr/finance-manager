@@ -6,7 +6,7 @@ income, expenses and investments. Two parts:
 | Part | Language | Runs on | Does |
 |---|---|---|---|
 | App (`index.html`, `sw.js`, `manifest.webmanifest`) | JavaScript, HTML, CSS, D3 | the browser (installable PWA on iPhone and PC), hosted on GitHub Pages | Google sign-in, reads gestor read-only through the Sheets API and draws the dashboard |
-| Analytics (`analytics/`) | Python 3.12 | GitHub Actions | nightly snapshot of the investment portfolio, written back to gestor; tested with pytest |
+| Analytics (`analytics/`) | Python 3.12, pandas | GitHub Actions | nightly snapshot of the portfolio, then time- and money-weighted returns, monthly attribution and a rebalancing projection, written back to gestor; tested with pytest |
 
 Nothing from the spreadsheet is stored in this repository, and the scripts never print amounts
 (the Actions logs of a public repository are public).
@@ -18,6 +18,7 @@ Nothing from the spreadsheet is stored in this repository, and the scripts never
                                                                           ▲
  GitHub Actions, 23:30 every night ──▶ python -m finance snapshot ──writes one row
                                        (service account)                 in "📸 portfolio history"
+                                   ──▶ python -m finance analytics ──rewrites "🧮 portfolio analytics"
 ```
 
 The app's "Portfolio over time" chart reads that history.
@@ -27,11 +28,15 @@ The app's "Portfolio over time" chart reads that history.
 ```
 analytics/
   finance/
-    config.py     where things live in gestor + settings from environment variables
-    sheets.py     the only module that talks to Google Sheets (gspread, service account)
-    snapshot.py   the snapshot logic: pure functions, no internet
-    __main__.py   command line: python -m finance snapshot
-  tests/          pytest, with a fake spreadsheet
+    config.py       where things live in gestor + settings from environment variables
+    sheets.py       the only module that talks to Google Sheets (gspread, service account)
+    snapshot.py     the nightly snapshot: pure functions, no internet
+    performance.py  time-weighted and money-weighted (XIRR) returns, drawdown, monthly table (pandas)
+    rebalance.py    the spreadsheet's contribution rule, simulated month by month (5/25 bands)
+    analytics.py    reads gestor, runs the two modules above, rewrites the analytics tab
+    __main__.py     command line: python -m finance snapshot | analytics
+  tests/            pytest, with a fake spreadsheet (the XIRR solver is checked against Excel's example)
+docs/design-notes.md  why it's built this way: TWR vs MWR, the solver, the 5/25 rule, trade-offs
 ```
 
 Design choices:
@@ -41,6 +46,7 @@ Design choices:
 - **Idempotent.** Running twice on the same day overwrites that day's row instead of adding one.
 - **Fails safe.** If prices are still loading (`#N/A`), it skips the night rather than saving a wrong value.
 - **Time zone aware.** "Today" is today in Buenos Aires, not on the server.
+- **Two returns.** Time-weighted (how good the investments are) and money-weighted (how my money did, like XIRR); per-year figures only after a full year.
 
 Run it locally:
 
@@ -51,6 +57,7 @@ python -m pytest                      # tests
 export GESTOR_SPREADSHEET_ID=...      # the spreadsheet id
 export GOOGLE_SERVICE_ACCOUNT_JSON="$(cat key.json)"
 python -m finance snapshot
+python -m finance analytics
 ```
 
 In GitHub, the same two values are repository secrets used by `.github/workflows/snapshot.yml`.
