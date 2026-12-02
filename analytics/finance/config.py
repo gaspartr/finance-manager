@@ -17,6 +17,21 @@ FIRST_DATA_ROW = 6                       # row 5 holds the column headers
 TOTALS_RANGE = "'💼 investments'!J6:K11"  # label / value pairs: value (USD), net invested (USD)...
 FX_RANGE = "'📊 dashboard'!I8"            # BNA exchange rate (ARS per USD)
 HISTORY_DATES_RANGE = f"'{SNAPSHOT_SHEET}'!B{FIRST_DATA_ROW}:B2000"
+HISTORY_RANGE = f"'{SNAPSHOT_SHEET}'!B{FIRST_DATA_ROW}:D2000"  # date | value (USD) | net invested (USD)
+CLASSES_RANGE = "'💼 investments'!B6:D12"       # asset class | target | value (USD), until "total"
+CONTRIBUTION_RANGE = "'📊 dashboard'!I11"         # monthly investment contribution (USD)
+
+# --- The tab Python writes (portfolio analytics). Its number formats expect this layout. ---
+ANALYTICS_SHEET = "🧮 portfolio analytics"
+SUMMARY_CELL = "B6"       # label | value, one metric per row
+MONTHLY_CELL = "E6"       # one row per month
+REBALANCE_CELL = "L6"     # one row per asset class
+UPDATED_CELL = "B4"       # "updated dd/mm/yyyy"
+ANALYTICS_CLEAR = [f"'{ANALYTICS_SHEET}'!B4", f"'{ANALYTICS_SHEET}'!B6:C30",
+                   f"'{ANALYTICS_SHEET}'!E6:J400", f"'{ANALYTICS_SHEET}'!L6:Q30"]
+# "5/25 rule": on target within 5 percentage points or 25 % of the target, whichever is smaller.
+REBALANCE_BAND_ABSOLUTE = 0.05
+REBALANCE_BAND_RELATIVE = 0.25
 
 # gestor's own time zone: "today" means today in Buenos Aires, not on the server.
 TIMEZONE = "America/Argentina/Buenos_Aires"
