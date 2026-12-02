@@ -1,0 +1,11 @@
+# Never commit credentials
+key.json
+*.json.key
+service-account*.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

@@ -1,11 +1,64 @@
 # finance manager
 
-Personal finance dashboard for **gestor** (Google Sheets). It runs entirely in the browser:
-you sign in with Google, it reads the spreadsheet (read-only) and draws the dashboard.
-Nothing from the spreadsheet is stored in this repository.
+Personal finance dashboard on top of **gestor**, a Google Sheets workbook where I log
+income, expenses and investments. Two parts:
 
-- `index.html` — the app (settings at the top of the first script: Google client and the ranges it reads)
-- `manifest.webmanifest`, icons — so it installs as an app on iPhone and on the PC
-- `sw.js` — keeps the app's own files for fast, offline start (never the data)
+| Part | Language | Runs on | Does |
+|---|---|---|---|
+| App (`index.html`, `sw.js`, `manifest.webmanifest`) | JavaScript, HTML, CSS, D3 | the browser (installable PWA on iPhone and PC), hosted on GitHub Pages | Google sign-in, reads gestor read-only through the Sheets API and draws the dashboard |
+| Analytics (`analytics/`) | Python 3.12 | GitHub Actions | nightly snapshot of the investment portfolio, written back to gestor; tested with pytest |
+
+Nothing from the spreadsheet is stored in this repository, and the scripts never print amounts
+(the Actions logs of a public repository are public).
+
+## How the pieces fit
+
+```
+ iPhone / PC ──sign in with Google──▶ app (GitHub Pages) ──read-only──▶ gestor (Google Sheets)
+                                                                          ▲
+ GitHub Actions, 23:30 every night ──▶ python -m finance snapshot ──writes one row
+                                       (service account)                 in "📸 portfolio history"
+```
+
+The app's "Portfolio over time" chart reads that history.
+
+## Analytics (Python)
+
+```
+analytics/
+  finance/
+    config.py     where things live in gestor + settings from environment variables
+    sheets.py     the only module that talks to Google Sheets (gspread, service account)
+    snapshot.py   the snapshot logic: pure functions, no internet
+    __main__.py   command line: python -m finance snapshot
+  tests/          pytest, with a fake spreadsheet
+```
+
+Design choices:
+
+- **I/O kept at the edge.** `snapshot.py` works with plain lists and gets the spreadsheet
+  through a small `SheetsGateway` protocol, so the tests swap in a fake and run in milliseconds.
+- **Idempotent.** Running twice on the same day overwrites that day's row instead of adding one.
+- **Fails safe.** If prices are still loading (`#N/A`), it skips the night rather than saving a wrong value.
+- **Time zone aware.** "Today" is today in Buenos Aires, not on the server.
+
+Run it locally:
+
+```bash
+cd analytics
+pip install -r requirements-dev.txt
+python -m pytest                      # tests
+export GESTOR_SPREADSHEET_ID=...      # the spreadsheet id
+export GOOGLE_SERVICE_ACCOUNT_JSON="$(cat key.json)"
+python -m finance snapshot
+```
+
+In GitHub, the same two values are repository secrets used by `.github/workflows/snapshot.yml`.
+
+## App
+
+- `index.html` — settings at the top of the first script (Google OAuth client and the ranges it reads)
+- `manifest.webmanifest`, icons — installable on iPhone ("Add to Home Screen") and on Chrome/Edge
+- `sw.js` — caches the app's own files for a fast, offline start (never the data)
 
 Live at https://gaspartr.github.io/finance-manager/

@@ -68,7 +68,7 @@ html, body { margin: 0; background: #151413; }
 .gg-tile .val { font-family: var(--gg-font); font-weight: 600; letter-spacing: -0.02em; font-size: 1.6rem; line-height: 1.1; overflow-wrap: anywhere; }
 .gg-tile .cmp { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .gg-tile.is-key { background: var(--color-bg); border-color: var(--gg-naranja); }
-.gg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.gg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); align-items: stretch; }
 .gg-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
 .gg-card h3 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
 .gg-card h4 { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
@@ -83,6 +83,8 @@ html, body { margin: 0; background: #151413; }
 .gg-sw.s-meta { background: none; border-top: 2px dashed var(--color-fg); height: 0; width: 14px; border-radius: 0; }
 .gg-chart { position: relative; min-height: 200px; }
 .gg-chart-tall { min-height: 270px; }
+/* The reserved height only matters while loading; once drawn, a chart is as tall as its content */
+.gg-chart:has(svg), .gg-chart:has(.gg-empty) { min-height: 0; }
 .gg-chart svg { display: block; overflow: visible; }
 .gg-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--gg-font); }
 .gg-chart .domain, .gg-chart .tick line { stroke: var(--cds-chart-axis); }
