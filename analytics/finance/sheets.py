@@ -13,7 +13,7 @@ Grid = list[list[Any]]  # rows of cells, as Google Sheets returns them
 
 
 class SheetsGateway(Protocol):
-    """What the rest of the code needs from a spreadsheet: read ranges, write a row."""
+    """What the rest of the code needs from a spreadsheet: read ranges, write cells, clear cells."""
 
     def read(self, ranges: list[str]) -> list[Grid]:
         """Return one grid per range, in the same order. Dates come as serial numbers."""
@@ -21,6 +21,14 @@ class SheetsGateway(Protocol):
 
     def write_row(self, sheet: str, row: int, first_col: str, values: list[Any]) -> None:
         """Write `values` into `sheet`, starting at column `first_col` of `row`."""
+        ...
+
+    def write_block(self, sheet: str, top_left: str, rows: Grid) -> None:
+        """Write a block of rows into `sheet`, with its top-left corner at `top_left` (e.g. "E6")."""
+        ...
+
+    def clear(self, ranges: list[str]) -> None:
+        """Empty these ranges (values only; the formatting stays)."""
         ...
 
 
@@ -46,15 +54,26 @@ class GspreadGateway:
         return [block.get("values", []) for block in answer.get("valueRanges", [])]
 
     def write_row(self, sheet: str, row: int, first_col: str, values: list[Any]) -> None:
+        self.write_block(sheet, f"{first_col}{row}", [values])
+
+    def write_block(self, sheet: str, top_left: str, rows: Grid) -> None:
         from gspread.utils import ValueInputOption, rowcol_to_a1
 
-        start = f"{first_col}{row}"
-        last_col = rowcol_to_a1(row, _column_number(first_col) + len(values) - 1)
+        if not rows:
+            return
+        width = max(len(row) for row in rows)
+        padded = [list(row) + [""] * (width - len(row)) for row in rows]  # the API wants a rectangle
+        letters = "".join(char for char in top_left if char.isalpha())
+        first_row = int(top_left[len(letters):])
+        bottom_right = rowcol_to_a1(first_row + len(rows) - 1, _column_number(letters) + width - 1)
         # RAW: store exactly these numbers (a date goes in as its serial number and
-        # the column's date format shows it as dd/mm/yyyy).
+        # the cell's date format shows it as dd/mm/yyyy).
         self._book.worksheet(sheet).update(
-            [values], range_name=f"{start}:{last_col}", value_input_option=ValueInputOption.raw
+            padded, range_name=f"{top_left}:{bottom_right}", value_input_option=ValueInputOption.raw
         )
+
+    def clear(self, ranges: list[str]) -> None:
+        self._book.values_batch_clear(body={"ranges": ranges})
 
 
 def _column_number(letters: str) -> int:
