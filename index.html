@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>finance manager</title>
+<meta name="description" content="Personal finance dashboard that reads the gestor spreadsheet.">
+<meta name="theme-color" content="#151413">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="finance">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+/* Solo modo oscuro: estos colores pisan los del tema del lector */
+:root { color-scheme: dark; }
+html, body { margin: 0; background: #151413; }
+#dash-root {
+  color-scheme: dark;
+  --color-bg: #151413; --color-panel: #1E1D1B; --color-fg: #F1EFE9; --color-fg-muted: #A7A49B; --color-border-line: #33312D;
+  --color-ok: #7CC47F; --color-warn: #E3A857; --color-bad: #EC7B6B;
+  --cds-text-secondary: #A7A49B; --cds-chart-grid: #2B2A27; --cds-chart-axis: #4A4843; --cds-chart-muted: #5C5A54;
+  --cds-chart-reference: #8C897F; --cds-chart-status-critical: #EC7B6B;
+  --cds-surface-popover: #262522; --cds-border: #3A3834; --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, .5);
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 500; --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 24px; --cds-radius: 12px;
+  --cds-dur-slow: .35s; --cds-ease-out: cubic-bezier(.2, .8, .2, 1);
+  background: var(--color-bg); color: var(--color-fg);
+  max-width: 1280px; margin: 0 auto; box-sizing: border-box; min-height: 100vh;
+  padding: calc(28px + env(safe-area-inset-top)) calc(32px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(32px + env(safe-area-inset-left));
+  font-family: "Manrope", "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.45; -webkit-text-size-adjust: 100%;
+}
+#dash-root *, #dash-root *::before, #dash-root *::after { box-sizing: border-box; }
+#dash-root [hidden] { display: none !important; }
+@media (max-width: 640px) { #dash-root { padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); --cds-font-size-title: 26px; } }
+#dash-root .dash-select { appearance: none; -webkit-appearance: none; font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 8px 34px 8px 12px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23A7A49B' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+@media (max-width: 640px) { #dash-root .dash-select { font-size: 16px; } }
+.dash-skeleton { }
+.gg { --gg-font: "Manrope", "Helvetica Neue", Arial, sans-serif; font-family: var(--gg-font); --gg-naranja: #E36C0A; --gg-naranja-claro: #F4B183; --gg-gris: #9A9893; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-variant-numeric: tabular-nums; }
+.gg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--cds-gap-sm) var(--cds-gap-lg); }
+.gg-title { font-family: var(--gg-font); font-weight: 700; letter-spacing: -0.025em; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+.gg-sub { color: var(--color-fg-muted); margin: 4px 0 0; max-width: 68ch; }
+.gg-links { display: flex; gap: var(--cds-gap-md); flex-wrap: wrap; margin: 0; font-size: var(--cds-font-size-caption); }
+.gg-links a { color: var(--color-fg); text-decoration-color: var(--gg-naranja); text-underline-offset: 3px; }
+.gg-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border-line); }
+.gg-tab { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 10px 16px; font: inherit; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); cursor: pointer; }
+.gg-tab:hover { color: var(--color-fg); }
+.gg-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--gg-naranja); }
+.gg-tab:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 2px; }
+.gg-section { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.gg-bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; justify-content: space-between; }
+.gg-lead { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0; max-width: 62ch; min-width: 0; text-wrap: pretty; }
+.gg-bar > .gg-lead { flex: 1 1 320px; }
+.gg-lead b { font-weight: var(--cds-font-weight-medium); }
+.gg-month { display: flex; flex-direction: column; gap: 4px; }
+.gg-cap { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.gg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.gg-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.gg-tile .val { font-family: var(--gg-font); font-weight: 600; letter-spacing: -0.02em; font-size: 1.6rem; line-height: 1.1; overflow-wrap: anywhere; }
+.gg-tile .cmp { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gg-tile.is-key { background: var(--color-bg); border-color: var(--gg-naranja); }
+.gg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.gg-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.gg-card h3 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.gg-card h4 { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.gg-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; max-width: 70ch; }
+.gg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; padding: 0; list-style: none; }
+.gg-legend li { display: flex; align-items: center; gap: 6px; }
+.gg-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.gg-sw.s-ing { background: var(--color-fg); }
+.gg-sw.s-gas { background: var(--gg-gris); }
+.gg-sw.s-aho { background: var(--gg-naranja-claro); }
+.gg-sw.s-inv { background: var(--gg-naranja); }
+.gg-sw.s-meta { background: none; border-top: 2px dashed var(--color-fg); height: 0; width: 14px; border-radius: 0; }
+.gg-chart { position: relative; min-height: 200px; }
+.gg-chart-tall { min-height: 270px; }
+.gg-chart svg { display: block; overflow: visible; }
+.gg-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--gg-font); }
+.gg-chart .domain, .gg-chart .tick line { stroke: var(--cds-chart-axis); }
+.gg-chart .gg-grid line { stroke: var(--cds-chart-grid); }
+.gg-chart .gg-grid .domain { display: none; }
+.gg-chart .lbl { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-family: var(--gg-font); }
+.gg-chart .lbl-muted { fill: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-family: var(--gg-font); }
+.gg-chart .grp { fill: var(--color-fg-muted); font-size: 11px; letter-spacing: .06em; font-family: var(--gg-font); }
+.gg-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 6px; padding: 6px 9px; font-size: var(--cds-font-size-caption); line-height: 1.45; white-space: nowrap; z-index: 3; }
+.gg-tip .t { font-weight: var(--cds-font-weight-medium); }
+.gg-empty { color: var(--color-fg-muted); margin: 0; padding: var(--cds-pad-sm) 0; }
+.gg-table-wrap { overflow-x: auto; }
+.gg-table { width: 100%; border-collapse: collapse; }
+.gg-table th { text-align: left; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); border-bottom: 1px solid var(--color-border-line); padding: 6px 8px; white-space: nowrap; }
+.gg-table td { padding: 7px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.gg-table .num { text-align: right; }
+.gg-table tr.is-total td { font-weight: var(--cds-font-weight-medium); border-bottom: 0; }
+.gg-table tr.is-fima td { color: var(--color-fg-muted); border-bottom: 0; }
+.gg-table td.neg { color: var(--gg-naranja); font-weight: var(--cds-font-weight-medium); }
+.gg-table td.gg-wrap { white-space: normal; }
+.gg-table .gg-sub2 { display: block; margin-top: 2px; font-size: var(--cds-font-size-caption); line-height: 1.35; color: var(--color-fg-muted); font-weight: 400; }
+#card-proximo-aporte .gg-table th.num { white-space: normal; }
+@media (max-width: 560px) { .gg-table th, .gg-table td { padding-left: 6px; padding-right: 6px; } }
+.gg-tile .val { white-space: nowrap; }
+@media (max-width: 560px) { .gg-tile .val { font-size: 1.3rem; } .gg-big .val { font-size: 1.7rem; } }
+/* Sign-in screen */
+.gg.is-out > :not(.gg-login) { display: none !important; }
+.gg:not(.is-out) > .gg-login { display: none !important; }
+.gg-login { min-height: 72vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+.gg-login img { border-radius: 20px; }
+.gg-login .gg-sub { max-width: 38ch; margin: 0; }
+.gg-btn { appearance: none; border: 0; border-radius: 999px; background: var(--gg-naranja); color: #151413; font: inherit; font-size: 15px; font-weight: 700; padding: 12px 24px; cursor: pointer; }
+.gg-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+.gg-meta a { cursor: pointer; }
+html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
+.gg-dl { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--cds-gap-md); margin: 0; }
+.gg-dl dt { color: var(--color-fg-muted); }
+.gg-dl dd { margin: 0; text-align: right; }
+.gg-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.gg-big .val { font-family: var(--gg-font); font-weight: 600; letter-spacing: -0.02em; font-size: 2rem; line-height: 1.1; }
+.gg-big .alt { color: var(--color-fg-muted); }
+.gg-progress { height: 10px; background: var(--color-border-line); border-radius: 999px; overflow: hidden; }
+.gg-progress-fill { height: 100%; background: var(--gg-naranja); border-radius: 999px; }
+.gg [data-dash-source-state=refreshing] { opacity: .5; }
+@media (prefers-reduced-motion: no-preference) { .gg-progress-fill { transition: width var(--cds-dur-slow) var(--cds-ease-out); } }
+@media print { .gg-section[hidden] { display: flex !important; break-before: page; } .gg-tabs { display: none; } }
+.gg:not(.is-es) .t-es, .gg.is-es .t-en { display: none !important; }
+.gg-tools { display: flex; align-items: center; gap: var(--cds-gap-md); flex-wrap: wrap; }
+.gg-lang { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-panel); }
+.gg-lang-btn { appearance: none; border: 0; background: none; color: var(--color-fg-muted); font: inherit; font-size: var(--cds-font-size-caption); font-weight: 700; letter-spacing: .06em; padding: 4px 11px; border-radius: 999px; cursor: pointer; }
+.gg-lang-btn:hover { color: var(--color-fg); }
+.gg-lang-btn[aria-pressed="true"] { background: var(--gg-naranja); color: #151413; }
+.gg-lang-btn:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 2px; }
+.gg-meta { margin: 8px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gg-meta a { color: var(--color-fg); text-decoration-color: var(--gg-naranja); text-underline-offset: 3px; }
+.gg-alert { margin: 0; padding: 10px 14px; border: 1px solid var(--color-bad); border-radius: var(--cds-radius); background: rgba(236, 123, 107, .08); font-size: var(--cds-font-size-caption); }
+</style>
+</head>
+<body>
+<div id="dash-root" lang="en">
+<div class="gg" id="gestor">
+  <section class="gg-login" id="gg-login" aria-labelledby="gg-login-title">
+    <img src="icon-192.png" alt="" width="80" height="80">
+    <h1 class="gg-title" id="gg-login-title"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
+    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app only reads the spreadsheet; it never changes it.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app solo lee la planilla; nunca la modifica.</span></p>
+    <button class="gg-btn" type="button" id="gg-entrar"><span class="t-en" lang="en">Sign in with Google</span><span class="t-es" lang="es">Entrar con Google</span></button>
+    <p class="gg-note" id="gg-login-msg" hidden><span class="t-en" lang="en">Google didn’t let the app in. Try again; if it keeps happening, check the Google Cloud client.</span><span class="t-es" lang="es">Google no dejó entrar a la app. Probá de nuevo; si se repite, revisá el cliente en Google Cloud.</span></p>
+  </section>
+
+  <header class="gg-head">
+    <div>
+      <h1 class="gg-title" id="titulo"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
+      <p class="gg-sub"><span class="t-en" lang="en">Reads your gestor spreadsheet in Google Sheets: transactions, monthly history, investments and the dashboard. Whatever you enter there shows up here when you open or refresh the page.</span><span class="t-es" lang="es">Lee tu planilla gestor de Google Sheets: transactions, monthly history, investments y el dashboard. Lo que cargues ahí aparece acá cuando abrís o actualizás la página.</span></p>
+      <p class="gg-meta"><span data-draw="leido">—</span> · <a href="#" id="gg-refresh" role="button"><span class="t-en" lang="en">↻ Refresh</span><span class="t-es" lang="es">↻ Actualizar</span></a> · <a href="#" id="gg-salir" role="button"><span class="t-en" lang="en">Sign out</span><span class="t-es" lang="es">Salir</span></a></p>
+    </div>
+    <div class="gg-tools">
+      <div class="gg-lang" role="group" aria-label="Language · Idioma">
+        <button class="gg-lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en" title="English">EN</button>
+        <button class="gg-lang-btn" type="button" data-lang="es" aria-pressed="false" lang="es" title="Español">ES</button>
+      </div>
+      <p class="gg-links" id="links"><a href="https://docs.google.com/spreadsheets/d/1wvEh8nPvUKRjlaUJJx4ICagD9tQuqNv8fjfHgjS7al4/edit" target="_blank" rel="noopener"><span class="t-en" lang="en">Open gestor</span><span class="t-es" lang="es">Abrir gestor</span></a></p>
+    </div>
+  </header>
+
+  <p class="gg-alert" data-draw="alerta" role="status" hidden></p>
+
+  <nav class="gg-tabs" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
+    <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
+    <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
+  </nav>
+
+  <!-- ===================== FINANZAS ===================== -->
+  <section class="gg-section" id="finanzas" role="tabpanel" aria-labelledby="tab-finanzas">
+    <div class="gg-bar">
+      <p class="gg-lead" id="fin-lead">
+        <span data-draw="fin-lead-switch"></span>
+        <span class="fin-lead-data"><span class="t-en" lang="en">In <b data-draw="mes-nombre">—</b>, <b data-draw="kpi" data-k="Ingresos" data-source="historico">—</b> came in, you spent <b data-draw="kpi" data-k="Gastos" data-source="historico">—</b> and set aside <b data-draw="kpi" data-k="Tasa de ahorro e inversión" data-source="historico">—</b> of your income for savings and investing.</span><span class="t-es" lang="es">En <b data-draw="mes-nombre">—</b> entraron <b data-draw="kpi" data-k="Ingresos" data-source="historico">—</b>, gastaste <b data-draw="kpi" data-k="Gastos" data-source="historico">—</b> y separaste <b data-draw="kpi" data-k="Tasa de ahorro e inversión" data-source="historico">—</b> del ingreso para ahorro e inversión.</span></span>
+        <span class="fin-lead-empty" hidden><span class="t-en" lang="en">No transactions for <b data-draw="mes-nombre">—</b> yet. Add them in the transactions tab of gestor or with the shortcut.</span><span class="t-es" lang="es">Todavía no hay movimientos de <b data-draw="mes-nombre">—</b>. Cargalos en transactions de gestor o con el atajo.</span></span>
+      </p>
+      <label class="gg-month" for="mes"><span class="gg-cap"><span class="t-en" lang="en">Month</span><span class="t-es" lang="es">Mes</span></span><select class="dash-select" id="mes" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes" data-source="historico"></select></label>
+    </div>
+
+    <div class="gg-tiles" id="fin-kpis" data-fetchpriority="high">
+      <div class="gg-tile" id="kpi-ingresos"><span class="gg-cap"><span class="t-en" lang="en">Income</span><span class="t-es" lang="es">Ingresos</span></span><span class="val" data-draw="kpi" data-k="Ingresos" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Salary and other income</span><span class="t-es" lang="es">Sueldo y otros ingresos</span></span></div>
+      <div class="gg-tile" id="kpi-gastos"><span class="gg-cap"><span class="t-en" lang="en">Expenses</span><span class="t-es" lang="es">Gastos</span></span><span class="val" data-draw="kpi" data-k="Gastos" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Card purchases count in the month you buy</span><span class="t-es" lang="es">Con tarjeta, en el mes de la compra</span></span></div>
+      <div class="gg-tile" id="kpi-ahorro"><span class="gg-cap"><span class="t-en" lang="en">Savings</span><span class="t-es" lang="es">Ahorro</span></span><span class="val" data-draw="kpi" data-k="Ahorro" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Emergency fund</span><span class="t-es" lang="es">Fondo de emergencia</span></span></div>
+      <div class="gg-tile" id="kpi-inversion"><span class="gg-cap"><span class="t-en" lang="en">Investing</span><span class="t-es" lang="es">Inversión</span></span><span class="val" data-draw="kpi" data-k="Inversión" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Buys from the trades table</span><span class="t-es" lang="es">Compras de la tabla trades</span></span></div>
+      <div class="gg-tile is-key" id="kpi-tasa"><span class="gg-cap"><span class="t-en" lang="en">Savings &amp; investing rate</span><span class="t-es" lang="es">Tasa de ahorro e inversión</span></span><span class="val" data-draw="kpi" data-k="Tasa de ahorro e inversión" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Ramsey recommends 15%</span><span class="t-es" lang="es">Ramsey pide 15%</span></span></div>
+      <div class="gg-tile" id="kpi-resultado"><span class="gg-cap"><span class="t-en" lang="en">Left over</span><span class="t-es" lang="es">Te sobró</span></span><span class="val" data-draw="kpi" data-k="Resultado del mes" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Income − expenses − savings &amp; investing</span><span class="t-es" lang="es">Ingresos − gastos − ahorro e inversión</span></span></div>
+    </div>
+
+    <div class="gg-cols">
+      <article class="gg-card" id="card-categorias">
+        <h3><span class="t-en" lang="en">By category</span><span class="t-es" lang="es">Por categoría</span></h3>
+        <p class="gg-note"><span class="t-en" lang="en">What came in and went out this month, category by category.</span><span class="t-es" lang="es">Lo que entró y salió en el mes, categoría por categoría.</span></p>
+        <ul class="gg-legend"><li><span class="gg-sw s-ing"></span><span class="t-en" lang="en">Income</span><span class="t-es" lang="es">Ingreso</span></li><li><span class="gg-sw s-gas"></span><span class="t-en" lang="en">Expense</span><span class="t-es" lang="es">Gasto</span></li><li><span class="gg-sw s-aho"></span><span class="t-en" lang="en">Savings</span><span class="t-es" lang="es">Ahorro</span></li><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Investing</span><span class="t-es" lang="es">Inversión</span></li></ul>
+        <div class="gg-chart" data-draw="cat-chart" data-source="categorias_mes"></div>
+      </article>
+
+      <article class="gg-card" id="card-patrimonio">
+        <h3><span class="t-en" lang="en">Net worth</span><span class="t-es" lang="es">Patrimonio neto</span></h3>
+        <div class="gg-big"><span class="val" data-draw="res" data-k="approximate net worth (USD)" data-fmt="usd" data-source="patrimonio">—</span><span class="alt"><span class="t-en" lang="en">at the BNA dollar rate of</span><span class="t-es" lang="es">al dólar BNA de</span> <span data-draw="res" data-k="exchange rate (ARS per USD) · BNA billete, venta" data-fmt="ars" data-source="config">—</span></span></div>
+        <dl class="gg-dl">
+          <dt><span class="t-en" lang="en">Emergency fund</span><span class="t-es" lang="es">Fondo de emergencia</span></dt><dd data-draw="res" data-k="emergency fund to date (ARS)" data-fmt="ars" data-source="patrimonio">—</dd>
+          <dt><span class="t-en" lang="en">Investment portfolio</span><span class="t-es" lang="es">Cartera de inversión</span></dt><dd data-draw="res" data-k="investment portfolio (USD)" data-fmt="usd" data-source="patrimonio">—</dd>
+          <dt><span class="t-en" lang="en">Credit card debt</span><span class="t-es" lang="es">Deuda de la tarjeta</span></dt><dd data-draw="res" data-k="credit card balance (ARS)" data-fmt="ars" data-source="patrimonio">—</dd>
+        </dl>
+        <h4><span class="t-en" lang="en">Emergency fund</span><span class="t-es" lang="es">Fondo de emergencia</span></h4>
+        <div class="gg-progress" role="img" aria-label="Emergency fund progress" data-draw="fondo-bar" data-source="patrimonio"></div>
+        <p class="gg-note"><span data-draw="res" data-k="emergency fund to date (ARS)" data-fmt="ars" data-source="patrimonio">—</span> <span class="t-en" lang="en">of</span><span class="t-es" lang="es">de</span> <span data-draw="res" data-k="emergency fund target (ARS)" data-fmt="ars" data-source="config">—</span> (<span data-draw="res" data-k="emergency fund progress" data-fmt="pct" data-source="patrimonio">—</span>). <span class="t-en" lang="en"><span data-draw="falta" data-source="fondo_falta">—</span> to go.</span><span class="t-es" lang="es">Te faltan <span data-draw="falta" data-source="fondo_falta">—</span>.</span></p>
+      </article>
+    </div>
+
+    <article class="gg-card" id="card-anio">
+      <h3><span class="t-en" lang="en">Month by month</span><span class="t-es" lang="es">Mes a mes</span></h3>
+      <ul class="gg-legend"><li><span class="gg-sw s-ing"></span><span class="t-en" lang="en">Income</span><span class="t-es" lang="es">Ingresos</span></li><li><span class="gg-sw s-gas"></span><span class="t-en" lang="en">Expenses</span><span class="t-es" lang="es">Gastos</span></li><li><span class="gg-sw s-aho"></span><span class="t-en" lang="en">Savings</span><span class="t-es" lang="es">Ahorro</span></li><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Investing</span><span class="t-es" lang="es">Inversión</span></li></ul>
+      <div class="gg-chart" data-draw="anio-chart" data-source="historico"></div>
+    </article>
+
+    <article class="gg-card" id="card-movimientos">
+      <h3><span class="t-en" lang="en">Latest transactions</span><span class="t-es" lang="es">Últimos movimientos</span></h3>
+      <div class="gg-table-wrap">
+        <table class="gg-table" data-source="movimientos" data-row-key="date,description">
+          <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="description"><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th data-field="category"><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th data-field="payment method"><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="num" data-field="amount ARS"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th></tr></thead>
+          <tbody data-draw="mov-rows"></tbody>
+        </table>
+      </div>
+      <p class="gg-empty" data-draw="mov-empty"></p>
+    </article>
+  </section>
+
+  <!-- ===================== INVERSIONES ===================== -->
+  <section class="gg-section" id="inversiones" role="tabpanel" aria-labelledby="tab-inversiones" hidden>
+    <p class="gg-lead" id="inv-lead"><span class="t-en" lang="en">Your portfolio is worth <b data-draw="ct" data-k="value (USD)" data-fmt="usd" data-source="cartera_total">—</b> (<b data-draw="ct" data-k="value (ARS)" data-fmt="ars" data-source="cartera_total">—</b>). Against what you put in, your return is <b data-draw="ct" data-k="return (USD)" data-fmt="usd" data-source="cartera_total">—</b> (<b data-draw="ct" data-k="return %" data-fmt="pct" data-source="cartera_total">—</b>).</span><span class="t-es" lang="es">Tu cartera vale <b data-draw="ct" data-k="value (USD)" data-fmt="usd" data-source="cartera_total">—</b> (<b data-draw="ct" data-k="value (ARS)" data-fmt="ars" data-source="cartera_total">—</b>). Contra lo que pusiste, el resultado es <b data-draw="ct" data-k="return (USD)" data-fmt="usd" data-source="cartera_total">—</b> (<b data-draw="ct" data-k="return %" data-fmt="pct" data-source="cartera_total">—</b>).</span></p>
+
+    <div class="gg-tiles" id="inv-kpis" data-fetchpriority="high">
+      <div class="gg-tile is-key" id="kpi-valor"><span class="gg-cap"><span class="t-en" lang="en">Portfolio value</span><span class="t-es" lang="es">Valor de la cartera</span></span><span class="val" data-draw="ct" data-k="value (USD)" data-fmt="usd" data-source="cartera_total">—</span><span class="cmp" data-draw="ct" data-k="value (ARS)" data-fmt="ars" data-source="cartera_total">—</span></div>
+      <div class="gg-tile" id="kpi-invertido"><span class="gg-cap"><span class="t-en" lang="en">Net invested</span><span class="t-es" lang="es">Invertido neto</span></span><span class="val" data-draw="ct" data-k="net invested (USD)" data-fmt="usd" data-source="cartera_total">—</span><span class="cmp"><span class="t-en" lang="en">Buys minus sales</span><span class="t-es" lang="es">Compras menos ventas</span></span></div>
+      <div class="gg-tile" id="kpi-resultado-inv"><span class="gg-cap"><span class="t-en" lang="en">Return</span><span class="t-es" lang="es">Resultado</span></span><span class="val" data-draw="ct" data-k="return (USD)" data-fmt="usd" data-source="cartera_total">—</span><span class="cmp" data-draw="ct" data-k="return %" data-fmt="pct" data-source="cartera_total">—</span></div>
+      <div class="gg-tile" id="kpi-nucleo"><span class="gg-cap"><span class="t-en" lang="en">Core S&amp;P 500 + Nasdaq-100</span><span class="t-es" lang="es">Núcleo S&amp;P 500 + Nasdaq-100</span></span><span class="val" data-draw="ct" data-k="core S&amp;P 500 + Nasdaq-100 (USD)" data-fmt="usd" data-source="cartera_total">—</span><span class="cmp"><span class="t-en" lang="en">Goal at 65: US$2 million</span><span class="t-es" lang="es">Meta a los 65: US$ 2 millones</span></span></div>
+    </div>
+
+    <article class="gg-card" id="card-crecimiento">
+      <h3><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h3>
+      <p class="gg-note"><span class="t-en" lang="en">The orange line is what your portfolio was worth each day, from a snapshot gestor saves every night; the last point is today’s live value. The grey line is what you have put in (buys minus sales). The value history starts with the first snapshot and fills in day by day.</span><span class="t-es" lang="es">La línea naranja es lo que valía tu cartera cada día, según una foto que gestor guarda todas las noches; el último punto es el valor de hoy en vivo. La línea gris es lo que pusiste (compras menos ventas). La historia del valor arranca con la primera foto y se va completando día a día.</span></p>
+      <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></li><li><span class="gg-sw s-gas"></span><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></li></ul>
+      <div class="gg-chart gg-chart-tall" data-draw="crecimiento-chart" data-source="crecimiento"></div>
+    </article>
+
+    <div class="gg-cols">
+      <article class="gg-card" id="card-asignacion">
+        <h3><span class="t-en" lang="en">Current weight vs. target</span><span class="t-es" lang="es">Peso actual vs. objetivo</span></h3>
+        <p class="gg-note"><span class="t-en" lang="en">The bar is each class's weight in your portfolio; the line, the target from your retirement plan.</span><span class="t-es" lang="es">La barra es el peso de cada clase en tu cartera; la línea, el objetivo del plan de retiro.</span></p>
+        <div class="gg-chart" data-draw="clases-chart" data-source="clases"></div>
+      </article>
+
+      <article class="gg-card" id="card-proximo-aporte">
+        <h3><span class="t-en" lang="en">This month</span><span class="t-es" lang="es">Este mes</span></h3>
+        <p class="gg-note"><span class="t-en" lang="en">Splits this month's contribution (<span data-draw="res" data-k="monthly investment contribution (USD)" data-fmt="usd" data-source="config">—</span>) among the classes below their target: a class already above it gets nothing. The rest of your salary goes to the FIMA fund.</span><span class="t-es" lang="es">Reparte el aporte del mes (<span data-draw="res" data-k="monthly investment contribution (USD)" data-fmt="usd" data-source="config">—</span>) entre las clases que quedaron por debajo de su objetivo: la que ya está por encima no recibe nada. Lo que queda del sueldo va al FIMA.</span></p>
+        <div class="gg-table-wrap">
+          <table class="gg-table" data-source="clases" data-row-key="asset class">
+            <thead><tr><th data-field="asset class"><span class="t-en" lang="en">Class</span><span class="t-es" lang="es">Clase</span></th><th class="num" data-field="buy this month (USD)"><span class="t-en" lang="en">Buy (USD)</span><span class="t-es" lang="es">Comprar (USD)</span></th><th class="num" data-field="shortfall (USD)"><span class="t-en" lang="en">Short of target</span><span class="t-es" lang="es">Falta al objetivo</span></th></tr></thead>
+            <tbody data-draw="aporte-rows"></tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+
+    <article class="gg-card" id="card-posiciones">
+      <h3><span class="t-en" lang="en">Positions</span><span class="t-es" lang="es">Posiciones</span></h3>
+      <p class="gg-note"><span class="t-en" lang="en">Only the assets you hold. Prices come from Google Finance automatically.</span><span class="t-es" lang="es">Solo los activos que tenés. Los precios salen solos de Google Finance.</span></p>
+      <div class="gg-table-wrap">
+        <table class="gg-table" data-source="cartera" data-row-key="asset">
+          <thead><tr><th data-field="asset"><span class="t-en" lang="en">Asset</span><span class="t-es" lang="es">Activo</span></th><th data-field="name"><span class="t-en" lang="en">Name</span><span class="t-es" lang="es">Nombre</span></th><th data-field="asset class"><span class="t-en" lang="en">Class</span><span class="t-es" lang="es">Clase</span></th><th class="num" data-field="quantity"><span class="t-en" lang="en">Quantity</span><span class="t-es" lang="es">Cantidad</span></th><th class="num" data-field="price (USD)"><span class="t-en" lang="en">Price (USD)</span><span class="t-es" lang="es">Precio (USD)</span></th><th class="num" data-field="value (USD)"><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></th><th class="num" data-field="invested (USD)"><span class="t-en" lang="en">Invested (USD)</span><span class="t-es" lang="es">Invertido (USD)</span></th><th class="num" data-field="return (USD)"><span class="t-en" lang="en">Return (USD)</span><span class="t-es" lang="es">Resultado (USD)</span></th><th class="num" data-field="return %"><span class="t-en" lang="en">Return %</span><span class="t-es" lang="es">Resultado %</span></th></tr></thead>
+          <tbody data-draw="pos-rows"></tbody>
+        </table>
+      </div>
+      <p class="gg-empty" data-draw="pos-empty"></p>
+    </article>
+
+    <div class="gg-cols">
+      <article class="gg-card" id="card-aportes">
+        <h3><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h3>
+        <p class="gg-note"><span class="t-en" lang="en">What you bought each month, from the trades table in investments. The dashed line is your monthly contribution.</span><span class="t-es" lang="es">Lo que compraste cada mes según la tabla trades de investments. La línea punteada es tu aporte mensual.</span></p>
+        <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Invested (USD)</span><span class="t-es" lang="es">Invertido (USD)</span></li><li><span class="gg-sw s-meta"></span><span class="t-en" lang="en">Monthly contribution</span><span class="t-es" lang="es">Aporte mensual</span></li></ul>
+        <div class="gg-chart" data-draw="aportes-chart" data-source="historico config"></div>
+      </article>
+
+      <article class="gg-card" id="card-operaciones">
+        <h3><span class="t-en" lang="en">Latest trades</span><span class="t-es" lang="es">Últimas operaciones</span></h3>
+        <div class="gg-table-wrap">
+          <table class="gg-table" data-source="operaciones" data-row-key="date,asset">
+            <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="asset"><span class="t-en" lang="en">Asset</span><span class="t-es" lang="es">Activo</span></th><th data-field="side"><span class="t-en" lang="en">Side</span><span class="t-es" lang="es">Operación</span></th><th class="num" data-field="quantity"><span class="t-en" lang="en">Quantity</span><span class="t-es" lang="es">Cantidad</span></th><th class="num" data-field="unit price (USD)"><span class="t-en" lang="en">Price (USD)</span><span class="t-es" lang="es">Precio (USD)</span></th><th class="num" data-field="amount (USD)"><span class="t-en" lang="en">Amount (USD)</span><span class="t-es" lang="es">Monto (USD)</span></th></tr></thead>
+            <tbody data-draw="ops-rows"></tbody>
+          </table>
+        </div>
+        <p class="gg-empty" data-draw="ops-empty"></p>
+      </article>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+/* ---------- Settings: the Google client and where gestor lives ---------- */
+window.GG_CONFIG = {
+  clientId: '320096857320-bi4lltshmlhk3nmm8o2ehbnmd587er7d.apps.googleusercontent.com',
+  spreadsheetId: '1wvEh8nPvUKRjlaUJJx4ICagD9tQuqNv8fjfHgjS7al4',
+  scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+  // Ranges the app reads. If you move a block in gestor, change it here.
+  rangos: {
+    movimientos:   "'📋 transactions'!L4:W2000",
+    historico:     "'📈 monthly history'!C5:O50",
+    config:        "'📊 dashboard'!H8:I15",
+    patrimonio:    "'📊 dashboard'!H16:I22",
+    clases:        "'💼 investments'!B5:H12",
+    cartera_total: "'💼 investments'!J6:K11",
+    cartera:       "'💼 investments'!B15:J27",
+    operaciones:   "'💼 investments'!B31:K500",
+    historial:     "'📸 portfolio history'!B5:F2000"
+  }
+};
+</script>
+<script>
+/* ---------- Small runtime: holds the data read from gestor and redraws the page ---------- */
+(function () {
+  let sets = {}, errores = {}, leido = null, cargando = true;
+  const calcs = {}, draws = {}, params = {};
+  const correr = (n) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => {
+    try { draws[n](el); } catch (e) { console.error('[gestor] ' + n, e); }
+  });
+  const todo = () => Object.keys(draws).forEach(correr);
+  window.dash = {
+    calc(id, o) { calcs[id] = o; },
+    draw(n, f) { if (f) { draws[n] = f; return; } if (draws[n]) correr(n); },
+    data(id) {
+      if (errores[id]) return {status: 'error', data: null};
+      if (id in sets) return {status: 'ok', data: sets[id]};
+      const c = calcs[id];
+      if (c) {
+        if (c.inputs.some((i) => errores[i])) return {status: 'error', data: null};
+        if (c.inputs.some((i) => !(i in sets))) return {status: cargando ? 'loading' : 'error', data: null};
+        try { return {status: 'ok', data: c.fn(...c.inputs.map((i) => sets[i]))}; } catch (e) { console.error('[gestor] ' + id, e); return {status: 'error', data: null}; }
+      }
+      return {status: cargando ? 'loading' : 'error', data: null};
+    },
+    params() { return Object.assign({}, params); },
+    setParams(p) { Object.assign(params, p); todo(); },
+    setLink(id) { try { window.localStorage.setItem('gg-tab', id); } catch (e) { /* no storage */ } todo(); },
+    link() { try { return window.localStorage.getItem('gg-tab') || ''; } catch (e) { return ''; } },
+    get errores() { return errores; },
+    get leido() { return leido; },
+    cargar(d) { sets = d.sets || {}; errores = d.errores || {}; leido = d.leido || null; cargando = false; todo(); },
+    todo: todo
+  };
+  let espera = null;
+  window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(todo, 150); });
+})();
+</script>
+<script>
+/* ---------- Google sign-in and reading gestor (read-only) ---------- */
+window.ggApp = (function () {
+  const C = window.GG_CONFIG;
+  const LS = {
+    get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* no storage */ } },
+    del(k) { try { window.localStorage.removeItem(k); } catch (e) { /* no storage */ } }
+  };
+  const COLUMNAS_FECHA = ['date', 'month', 'statement month'];
+  const HISTORICO = [
+    ['opening balance', 'Saldo inicial'], ['total income', 'Ingresos'], ['total expenses', 'Gastos'],
+    ['emergency fund', 'Ahorro'], ['investments', 'Inversión'], ['total savings & investing', 'Ahorro e inversión'],
+    ['monthly result', 'Resultado del mes'], ['monthly cash flow', 'Flujo de caja'], ['closing balance', 'Saldo de cierre'],
+    ['savings & investing rate', 'Tasa de ahorro e inversión'], ['invested this month (USD)', 'Invertido (USD)'],
+    ['card balance at month end', 'Deuda de la tarjeta']
+  ];
+  const dos = (n) => String(n).padStart(2, '0');
+  const serialAISO = (n) => new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10);
+  // One cell: empty text or "-" → null; numbers and booleans as they are
+  const celda = (v) => {
+    if (typeof v === 'string') { const s = v.trim(); return s === '' || s === '-' ? null : s; }
+    if (typeof v === 'number' || typeof v === 'boolean') return v;
+    return null;
+  };
+  // First row = column names; one object per row; empty rows dropped
+  const tabla = (m) => {
+    const head = (m[0] || []).map((h, i) => h === null || h === undefined ? 'col ' + (i + 1) : String(h));
+    const rows = [];
+    m.slice(1).forEach((fila) => {
+      const o = {}; let hay = false;
+      head.forEach((h, i) => {
+        let v = fila[i] === undefined ? null : fila[i];
+        if (typeof v === 'number' && COLUMNAS_FECHA.includes(h)) v = serialAISO(v);
+        if (v !== null) hay = true;
+        o[h] = v;
+      });
+      if (hay) rows.push(o);
+    });
+    return rows;
+  };
+  // Label–value pairs; section titles without a value are dropped
+  const pares = (m) => m.filter((f) => f[0] !== null && f[0] !== undefined && f[1] !== null && f[1] !== undefined)
+    .map((f) => ({'Concepto': String(f[0]), 'Valor': f[1]}));
+  // monthly history has one month per column: turned around to one month per row
+  const historico = (m) => {
+    const cab = m[0] || [];
+    const rows = [];
+    for (let j = 1; j < cab.length; j++) {
+      const mes = typeof cab[j] === 'number' ? serialAISO(cab[j]) : cab[j];
+      if (typeof mes !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(mes)) continue;
+      const o = {'Mes': mes.slice(0, 7) + '-01'};
+      HISTORICO.forEach(([et, col]) => {
+        const fila = m.slice(1).find((r) => typeof r[0] === 'string' && (r[0] === et || (et === 'monthly result' && r[0].indexOf('monthly result') === 0)));
+        const v = fila ? fila[j] : null;
+        o[col] = typeof v === 'number' ? v : null;
+      });
+      rows.push(o);
+    }
+    if (!rows.length) throw new Error('monthly history has no months in row 5');
+    return rows;
+  };
+  const forma = (id, values) => {
+    const m = (values || []).map((f) => f.map(celda));
+    if (id === 'historico') return historico(m);
+    if (id === 'config' || id === 'patrimonio' || id === 'cartera_total') return pares(m);
+    return tabla(m);
+  };
+  const ahora = () => {
+    const d = new Date();
+    return {fecha: dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + d.getFullYear(), hora: dos(d.getHours()) + ':' + dos(d.getMinutes())};
+  };
+
+  /* --- Sign-in: Google sends the access token back to this same page --- */
+  const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
+  const tokenGuardado = () => {
+    try { const t = JSON.parse(LS.get('gg-token')); return t && t.exp > Date.now() + 60000 ? t.token : null; } catch (e) { return null; }
+  };
+  function irAGoogle(silencioso) {
+    // Never loop: at most 2 silent tries per minute
+    const intentos = JSON.parse(LS.get('gg-intentos') || '[]').filter((t) => Date.now() - t < 60000);
+    if (silencioso && intentos.length >= 2) { mostrarLogin(); return; }
+    intentos.push(Date.now()); LS.set('gg-intentos', JSON.stringify(intentos));
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    LS.set('gg-state', state);
+    const p = new URLSearchParams({
+      client_id: C.clientId, redirect_uri: redirectUri(), response_type: 'token',
+      scope: C.scope, include_granted_scopes: 'true', state: state
+    });
+    if (silencioso) p.set('prompt', 'none');
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p.toString());
+  }
+  function leerHash() {
+    if (!location.hash || location.hash.length < 2) return null;
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (!p.has('access_token') && !p.has('error')) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    const esperado = LS.get('gg-state'); LS.del('gg-state');
+    if (p.get('state') !== esperado) return {error: 'state_mismatch'};
+    if (p.has('error')) return {error: p.get('error')};
+    LS.set('gg-token', JSON.stringify({token: p.get('access_token'), exp: Date.now() + Number(p.get('expires_in') || 3600) * 1000}));
+    LS.set('gg-entro', '1');
+    LS.del('gg-intentos');
+    return {token: p.get('access_token')};
+  }
+  const raiz = () => document.querySelector('.gg');
+  function mostrarLogin(error) {
+    raiz().classList.add('is-out');
+    const msg = document.getElementById('gg-login-msg');
+    if (msg) msg.hidden = !error || error === 'login_required' || error === 'interaction_required' || error === 'consent_required';
+  }
+  function mostrarApp() { raiz().classList.remove('is-out'); }
+
+  /* --- Reading gestor --- */
+  async function leerGestor(token) {
+    const ids = Object.keys(C.rangos);
+    const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(C.spreadsheetId);
+    const opts = 'valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER';
+    const headers = {Authorization: 'Bearer ' + token};
+    const sets = {}, errores = {};
+    const r = await fetch(base + '/values:batchGet?' + ids.map((id) => 'ranges=' + encodeURIComponent(C.rangos[id])).join('&') + '&' + opts, {headers});
+    if (r.status === 401) throw {auth: true};
+    if (r.ok) {
+      const j = await r.json();
+      (j.valueRanges || []).forEach((vr, i) => { try { sets[ids[i]] = forma(ids[i], vr.values); } catch (e) { errores[ids[i]] = e.message; } });
+    } else {
+      // One range at a time, to tell which one broke
+      let primero = null;
+      try { const j = await r.json(); primero = j.error && j.error.message; } catch (e) { /* no body */ }
+      if (r.status === 403) throw new Error(primero || 'Google Sheets refused the request (403)');
+      await Promise.all(ids.map(async (id) => {
+        try {
+          const r1 = await fetch(base + '/values/' + encodeURIComponent(C.rangos[id]) + '?' + opts, {headers});
+          if (r1.status === 401) throw {auth: true};
+          const j1 = await r1.json();
+          if (!r1.ok) throw new Error((j1.error && j1.error.message) || ('HTTP ' + r1.status));
+          sets[id] = forma(id, j1.values);
+        } catch (e) { if (e && e.auth) throw e; errores[id] = e.message || String(e); }
+      }));
+    }
+    return {sets, errores, leido: ahora()};
+  }
+  let leyendo = false;
+  async function cargar() {
+    const token = tokenGuardado();
+    if (!token) { irAGoogle(true); return; }
+    if (leyendo) return;
+    leyendo = true;
+    document.documentElement.classList.add('gg-leyendo');
+    try {
+      const d = await leerGestor(token);
+      if (!Object.keys(d.errores).length) LS.set('gg-cache', JSON.stringify(d));
+      dash.cargar(d);
+    } catch (e) {
+      if (e && e.auth) { LS.del('gg-token'); irAGoogle(true); return; }
+      // No connection or the API refused: keep what this device last saw and say so
+      const cache = JSON.parse(LS.get('gg-cache') || 'null');
+      dash.cargar({sets: cache ? cache.sets : {}, errores: {conexion: (e && e.message) || String(e)}, leido: cache ? cache.leido : null});
+    } finally {
+      leyendo = false;
+      document.documentElement.classList.remove('gg-leyendo');
+    }
+  }
+  function salir() {
+    const token = tokenGuardado();
+    if (token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(token), {method: 'POST', mode: 'no-cors'}).catch(() => {});
+    ['gg-token', 'gg-entro', 'gg-cache', 'gg-intentos'].forEach(LS.del);
+    mostrarLogin();
+  }
+  function iniciar() {
+    document.getElementById('gg-entrar').addEventListener('click', () => irAGoogle(false));
+    document.getElementById('gg-refresh').addEventListener('click', (ev) => { ev.preventDefault(); cargar(); });
+    document.getElementById('gg-salir').addEventListener('click', (ev) => { ev.preventDefault(); salir(); });
+    document.addEventListener('visibilitychange', () => {
+      // Coming back to the app after a while: read again so the numbers are fresh
+      if (document.visibilityState === 'visible' && !raiz().classList.contains('is-out') && dash.leido) cargar();
+    });
+    const h = leerHash();
+    if (h && h.error) { dash.todo(); mostrarLogin(h.error); return; }
+    if (tokenGuardado()) {
+      mostrarApp();
+      const cache = JSON.parse(LS.get('gg-cache') || 'null');
+      if (cache) dash.cargar(cache); else dash.todo();
+      cargar();
+      return;
+    }
+    if (LS.get('gg-entro') === '1') { irAGoogle(true); return; }
+    dash.todo();
+    mostrarLogin();
+  }
+  return {iniciar, cargar};
+})();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+<script>
+dash.calc('categorias_mes', {
+  title: 'Transactions by category and month',
+  description: 'Adds up amount ARS for each category and month, split into income, expense, savings and investing. Credit card payments are left out.',
+  inputs: ['movimientos'],
+  fn: (movimientos) => {
+    const tipos = {income: 'Ingreso', expense: 'Gasto', saving: 'Ahorro', savings: 'Ahorro', investment: 'Inversión'};
+    const acc = new Map();
+    movimientos.forEach((t) => {
+      const tipo = tipos[t['group']];
+      const mes = String(t['month'] || '').slice(0, 7);
+      if (!tipo || !mes) return;
+      const clave = mes + '|' + t['category'];
+      const prev = acc.get(clave) || {mes, categoria: t['category'], tipo, real: 0};
+      prev.real += Number(t['amount ARS']) || 0;
+      acc.set(clave, prev);
+    });
+    return Array.from(acc.values());
+  }
+});
+
+dash.calc('crecimiento', {
+  title: 'Portfolio value and money put in, over time',
+  description: 'Value: one point per nightly snapshot in portfolio history; today uses the live value from investments instead. Invested: running total of buys minus sales from the trades table, extended to today; trades without a date count from the start date.',
+  inputs: ['historial', 'operaciones', 'cartera_total', 'config'],
+  fn: (historial, operaciones, cartera_total, config) => {
+    const dos = (n) => String(n).padStart(2, '0');
+    const iso = (v) => typeof v === 'number' ? new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10) : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+    const par = (rows, k) => { const f = rows.find((r) => r['Concepto'] === k); return f ? f['Valor'] : null; };
+    const d = new Date();
+    const hoy = d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
+    const fechadas = operaciones.map((t) => iso(t['date'])).filter(Boolean).sort();
+    const inicio = iso(par(config, 'start date (nothing earlier counts)')) || fechadas[0] || hoy;
+    const filas = [];
+    const trades = operaciones
+      .filter((t) => typeof t['amount (USD)'] === 'number')
+      .map((t) => ({fecha: iso(t['date']) || inicio, usd: (String(t['side'] || '').toLowerCase() === 'sell' ? -1 : 1) * t['amount (USD)']}))
+      .sort((a, b) => a.fecha.localeCompare(b.fecha));
+    let acum = 0;
+    trades.forEach((t) => {
+      acum += t.usd;
+      const ult = filas[filas.length - 1];
+      if (ult && ult.fecha === t.fecha) ult.usd = acum; else filas.push({fecha: t.fecha, serie: 'invested', usd: acum});
+    });
+    if (filas.length && filas[filas.length - 1].fecha < hoy) filas.push({fecha: hoy, serie: 'invested', usd: acum});
+    historial
+      .filter((h) => iso(h['date']) && iso(h['date']) !== hoy && typeof h['value (USD)'] === 'number')
+      .forEach((h) => filas.push({fecha: iso(h['date']), serie: 'value', usd: h['value (USD)']}));
+    const vivo = par(cartera_total, 'value (USD)');
+    if (typeof vivo === 'number') filas.push({fecha: hoy, serie: 'value', usd: vivo, vivo: true});
+    else {
+      const deHoy = historial.find((h) => iso(h['date']) === hoy && typeof h['value (USD)'] === 'number');
+      if (deHoy) filas.push({fecha: hoy, serie: 'value', usd: deHoy['value (USD)']});
+    }
+    return filas;
+  }
+});
+
+dash.calc('fondo_falta', {
+  title: 'Left to reach the emergency fund',
+  description: 'Emergency fund target minus what has been saved so far, in pesos (never below zero).',
+  inputs: ['config', 'patrimonio'],
+  fn: (config, patrimonio) => {
+    const val = (k) => { const f = config.concat(patrimonio).find((r) => r['Concepto'] === k); return f ? Number(f['Valor']) || 0 : 0; };
+    return Math.max(0, val('emergency fund target (ARS)') - val('emergency fund to date (ARS)'));
+  }
+});
+</script>
+<script>
+/* ---------- Language, formats, chosen month and tabs ---------- */
+(function () {
+  const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  const NF = {};
+  [['en', 'en-GB'], ['es', 'es-AR']].forEach(([l, loc]) => {
+    NF[l] = {
+      n0: new Intl.NumberFormat(loc, {maximumFractionDigits: 0}),
+      n1: new Intl.NumberFormat(loc, {maximumFractionDigits: 1}),
+      n2: new Intl.NumberFormat(loc, {minimumFractionDigits: 2, maximumFractionDigits: 2}),
+      q: new Intl.NumberFormat(loc, {maximumFractionDigits: 4}),
+      p: new Intl.NumberFormat(loc, {style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1})
+    };
+  });
+  const SEP = {en: '', es: ' '};
+  const MESES = {
+    en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+  };
+  const ABBR = {
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    es: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+  };
+  /* Words that only the drawings write (chart labels, tooltips, empty states) */
+  const TXT = {
+    en: {
+      loading: 'Loading…', connect: 'Waiting for permission to read Google Sheets.', error: 'Couldn’t load.',
+      noMovesMonth: 'No transactions this month.', noMonths: 'No months in monthly history.',
+      tipo: {Ingreso: 'Income', Gasto: 'Expense', Ahorro: 'Savings', 'Inversión': 'Investing'},
+      grupo: {Ingreso: 'INCOME', Gasto: 'EXPENSES', Ahorro: 'SAVINGS', 'Inversión': 'INVESTING'},
+      serie: {Ingresos: 'Income', Gastos: 'Expenses', Ahorro: 'Savings', 'Inversión': 'Investing'},
+      tasa: 'Savings & investing rate', catAria: 'Transactions by category in ', anioAria: 'Income, expenses, savings and investing by month',
+      movEmpty: 'No transactions yet. Add them in the transactions tab of gestor (date, description, amount, category, payment method and currency) or with the shortcut.',
+      noClases: 'No asset classes yet.', clasesAria: 'Current weight of each asset class against its target',
+      peso: 'Current weight: ', objetivo: 'Target: ', valor: 'Value: ', total: 'Total',
+      posEmpty: 'No positions yet. Add your buys to the trades table in investments.',
+      aportesAria: 'Dollars invested each month, with the monthly contribution as a reference',
+      invertido: 'Invested: ', aporte: 'Monthly contribution: ', previa: 'Earlier', opsEmpty: 'No trades yet.',
+      fondoAria: (p) => 'Emergency fund: ' + p + ' of the goal', noDate: 'No date',
+      crecAria: 'Portfolio value and net invested over time', noCrec: 'No trades or snapshots yet.', vivo: 'today, live', valorL: 'Value: ', invL: 'Net invested: ', resL: 'Return: '
+    },
+    es: {
+      loading: 'Cargando…', connect: 'Esperando permiso para leer Google Sheets.', error: 'No se pudo cargar.',
+      noMovesMonth: 'No hay movimientos en este mes.', noMonths: 'Sin meses en monthly history.',
+      tipo: {Ingreso: 'Ingreso', Gasto: 'Gasto', Ahorro: 'Ahorro', 'Inversión': 'Inversión'},
+      grupo: {Ingreso: 'INGRESOS', Gasto: 'GASTOS', Ahorro: 'AHORRO', 'Inversión': 'INVERSIÓN'},
+      serie: {Ingresos: 'Ingresos', Gastos: 'Gastos', Ahorro: 'Ahorro', 'Inversión': 'Inversión'},
+      tasa: 'Tasa de ahorro e inversión', catAria: 'Movimientos por categoría en ', anioAria: 'Ingresos, gastos, ahorro e inversión de cada mes',
+      movEmpty: 'Todavía no cargaste movimientos. Anotalos en la pestaña transactions de gestor (fecha, descripción, monto, categoría, medio de pago y moneda) o con el atajo.',
+      noClases: 'Sin clases cargadas.', clasesAria: 'Peso actual de cada clase contra su objetivo',
+      peso: 'Peso actual: ', objetivo: 'Objetivo: ', valor: 'Valor: ', total: 'Total',
+      posEmpty: 'Todavía no tenés posiciones. Cargá tus compras en la tabla trades de investments.',
+      aportesAria: 'Dólares invertidos por mes, con el aporte mensual como referencia',
+      invertido: 'Invertido: ', aporte: 'Aporte mensual: ', previa: 'Previa', opsEmpty: 'Sin operaciones cargadas.',
+      fondoAria: (p) => 'Fondo de emergencia: ' + p + ' de la meta', noDate: 'Sin fecha',
+      crecAria: 'Valor de la cartera e invertido neto a lo largo del tiempo', noCrec: 'Todavía no hay operaciones ni fotos.', vivo: 'hoy, en vivo', valorL: 'Valor: ', invL: 'Invertido neto: ', resL: 'Resultado: '
+    }
+  };
+  const lang = () => { const r = document.querySelector('.gg'); return r && r.classList.contains('is-es') ? 'es' : 'en'; };
+  const nf = () => NF[lang()];
+  const sep = () => SEP[lang()];
+  const gg = {
+    num,
+    lang,
+    t: (k) => TXT[lang()][k],
+    abbr: (i) => ABBR[lang()][i],
+    ars: (v) => num(v) === null ? '—' : (num(v) < 0 ? '−' : '') + '$' + sep() + nf().n0.format(Math.abs(num(v))),
+    usd: (v) => num(v) === null ? '—' : (num(v) < 0 ? '−' : '') + 'US$' + sep() + nf().n2.format(Math.abs(num(v))),
+    usd0: (v) => num(v) === null ? '—' : 'US$' + sep() + nf().n0.format(num(v)),
+    pct: (v) => num(v) === null ? '—' : nf().p.format(num(v)),
+    qty: (v) => num(v) === null ? '—' : nf().q.format(num(v)),
+    fmt: (f, v) => f === 'usd' ? gg.usd(v) : f === 'pct' ? gg.pct(v) : gg.ars(v),
+    /* Short pesos for chart labels: $700k / $ 700 mil */
+    corto: (v) => {
+      const n = num(v); if (n === null) return '—';
+      const a = Math.abs(n), s = n < 0 ? '−' : '', l = lang();
+      if (a >= 1e6) return s + '$' + sep() + nf().n1.format(a / 1e6) + (l === 'es' ? ' M' : 'M');
+      if (a >= 1e3) return s + '$' + sep() + nf().n0.format(a / 1e3) + (l === 'es' ? ' mil' : 'k');
+      return s + '$' + sep() + nf().n0.format(a);
+    },
+    enc: (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D'),
+    fecha: (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : TXT[lang()].noDate,
+    mesNombre: (ym) => {
+      if (!ym || ym.length < 7) return '—';
+      const m = MESES[lang()][Number(ym.slice(5, 7)) - 1];
+      return m + ' ' + ym.slice(0, 4);
+    },
+    mesSel: () => {
+      const h = dash.data('historico');
+      const meses = h.status === 'ok' ? h.data.map((r) => String(r['Mes'] || '').slice(0, 7)).filter(Boolean) : [];
+      const p = dash.params().mes || '';
+      if (!meses.length) return p;
+      return meses.includes(p) ? p : meses[meses.length - 1];
+    },
+    estado: (st) => {
+      const p = document.createElement('p');
+      p.className = 'gg-empty';
+      p.textContent = st === 'loading' ? TXT[lang()].loading : st === 'connect' ? TXT[lang()].connect : TXT[lang()].error;
+      return p;
+    },
+    vacio: (texto) => {
+      const p = document.createElement('p');
+      p.className = 'gg-empty';
+      p.textContent = texto;
+      return p;
+    },
+    tip: (host) => {
+      const t = document.createElement('div');
+      t.className = 'gg-tip';
+      t.hidden = true;
+      host.appendChild(t);
+      const mostrar = (ev, titulo, lineas) => {
+        const a = document.createElement('div'); a.className = 't'; a.textContent = titulo;
+        t.replaceChildren(a, ...lineas.map((l) => { const d = document.createElement('div'); d.textContent = l; return d; }));
+        t.hidden = false;
+        const r = host.getBoundingClientRect();
+        let x = ev.clientX - r.left + 12, y = ev.clientY - r.top - t.offsetHeight - 10;
+        if (x + t.offsetWidth > r.width) x = Math.max(0, ev.clientX - r.left - t.offsetWidth - 12);
+        if (y < 0) y = ev.clientY - r.top + 16;
+        t.style.left = x + 'px'; t.style.top = y + 'px';
+      };
+      return {mostrar, ocultar: () => { t.hidden = true; }};
+    },
+    color: {ingreso: 'var(--color-fg)', gasto: '#9A9893', ahorro: '#F4B183', inversion: '#E36C0A'}
+  };
+  window.gg = gg;
+
+  /* Language: English by default; the EN/ES switch is remembered in this browser */
+  const DRAWINGS = ['leido', 'alerta', 'mes-select', 'mes-nombre', 'kpi', 'fin-lead-switch', 'cat-chart', 'res', 'falta', 'fondo-bar', 'anio-chart',
+    'mov-rows', 'mov-empty', 'ct', 'crecimiento-chart', 'clases-chart', 'aporte-rows', 'pos-rows', 'pos-empty', 'aportes-chart', 'ops-rows', 'ops-empty'];
+  const aplicarIdioma = (l) => {
+    document.querySelectorAll('.gg').forEach((r) => r.classList.toggle('is-es', l === 'es'));
+    document.querySelectorAll('.gg-lang-btn').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
+    document.querySelectorAll('[data-aria-en]').forEach((e) => e.setAttribute('aria-label', l === 'es' ? e.dataset.ariaEs : e.dataset.ariaEn));
+  };
+  let guardado = null;
+  try { guardado = window.localStorage.getItem('gg-lang'); } catch (e) { guardado = null; }
+  aplicarIdioma(guardado === 'es' ? 'es' : 'en');
+  document.querySelectorAll('.gg-lang-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      const l = b.dataset.lang === 'es' ? 'es' : 'en';
+      if (l === lang()) return;
+      aplicarIdioma(l);
+      try { window.localStorage.setItem('gg-lang', l); } catch (e) { /* no storage: the choice lasts until reload */ }
+      DRAWINGS.forEach((n) => dash.draw(n));
+    });
+  });
+
+  /* Default month: the current one */
+  if (!dash.params().mes) {
+    const d = new Date();
+    dash.setParams({mes: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')});
+  }
+
+  /* Tabs */
+  const abrir = (id, guardar) => {
+    document.querySelectorAll('.gg-tab').forEach((b) => {
+      const on = b.dataset.tab === id;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('.gg-section').forEach((s) => { s.hidden = s.id !== id; });
+    if (guardar) dash.setLink(id);
+  };
+  document.querySelectorAll('.gg-tab').forEach((b) => {
+    b.addEventListener('click', () => abrir(b.dataset.tab, true));
+    b.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      const tabs = Array.from(document.querySelectorAll('.gg-tab'));
+      const i = tabs.indexOf(b);
+      const sig = tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      if (sig) { abrir(sig.dataset.tab, true); sig.focus(); }
+    });
+  });
+  const inicial = dash.link();
+  if (inicial === 'inversiones' || inicial === 'finanzas') abrir(inicial, false);
+})();
+</script>
+<script>
+/* ---------- Single values ---------- */
+dash.draw('res', (el) => {
+  const r = dash.data(el.dataset.source);
+  el.classList.toggle('dash-skeleton', r.status === 'loading');
+  const k = el.dataset.k;
+  el.dataset.field = 'Valor';
+  el.dataset.where = 'Concepto=' + gg.enc(k);
+  if (r.status !== 'ok') { el.textContent = '—'; return; }
+  const f = r.data.find((x) => x['Concepto'] === k);
+  el.textContent = f ? gg.fmt(el.dataset.fmt, f['Valor']) : '—';
+});
+
+dash.draw('ct', (el) => {
+  const t = dash.data('cartera_total');
+  el.classList.toggle('dash-skeleton', t.status === 'loading');
+  const k = el.dataset.k;
+  el.dataset.field = 'Valor';
+  el.dataset.where = 'Concepto=' + gg.enc(k);
+  if (t.status !== 'ok') { el.textContent = '—'; return; }
+  const f = t.data.find((x) => x['Concepto'] === k);
+  el.textContent = f ? gg.fmt(el.dataset.fmt, f['Valor']) : '—';
+});
+
+dash.draw('falta', (el) => {
+  const c = dash.data('fondo_falta');
+  el.classList.toggle('dash-skeleton', c.status === 'loading');
+  el.textContent = c.status === 'ok' ? gg.ars(c.data) : '—';
+});
+
+/* ---------- Header: when the data was read, and read errors ---------- */
+dash.draw('leido', (el) => {
+  const l = dash.leido;
+  if (!l) { el.textContent = '—'; return; }
+  el.textContent = gg.lang() === 'es' ? 'Datos al ' + l.fecha + ', ' + l.hora : 'Data as of ' + l.hora + ', ' + l.fecha;
+});
+
+dash.draw('alerta', (p) => {
+  const e = dash.errores || {};
+  if (e.conexion) {
+    p.hidden = false;
+    p.textContent = (gg.lang() === 'es'
+      ? 'No se pudo leer gestor ahora; ves lo último que guardó este dispositivo. '
+      : 'Couldn’t read gestor right now; you’re seeing what this device saved last time. ') + '(' + e.conexion + ')';
+    return;
+  }
+  const ids = Object.keys(e);
+  p.hidden = !ids.length;
+  if (!ids.length) { p.textContent = ''; return; }
+  const detalle = ids.map((i) => i + ': ' + e[i]).join(' · ');
+  p.textContent = (gg.lang() === 'es'
+    ? 'No se pudo leer parte de gestor. Revisá que las pestañas y los rangos no se hayan movido. '
+    : 'Part of gestor couldn’t be read. Check that the tabs and ranges haven’t moved. ') + '(' + detalle + ')';
+});
+</script>
+<script>
+/* ---------- Finances tab ---------- */
+dash.draw('mes-select', (sel) => {
+  const h = dash.data('historico');
+  const meses = h.status === 'ok' ? h.data.map((r) => String(r['Mes'] || '').slice(0, 7)).filter(Boolean) : [];
+  const actual = gg.mesSel();
+  sel.replaceChildren(...meses.map((m) => new Option(gg.mesNombre(m), m)));
+  if (meses.length) sel.value = actual;
+  sel.onchange = () => dash.setParams({mes: sel.value});
+});
+
+dash.draw('mes-nombre', (el) => { el.textContent = gg.mesNombre(gg.mesSel()); });
+
+dash.draw('kpi', (el) => {
+  const h = dash.data('historico');
+  el.classList.toggle('dash-skeleton', h.status === 'loading');
+  const k = el.dataset.k;
+  el.dataset.field = k;
+  if (h.status !== 'ok') { el.textContent = '—'; return; }
+  const mes = gg.mesSel();
+  const fila = h.data.find((r) => String(r['Mes'] || '').slice(0, 7) === mes);
+  if (!fila) { el.removeAttribute('data-where'); el.textContent = '—'; return; }
+  el.dataset.where = 'Mes=' + gg.enc(fila['Mes']);
+  const v = fila[k];
+  el.textContent = k.indexOf('Tasa') === 0 ? gg.pct(v) : gg.ars(v);
+});
+
+dash.draw('fin-lead-switch', () => {
+  const m = dash.data('movimientos');
+  if (m.status !== 'ok') return;
+  const mes = gg.mesSel();
+  const hay = m.data.some((r) => String(r['month'] || '').slice(0, 7) === mes);
+  document.querySelectorAll('.fin-lead-data').forEach((e) => { e.hidden = !hay; });
+  document.querySelectorAll('.fin-lead-empty').forEach((e) => { e.hidden = hay; });
+});
+
+dash.draw('cat-chart', (el) => {
+  const c = dash.data('categorias_mes');
+  if (c.status !== 'ok' || !Array.isArray(c.data)) {
+    el.replaceChildren(gg.estado(dash.data('movimientos').status === 'connect' ? 'connect' : c.status));
+    return;
+  }
+  const mes = gg.mesSel();
+  const orden = ['Ingreso', 'Gasto', 'Ahorro', 'Inversión'];
+  const grupos = gg.t('grupo'), tipos = gg.t('tipo');
+  const filas = c.data.filter((r) => r.mes === mes && r.real !== 0)
+    .sort((a, b) => (orden.indexOf(a.tipo) - orden.indexOf(b.tipo)) || (Math.abs(b.real) - Math.abs(a.real)));
+  if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noMovesMonth'))); return; }
+  const items = [];
+  let ultimo = null;
+  filas.forEach((f) => { if (f.tipo !== ultimo) { items.push({grupo: grupos[f.tipo] || f.tipo}); ultimo = f.tipo; } items.push(f); });
+  const W = Math.max(280, el.clientWidth || 600);
+  const rowH = 26, grpH = 22;
+  let y = 4;
+  items.forEach((it) => { it.y = y; y += it.grupo ? grpH : rowH; });
+  const H = y + 4;
+  const labelW = Math.min(170, Math.round(W * 0.38));
+  const maxV = d3.max(filas, (d) => Math.abs(d.real)) || 1;
+  const x = d3.scaleLinear().domain([0, maxV]).range([labelW, W - 64]);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
+    .attr('role', 'img').attr('aria-label', gg.t('catAria') + gg.mesNombre(mes));
+  el.replaceChildren(svg.node());
+  const tip = gg.tip(el);
+  const ajustar = (t, max) => {
+    const n = t.node(); let s = n.textContent;
+    while (n.getComputedTextLength() > max && s.length > 4) { s = s.slice(0, -1); n.textContent = s + '…'; }
+  };
+  items.forEach((it) => {
+    if (it.grupo) { svg.append('text').attr('class', 'grp').attr('x', 0).attr('y', it.y + 15).text(it.grupo); return; }
+    const g = svg.append('g').attr('transform', 'translate(0,' + it.y + ')');
+    const col = it.tipo === 'Ingreso' ? gg.color.ingreso : it.tipo === 'Gasto' ? gg.color.gasto : it.tipo === 'Ahorro' ? gg.color.ahorro : gg.color.inversion;
+    ajustar(g.append('text').attr('class', 'lbl').attr('x', 0).attr('y', 16).text(it.categoria), labelW - 8);
+    g.append('rect').attr('x', labelW).attr('y', 7).attr('width', Math.max(0, x(maxV) - labelW)).attr('height', 10).attr('rx', 2).style('fill', 'var(--cds-chart-grid)');
+    g.append('rect').attr('x', labelW).attr('y', 7).attr('width', Math.max(it.real !== 0 ? 2 : 0, x(Math.abs(it.real)) - labelW)).attr('height', 10).attr('rx', 2).style('fill', col);
+    g.append('text').attr('class', 'lbl-muted').attr('x', W - 60).attr('y', 16).text(gg.corto(Math.abs(it.real)));
+    g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+      .on('pointermove', (ev) => tip.mostrar(ev, it.categoria, [(tipos[it.tipo] || it.tipo) + ': ' + gg.ars(Math.abs(it.real))]))
+      .on('pointerleave', tip.ocultar);
+  });
+});
+
+dash.draw('fondo-bar', (el) => {
+  const r = dash.data('patrimonio');
+  el.dataset.where = 'Concepto=' + gg.enc('emergency fund progress');
+  el.dataset.field = 'Valor';
+  const fila = r.status === 'ok' ? r.data.find((x) => x['Concepto'] === 'emergency fund progress') : null;
+  const v = fila ? Math.max(0, Math.min(1, gg.num(fila['Valor']) || 0)) : 0;
+  let fill = el.querySelector('.gg-progress-fill');
+  if (!fill) { el.replaceChildren(); fill = document.createElement('div'); fill.className = 'gg-progress-fill'; el.appendChild(fill); }
+  fill.style.width = (v * 100).toFixed(1) + '%';
+  el.setAttribute('aria-label', gg.t('fondoAria')(gg.pct(v)));
+});
+
+dash.draw('anio-chart', (el) => {
+  const h = dash.data('historico');
+  if (h.status !== 'ok') { el.replaceChildren(gg.estado(h.status)); return; }
+  const filas = h.data.filter((r) => r['Mes']);
+  if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noMonths'))); return; }
+  const nombres = gg.t('serie');
+  const series = [
+    {k: 'Ingresos', c: gg.color.ingreso}, {k: 'Gastos', c: gg.color.gasto},
+    {k: 'Ahorro', c: gg.color.ahorro}, {k: 'Inversión', c: gg.color.inversion}
+  ];
+  const W = Math.max(280, el.clientWidth || 700), H = 240;
+  const m = {t: 10, r: 8, b: 26, l: 8};
+  const maxV = d3.max(filas, (r) => d3.max(series, (s) => gg.num(r[s.k]) || 0)) || 1;
+  const yS = d3.scaleLinear().domain([0, maxV]).nice().range([H - m.b, m.t]);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
+    .attr('role', 'img').attr('aria-label', gg.t('anioAria'));
+  el.replaceChildren(svg.node());
+  const yAxisG = svg.append('g').attr('class', 'gg-grid');
+  yAxisG.call(d3.axisLeft(yS).ticks(4).tickFormat((v) => gg.corto(v)).tickSize(0));
+  let lw = 0;
+  yAxisG.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  m.l = Math.ceil(lw) + 10;
+  yAxisG.attr('transform', 'translate(' + (m.l - 6) + ',0)');
+  svg.insert('g', ':first-child').attr('class', 'gg-grid').attr('transform', 'translate(' + m.l + ',0)')
+    .call(d3.axisLeft(yS).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  const meses = filas.map((r) => r['Mes']);
+  const x0 = d3.scaleBand().domain(meses).range([m.l, W - m.r]).paddingInner(0.25).paddingOuter(0.1);
+  const x1 = d3.scaleBand().domain(series.map((s) => s.k)).range([0, x0.bandwidth()]).padding(0.08);
+  const sel = gg.mesSel();
+  svg.append('g').selectAll('rect').data(meses.filter((mm) => mm.slice(0, 7) === sel)).join('rect')
+    .attr('x', (mm) => x0(mm) - x0.step() * 0.12).attr('y', m.t).attr('width', x0.step() * 0.98).attr('height', H - m.b - m.t)
+    .style('fill', 'var(--cds-chart-grid)').style('opacity', 0.6);
+  const xA = svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d) => gg.abbr(Number(d.slice(5, 7)) - 1) + ' ' + d.slice(2, 4)));
+  xA.select('.domain').style('stroke', 'var(--cds-chart-axis)');
+  if (x0.step() < 40) xA.selectAll('.tick text').each(function (d, i) { if (i % 2) this.style.display = 'none'; });
+  const tip = gg.tip(el);
+  const g = svg.append('g');
+  filas.forEach((r) => {
+    series.forEach((s) => {
+      const v = Math.max(0, gg.num(r[s.k]) || 0);
+      g.append('rect').attr('x', x0(r['Mes']) + x1(s.k)).attr('y', yS(v)).attr('width', x1.bandwidth()).attr('height', Math.max(0, yS(0) - yS(v)))
+        .style('fill', s.c);
+    });
+    g.append('rect').attr('x', x0(r['Mes']) - x0.step() * 0.12).attr('y', m.t).attr('width', x0.step()).attr('height', H - m.b - m.t).style('fill', 'transparent')
+      .on('pointermove', (ev) => tip.mostrar(ev, gg.mesNombre(String(r['Mes'])), series.map((s) => nombres[s.k] + ': ' + gg.ars(r[s.k])).concat([gg.t('tasa') + ': ' + gg.pct(r['Tasa de ahorro e inversión'])])))
+      .on('pointerleave', tip.ocultar);
+  });
+});
+
+dash.draw('mov-rows', (tb) => {
+  const m = dash.data('movimientos');
+  if (m.status !== 'ok') { tb.replaceChildren(); return; }
+  const filas = m.data.filter((r) => r['date'] || r['description'])
+    .sort((a, b) => String(b['date'] || '').localeCompare(String(a['date'] || ''))).slice(0, 12);
+  tb.replaceChildren(...filas.map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = gg.enc(r['date'] || '') + ',' + gg.enc(r['description'] || '');
+    const celdas = [gg.fecha(r['date']), r['description'] || '', r['category'] || '', r['payment method'] || '', gg.ars(r['amount ARS'])];
+    celdas.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 4) td.className = 'num'; tr.appendChild(td); });
+    return tr;
+  }));
+});
+
+dash.draw('mov-empty', (p) => {
+  const m = dash.data('movimientos');
+  if (m.status === 'ok') p.textContent = m.data.some((r) => r['date'] || r['description']) ? '' : gg.t('movEmpty');
+  else p.textContent = m.status === 'loading' ? gg.t('loading') : m.status === 'connect' ? gg.t('connect') : gg.t('error');
+});
+</script>
+<script>
+/* ---------- Investments tab ---------- */
+dash.draw('crecimiento-chart', (el) => {
+  const c = dash.data('crecimiento');
+  if (c.status !== 'ok' || !Array.isArray(c.data)) { el.replaceChildren(gg.estado(c.status)); return; }
+  const fecha = (s) => new Date(s + 'T00:00:00Z');
+  const inv = c.data.filter((r) => r.serie === 'invested').map((r) => ({d: fecha(r.fecha), f: r.fecha, v: r.usd}));
+  const val = c.data.filter((r) => r.serie === 'value').map((r) => ({d: fecha(r.fecha), f: r.fecha, v: r.usd, vivo: !!r.vivo})).sort((a, b) => a.d - b.d);
+  if (!inv.length && !val.length) { el.replaceChildren(gg.vacio(gg.t('noCrec'))); return; }
+  const todos = inv.concat(val);
+  let [x0, x1] = d3.extent(todos, (p) => p.d);
+  if (x1 - x0 < 14 * 864e5) x0 = new Date(+x1 - 14 * 864e5);
+  const W = Math.max(280, el.clientWidth || 700), H = 260;
+  const m = {t: 14, r: 96, b: 28, l: 8};
+  const yS = d3.scaleLinear().domain([0, (d3.max(todos, (p) => p.v) || 1) * 1.1]).nice().range([H - m.b, m.t]);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
+    .attr('role', 'img').attr('aria-label', gg.t('crecAria'));
+  el.replaceChildren(svg.node());
+  const yAxisG = svg.append('g').attr('class', 'gg-grid');
+  yAxisG.call(d3.axisLeft(yS).ticks(4).tickFormat((v) => gg.usd0(v)).tickSize(0));
+  let lw = 0;
+  yAxisG.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  m.l = Math.ceil(lw) + 10;
+  yAxisG.attr('transform', 'translate(' + (m.l - 6) + ',0)');
+  svg.insert('g', ':first-child').attr('class', 'gg-grid').attr('transform', 'translate(' + m.l + ',0)')
+    .call(d3.axisLeft(yS).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  const x = d3.scaleUtc().domain([x0, x1]).range([m.l + 6, W - m.r]);
+  const xA = svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - m.l - m.r) / 90))).tickSize(0).tickPadding(8)
+      .tickFormat((d) => d.getUTCDate() + ' ' + gg.abbr(d.getUTCMonth())));
+  xA.select('.domain').style('stroke', 'var(--cds-chart-axis)');
+  if (inv.length) {
+    svg.append('path').datum(inv).attr('fill', 'none').style('stroke', gg.color.gasto).style('stroke-width', 2)
+      .attr('d', d3.line().curve(d3.curveStepAfter).x((p) => x(p.d)).y((p) => yS(p.v)));
+  }
+  if (val.length > 1) {
+    svg.append('path').datum(val).attr('fill', 'none').style('stroke', gg.color.inversion).style('stroke-width', 2.5)
+      .style('stroke-linejoin', 'round').attr('d', d3.line().x((p) => x(p.d)).y((p) => yS(p.v)));
+  }
+  val.forEach((p, i) => {
+    const ultimo = i === val.length - 1;
+    svg.append('circle').attr('cx', x(p.d)).attr('cy', yS(p.v)).attr('r', ultimo ? 5 : 3)
+      .style('fill', ultimo ? 'var(--color-panel)' : gg.color.inversion).style('stroke', gg.color.inversion).style('stroke-width', ultimo ? 2.5 : 0);
+  });
+  /* End labels, kept apart when the two lines end close together */
+  const fin = [];
+  if (val.length) fin.push({v: val[val.length - 1].v, cls: 'lbl', col: gg.color.inversion});
+  if (inv.length) fin.push({v: inv[inv.length - 1].v, cls: 'lbl-muted', col: null});
+  fin.forEach((e) => { e.y = yS(e.v); });
+  if (fin.length === 2 && Math.abs(fin[0].y - fin[1].y) < 16) {
+    const medio = (fin[0].y + fin[1].y) / 2, arriba = fin[0].v >= fin[1].v ? 0 : 1;
+    fin[arriba].y = medio - 8; fin[1 - arriba].y = medio + 8;
+  }
+  fin.forEach((e) => {
+    const t = svg.append('text').attr('class', e.cls).attr('x', W - m.r + 10).attr('y', e.y + 4).text(gg.usd(e.v));
+    if (e.col) t.style('fill', e.col).style('font-weight', 600);
+  });
+  /* Tooltip: nearest day with a point */
+  const tip = gg.tip(el);
+  const dias = Array.from(new Set(todos.map((p) => p.f))).sort();
+  const invEn = (f) => { let v = null; inv.forEach((p) => { if (p.f <= f) v = p.v; }); return v; };
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r + 6).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev);
+      const objetivo = x.invert(px);
+      let mejor = dias[0];
+      dias.forEach((f) => { if (Math.abs(fecha(f) - objetivo) < Math.abs(fecha(mejor) - objetivo)) mejor = f; });
+      const pv = val.find((p) => p.f === mejor), iv = invEn(mejor);
+      const lineas = [];
+      if (pv) lineas.push(gg.t('valorL') + gg.usd(pv.v));
+      if (iv !== null) lineas.push(gg.t('invL') + gg.usd(iv));
+      if (pv && iv) lineas.push(gg.t('resL') + gg.usd(pv.v - iv) + ' (' + gg.pct((pv.v - iv) / iv) + ')');
+      tip.mostrar(ev, gg.fecha(mejor) + (pv && pv.vivo ? ' · ' + gg.t('vivo') : ''), lineas);
+    })
+    .on('pointerleave', tip.ocultar);
+});
+
+dash.draw('clases-chart', (el) => {
+  const c = dash.data('clases');
+  if (c.status !== 'ok') { el.replaceChildren(gg.estado(c.status)); return; }
+  const filas = c.data.filter((r) => r['asset class'] && String(r['asset class']).toLowerCase() !== 'total' && gg.num(r['target']) !== null);
+  if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noClases'))); return; }
+  const W = Math.max(280, el.clientWidth || 500), rowH = 34;
+  const H = filas.length * rowH + 6;
+  const labelW = Math.min(120, Math.round(W * 0.3));
+  const maxV = Math.max(0.01, d3.max(filas, (r) => Math.max(gg.num(r['current weight']) || 0, gg.num(r['target']) || 0)));
+  const x = d3.scaleLinear().domain([0, maxV]).range([labelW, W - 92]);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
+    .attr('role', 'img').attr('aria-label', gg.t('clasesAria'));
+  el.replaceChildren(svg.node());
+  const tip = gg.tip(el);
+  filas.forEach((r, i) => {
+    const act = gg.num(r['current weight']) || 0, obj = gg.num(r['target']) || 0;
+    const sobre = act > obj + 0.02;
+    const g = svg.append('g').attr('transform', 'translate(0,' + (i * rowH + 3) + ')');
+    g.append('text').attr('class', 'lbl').attr('x', 0).attr('y', 19).text(r['asset class']);
+    g.append('rect').attr('x', labelW).attr('y', 9).attr('width', x(maxV) - labelW).attr('height', 12).attr('rx', 2).style('fill', 'var(--cds-chart-grid)');
+    g.append('rect').attr('x', labelW).attr('y', 9).attr('width', Math.max(act > 0 ? 2 : 0, x(act) - labelW)).attr('height', 12).attr('rx', 2).style('fill', sobre ? gg.color.inversion : 'var(--color-fg)');
+    g.append('line').attr('x1', x(obj)).attr('x2', x(obj)).attr('y1', 4).attr('y2', 26).style('stroke', '#9A9893').style('stroke-width', 3);
+    g.append('text').attr('class', sobre ? 'lbl' : 'lbl-muted').attr('x', W - 88).attr('y', 19).text(gg.pct(act) + ' / ' + gg.pct(obj));
+    g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+      .on('pointermove', (ev) => tip.mostrar(ev, r['asset class'], [gg.t('peso') + gg.pct(act), gg.t('objetivo') + gg.pct(obj), gg.t('valor') + gg.usd(r['value (USD)'])]))
+      .on('pointerleave', tip.ocultar);
+  });
+});
+
+dash.draw('aporte-rows', (tb) => {
+  const c = dash.data('clases');
+  if (c.status !== 'ok') { tb.replaceChildren(); return; }
+  tb.replaceChildren(...c.data.filter((r) => r['asset class']).map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = gg.enc(r['asset class']);
+    const fima = gg.num(r['target']) === null;
+    const total = String(r['asset class']).toLowerCase() === 'total';
+    if (total) tr.className = 'is-total';
+    if (fima) tr.className = 'is-fima';
+    /* The class name wraps; a long label like "FIMA · rest of the salary…" shows its detail on a second, smaller line */
+    const etiqueta = total ? gg.t('total') : String(r['asset class']);
+    const td0 = document.createElement('td');
+    td0.className = 'gg-wrap';
+    const corte = etiqueta.indexOf(' · ');
+    if (corte > 0) {
+      const det = document.createElement('span');
+      det.className = 'gg-sub2';
+      det.textContent = etiqueta.slice(corte + 3);
+      td0.append(etiqueta.slice(0, corte), det);
+    } else td0.textContent = etiqueta;
+    tr.appendChild(td0);
+    [gg.usd(r['buy this month (USD)']), fima ? '' : gg.usd(r['shortfall (USD)'])].forEach((t) => {
+      const td = document.createElement('td'); td.textContent = t; td.className = 'num'; tr.appendChild(td);
+    });
+    return tr;
+  }));
+});
+
+dash.draw('pos-rows', (tb) => {
+  const c = dash.data('cartera');
+  if (c.status !== 'ok') { tb.replaceChildren(); return; }
+  const esTotal = (r) => String(r['asset']).toLowerCase() === 'total';
+  const filas = c.data.filter((r) => r['asset'] && (esTotal(r) || (gg.num(r['quantity']) || 0) !== 0));
+  const conPos = filas.filter((r) => !esTotal(r));
+  const mostrar = conPos.length ? filas : [];
+  tb.replaceChildren(...mostrar.map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = gg.enc(r['asset']);
+    const total = esTotal(r);
+    if (total) tr.className = 'is-total';
+    const celdas = [
+      [total ? gg.t('total') : r['asset'], ''], [total ? '' : (r['name'] || ''), ''], [total ? '' : (r['asset class'] || ''), ''],
+      [total ? '' : gg.qty(r['quantity']), 'num'], [total ? '' : gg.usd(r['price (USD)']), 'num'],
+      [gg.usd(r['value (USD)']), 'num'], [gg.usd(r['invested (USD)']), 'num'],
+      [gg.usd(r['return (USD)']), 'num' + ((gg.num(r['return (USD)']) || 0) < 0 ? ' neg' : '')],
+      [gg.pct(r['return %']), 'num' + ((gg.num(r['return %']) || 0) < 0 ? ' neg' : '')]
+    ];
+    celdas.forEach(([t, cls]) => { const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td); });
+    return tr;
+  }));
+});
+
+dash.draw('pos-empty', (p) => {
+  const c = dash.data('cartera');
+  if (c.status !== 'ok') { p.textContent = c.status === 'loading' ? gg.t('loading') : c.status === 'connect' ? gg.t('connect') : gg.t('error'); return; }
+  const hay = c.data.some((r) => r['asset'] && String(r['asset']).toLowerCase() !== 'total' && (gg.num(r['quantity']) || 0) !== 0);
+  p.textContent = hay ? '' : gg.t('posEmpty');
+});
+
+dash.draw('aportes-chart', (el) => {
+  const h = dash.data('historico'), rs = dash.data('config');
+  if (h.status !== 'ok') { el.replaceChildren(gg.estado(h.status)); return; }
+  const filas = h.data.filter((r) => r['Mes']);
+  if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noMonths'))); return; }
+  const filaMeta = rs.status === 'ok' ? rs.data.find((r) => r['Concepto'] === 'monthly investment contribution (USD)') : null;
+  const meta = filaMeta ? gg.num(filaMeta['Valor']) || 0 : 0;
+  const k = 'Invertido (USD)';
+  const W = Math.max(280, el.clientWidth || 500), H = 220;
+  const m = {t: 10, r: 8, b: 26, l: 8};
+  const maxV = Math.max(meta, d3.max(filas, (r) => gg.num(r[k]) || 0) || 0, 1);
+  const yS = d3.scaleLinear().domain([0, maxV * 1.1]).nice().range([H - m.b, m.t]);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
+    .attr('role', 'img').attr('aria-label', gg.t('aportesAria'));
+  el.replaceChildren(svg.node());
+  const yAxisG = svg.append('g').attr('class', 'gg-grid');
+  yAxisG.call(d3.axisLeft(yS).ticks(4).tickFormat((v) => gg.usd0(v)).tickSize(0));
+  let lw = 0;
+  yAxisG.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  m.l = Math.ceil(lw) + 10;
+  yAxisG.attr('transform', 'translate(' + (m.l - 6) + ',0)');
+  svg.insert('g', ':first-child').attr('class', 'gg-grid').attr('transform', 'translate(' + m.l + ',0)')
+    .call(d3.axisLeft(yS).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  const meses = filas.map((r) => r['Mes']);
+  const x0 = d3.scaleBand().domain(meses).range([m.l, W - m.r]).paddingInner(0.35).paddingOuter(0.1);
+  const xA = svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')')
+    .call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d) => gg.abbr(Number(d.slice(5, 7)) - 1)));
+  xA.select('.domain').style('stroke', 'var(--cds-chart-axis)');
+  if (x0.step() < 26) xA.selectAll('.tick text').each(function (d, i) { if (i % 2) this.style.display = 'none'; });
+  const tip = gg.tip(el);
+  filas.forEach((r) => {
+    const v = Math.max(0, gg.num(r[k]) || 0);
+    svg.append('rect').attr('x', x0(r['Mes'])).attr('y', yS(v)).attr('width', x0.bandwidth()).attr('height', Math.max(0, yS(0) - yS(v))).style('fill', gg.color.inversion);
+    svg.append('rect').attr('x', x0(r['Mes']) - x0.step() * 0.15).attr('y', m.t).attr('width', x0.step()).attr('height', H - m.b - m.t).style('fill', 'transparent')
+      .on('pointermove', (ev) => tip.mostrar(ev, gg.mesNombre(String(r['Mes'])), [gg.t('invertido') + gg.usd(r[k])].concat(meta ? [gg.t('aporte') + gg.usd(meta)] : [])))
+      .on('pointerleave', tip.ocultar);
+  });
+  if (meta > 0) {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yS(meta)).attr('y2', yS(meta))
+      .style('stroke', 'var(--color-fg)').style('stroke-width', 1.5).style('stroke-dasharray', '5 4');
+  }
+});
+
+dash.draw('ops-rows', (tb) => {
+  const o = dash.data('operaciones');
+  if (o.status !== 'ok') { tb.replaceChildren(); return; }
+  const filas = o.data.filter((r) => r['asset'])
+    .sort((a, b) => String(b['date'] || '').localeCompare(String(a['date'] || ''))).slice(0, 8);
+  tb.replaceChildren(...filas.map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = gg.enc(r['date'] || '') + ',' + gg.enc(r['asset']);
+    [[r['date'] ? gg.fecha(r['date']) : gg.t('previa'), ''], [r['asset'], ''], [r['side'] || '', ''], [gg.qty(r['quantity']), 'num'],
+     [gg.usd(r['unit price (USD)']), 'num'], [gg.usd(r['amount (USD)']), 'num']].forEach(([t, cls]) => {
+      const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td);
+    });
+    return tr;
+  }));
+});
+
+dash.draw('ops-empty', (p) => {
+  const o = dash.data('operaciones');
+  if (o.status !== 'ok') { p.textContent = o.status === 'loading' ? gg.t('loading') : o.status === 'connect' ? gg.t('connect') : gg.t('error'); return; }
+  p.textContent = o.data.some((r) => r['asset']) ? '' : gg.t('opsEmpty');
+});
+</script>
+<script>
+ggApp.iniciar();
+</script>
+</body>
+</html>
