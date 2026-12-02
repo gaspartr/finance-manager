@@ -1,3 +1,4 @@
 # What the nightly job needs
 gspread>=6.1,<7
 google-auth>=2.29,<3
+pandas>=2.2,<4
