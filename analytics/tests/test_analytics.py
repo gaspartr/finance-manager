@@ -21,6 +21,7 @@ class FakeGateway:
         self.blocks = blocks
         self.cleared: list[list[str]] = []
         self.writes: dict[str, list] = {}
+        self.formats: list = []
 
     def read(self, ranges):
         return [self.blocks.get(r, []) for r in ranges]
@@ -34,6 +35,10 @@ class FakeGateway:
 
     def clear(self, ranges):
         self.cleared.append(ranges)
+
+    def set_number_formats(self, sheet, formats):
+        assert sheet == config.ANALYTICS_SHEET
+        self.formats = formats
 
 
 def gateway(history):
@@ -84,3 +89,12 @@ def test_works_with_a_single_snapshot():
     summary = dict(gw.writes[config.SUMMARY_CELL])
     assert summary["time-weighted return (the investments)"] == "needs 2+ snapshots"
     assert gw.writes[config.MONTHLY_CELL][0][-1] == ""   # no complete period yet
+
+
+def test_number_formats_are_reapplied_every_run():
+    # Text like "after 1 year of data" wipes a cell's format, so each run puts the formats back.
+    g = gateway(HISTORY)
+    update_analytics(g, date(2026, 12, 3))
+    assert g.formats == config.ANALYTICS_FORMATS
+    ranges = [r for r, _, _ in g.formats]
+    assert "C12:C16" in ranges and "J6:J400" in ranges   # the cells that can switch between text and numbers
