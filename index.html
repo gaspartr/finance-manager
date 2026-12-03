@@ -61,6 +61,19 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .gg-tab:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 2px; }
 /* Tabs share the full width, so adding a tab needs no layout change */
 .gg-tab { flex: 1; text-align: center; padding-left: 8px; padding-right: 8px; }
+.gg-tab-icon { display: none; }
+/* Phone: tab bar at the bottom, like a native app, with the new-entry "+" in the middle.
+   A new tab is one more button with its icon; tabs after the first go to the right of the "+". */
+@media (max-width: 700px) {
+  .gg-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border: 0; border-top: 1px solid var(--color-border-line); background: rgba(21,20,19,.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 0; align-items: flex-start; }
+  .gg-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; margin: 0; padding: 6px 4px 4px; font-size: 11px; font-weight: 600; }
+  .gg-tab[aria-selected="true"] { color: var(--gg-naranja); }
+  .gg-tab-icon { display: block; width: 26px; height: 26px; }
+  .gg-tab ~ .gg-tab { order: 2; }
+  .gg-tabs .gg-fab { position: static; order: 1; flex: 0 0 auto; width: 58px; height: 58px; margin: -18px 12px 0; padding: 0; font-size: 0; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(227,108,10,.45); }
+  .gg-tabs .gg-fab::before { content: "+"; font-size: 34px; font-weight: 500; line-height: 1; color: #151413; }
+  .gg-foot { padding-bottom: 130px; }
+}
 .gg-section { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
 .gg-bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; justify-content: space-between; }
 .gg-lead { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0; max-width: 62ch; min-width: 0; text-wrap: pretty; }
@@ -188,8 +201,8 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
   <p class="gg-alert" data-draw="alerta" role="status" hidden></p>
 
   <nav class="gg-tabs" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
-    <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
-    <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
+    <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
+    <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V6M16 19v-9M22 19H2"/></svg><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
   </nav>
 
   <!-- ===================== FINANZAS ===================== -->
