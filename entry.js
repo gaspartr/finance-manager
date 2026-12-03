@@ -288,6 +288,8 @@
     '.gg-f-input { box-sizing: border-box; width: 100%; background: var(--color-bg); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; padding: 13px 14px; font: inherit; font-size: 16px; color-scheme: dark; }',
     '.gg-f-input:focus { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
     '.gg-f-input.is-amount { font-size: 26px; font-weight: 700; }',
+    '.gg-f-input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 50px; text-align: left; }',
+    '.gg-f-input[type="date"]::-webkit-date-and-time-value { text-align: left; }',
     '.gg-f-cur { margin-top: 10px; }',
     '.gg-f-note { margin: 14px 0 0; color: var(--color-fg-muted); font-size: 14px; }',
     '.gg-f-err { margin: 14px 0 0; color: var(--color-bad); font-size: 14px; }',
