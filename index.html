@@ -143,6 +143,18 @@ html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
 .gg-lang-btn:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 2px; }
 .gg-meta { margin: 8px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .gg-meta a { color: var(--color-fg); text-decoration-color: var(--gg-naranja); text-underline-offset: 3px; }
+/* Top bar: title on the left, language and refresh on the right */
+.gg-head { display: block; }
+.gg-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gg-topbar .gg-title { flex: 1; min-width: 0; }
+.gg-tools { flex-wrap: nowrap; gap: 6px; }
+.gg-refresh { appearance: none; border: 0; background: none; color: var(--color-fg); padding: 6px; margin-right: -6px; display: inline-flex; cursor: pointer; }
+.gg-refresh:focus-visible { outline: 2px solid var(--gg-naranja); border-radius: 999px; }
+html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
+@keyframes gg-spin { to { transform: rotate(360deg); } }
+.gg-foot { padding: 8px 0 104px; text-align: center; font-size: var(--cds-font-size-caption); }
+.gg-foot a { color: var(--color-fg-muted); text-decoration-color: var(--gg-naranja); text-underline-offset: 3px; }
+.gg.is-out .gg-foot { display: none; }
 .gg-alert { margin: 0; padding: 10px 14px; border: 1px solid var(--color-bad); border-radius: var(--cds-radius); background: rgba(236, 123, 107, .08); font-size: var(--cds-font-size-caption); }
 </style>
 </head>
@@ -158,18 +170,18 @@ html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
   </section>
 
   <header class="gg-head">
-    <div>
+    <div class="gg-topbar">
       <h1 class="gg-title" id="titulo"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
-      <p class="gg-sub"><span class="t-en" lang="en">Reads your gestor spreadsheet in Google Sheets: transactions, monthly history, investments and the dashboard. Whatever you enter there shows up here when you open or refresh the page.</span><span class="t-es" lang="es">Lee tu planilla gestor de Google Sheets: transactions, monthly history, investments y el dashboard. Lo que cargues ahí aparece acá cuando abrís o actualizás la página.</span></p>
-      <p class="gg-meta"><span data-draw="leido">—</span> · <a href="#" id="gg-refresh" role="button"><span class="t-en" lang="en">↻ Refresh</span><span class="t-es" lang="es">↻ Actualizar</span></a> · <a href="#" id="gg-salir" role="button"><span class="t-en" lang="en">Sign out</span><span class="t-es" lang="es">Salir</span></a></p>
-    </div>
-    <div class="gg-tools">
-      <div class="gg-lang" role="group" aria-label="Language · Idioma">
-        <button class="gg-lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en" title="English">EN</button>
-        <button class="gg-lang-btn" type="button" data-lang="es" aria-pressed="false" lang="es" title="Español">ES</button>
+      <div class="gg-tools">
+        <div class="gg-lang" role="group" aria-label="Language · Idioma">
+          <button class="gg-lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en" title="English">EN</button>
+          <button class="gg-lang-btn" type="button" data-lang="es" aria-pressed="false" lang="es" title="Español">ES</button>
+        </div>
+        <button class="gg-refresh" type="button" id="gg-refresh" aria-label="Refresh · Actualizar" title="Refresh"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       </div>
-      <p class="gg-links" id="links"><a href="https://docs.google.com/spreadsheets/d/1wvEh8nPvUKRjlaUJJx4ICagD9tQuqNv8fjfHgjS7al4/edit" target="_blank" rel="noopener"><span class="t-en" lang="en">Open gestor</span><span class="t-es" lang="es">Abrir gestor</span></a></p>
     </div>
+    <p class="gg-sub"><span class="t-en" lang="en">Reads your gestor spreadsheet in Google Sheets: transactions, monthly history, investments and the dashboard. Whatever you enter there shows up here when you open or refresh the page.</span><span class="t-es" lang="es">Lee tu planilla gestor de Google Sheets: transactions, monthly history, investments y el dashboard. Lo que cargues ahí aparece acá cuando abrís o actualizás la página.</span></p>
+    <p class="gg-meta"><span data-draw="leido">—</span></p>
   </header>
 
   <p class="gg-alert" data-draw="alerta" role="status" hidden></p>
@@ -308,6 +320,8 @@ html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
       </article>
     </div>
   </section>
+
+  <footer class="gg-foot"><a href="#" id="gg-salir" role="button"><span class="t-en" lang="en">Sign out</span><span class="t-es" lang="es">Cerrar sesión</span></a></footer>
 </div>
 </div>
 
