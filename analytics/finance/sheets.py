@@ -1,7 +1,7 @@
 """The only module that talks to Google Sheets.
 
 Everything else works with plain Python lists, so it can be tested without
-internet. The tests replace `GspreadGateway` with a fake that has the same two
+internet. The tests replace `GspreadGateway` with a fake that has the same
 methods (see tests/test_snapshot.py).
 """
 
@@ -13,7 +13,7 @@ Grid = list[list[Any]]  # rows of cells, as Google Sheets returns them
 
 
 class SheetsGateway(Protocol):
-    """What the rest of the code needs from a spreadsheet: read ranges, write cells, clear cells."""
+    """What the rest of the code needs from a spreadsheet: read ranges, write and clear cells, set number formats."""
 
     def read(self, ranges: list[str]) -> list[Grid]:
         """Return one grid per range, in the same order. Dates come as serial numbers."""
@@ -29,6 +29,10 @@ class SheetsGateway(Protocol):
 
     def clear(self, ranges: list[str]) -> None:
         """Empty these ranges (values only; the formatting stays)."""
+        ...
+
+    def set_number_formats(self, sheet: str, formats: list[tuple[str, str, str]]) -> None:
+        """Give each range of `sheet` a number format: (range, type, pattern), e.g. ("C8", "NUMBER", "0")."""
         ...
 
 
@@ -74,6 +78,13 @@ class GspreadGateway:
 
     def clear(self, ranges: list[str]) -> None:
         self._book.values_batch_clear(body={"ranges": ranges})
+
+    def set_number_formats(self, sheet: str, formats: list[tuple[str, str, str]]) -> None:
+        # One request for every range. Only the number format changes; colors and fonts stay.
+        self._book.worksheet(sheet).batch_format([
+            {"range": cells, "format": {"numberFormat": {"type": kind, "pattern": pattern}}}
+            for cells, kind, pattern in formats
+        ])
 
 
 def _column_number(letters: str) -> int:
