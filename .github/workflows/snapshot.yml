@@ -6,8 +6,9 @@ on:
     # 07:07, 12:07 and 18:07 in Buenos Aires (UTC-3): morning, midday and market close.
     # A few minutes past the hour, when GitHub is less busy. Each run overwrites the day's row.
     - cron: "7 10,15,21 * * *"
-    # Backup 5 minutes later: it only does the work if the main run didn't happen or failed.
+    # Two backups, 5 and 10 minutes later: they only do the work if no run succeeded yet.
     - cron: "12 10,15,21 * * *"
+    - cron: "17 10,15,21 * * *"
   workflow_dispatch: {}    # "Run workflow" button, to run it by hand (always runs)
 
 permissions:
