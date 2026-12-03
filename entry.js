@@ -250,7 +250,8 @@
     fab.type = 'button'; fab.className = 'gg-fab';
     const label = () => { fab.textContent = t(((document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset || {}).tab === 'inversiones' ? 'newInv' : 'newFin'); };
     fab.addEventListener('click', open);
-    r.appendChild(fab);
+    // Inside the tab bar: on phones the CSS turns it into the round "+" in the middle of the bar
+    (document.querySelector('.gg-tabs') || r).appendChild(fab);
     label();
     // The label follows the tab and the language
     new MutationObserver(label).observe(r, {subtree: true, attributes: true, attributeFilter: ['aria-selected', 'class']});
