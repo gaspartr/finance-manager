@@ -1,4 +1,4 @@
-"""Nightly snapshot of the investment portfolio.
+"""Daily snapshot of the investment portfolio.
 
 Each run writes one row in "📸 portfolio history":
     date | value (USD) | net invested (USD) | value (ARS) | exchange rate (ARS per USD)

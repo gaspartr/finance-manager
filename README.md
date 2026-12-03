@@ -6,7 +6,7 @@ income, expenses and investments. Two parts:
 | Part | Language | Runs on | Does |
 |---|---|---|---|
 | App (`index.html`, `sw.js`, `manifest.webmanifest`) | JavaScript, HTML, CSS, D3 | the browser (installable PWA on iPhone and PC), hosted on GitHub Pages | Google sign-in, reads gestor read-only through the Sheets API and draws the dashboard |
-| Analytics (`analytics/`) | Python 3.12, pandas | GitHub Actions | nightly snapshot of the portfolio, then time- and money-weighted returns, monthly attribution and a rebalancing projection, written back to gestor; tested with pytest |
+| Analytics (`analytics/`) | Python 3.12, pandas | GitHub Actions | snapshot of the portfolio (started by an Apps Script clock), then time- and money-weighted returns, monthly attribution and a rebalancing projection, written back to gestor; tested with pytest |
 
 Nothing from the spreadsheet is stored in this repository, and the scripts never print amounts
 (the Actions logs of a public repository are public).
@@ -30,7 +30,7 @@ analytics/
   finance/
     config.py       where things live in gestor + settings from environment variables
     sheets.py       the only module that talks to Google Sheets (gspread, service account)
-    snapshot.py     the nightly snapshot: pure functions, no internet
+    snapshot.py     the daily snapshot: pure functions, no internet
     performance.py  time-weighted and money-weighted (XIRR) returns, drawdown, monthly table (pandas)
     rebalance.py    the spreadsheet's contribution rule, simulated month by month (5/25 bands)
     analytics.py    reads gestor, runs the two modules above, rewrites the analytics tab
