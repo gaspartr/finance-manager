@@ -29,6 +29,23 @@ REBALANCE_CELL = "L6"     # one row per asset class
 UPDATED_CELL = "B4"       # "updated dd/mm/yyyy"
 ANALYTICS_CLEAR = [f"'{ANALYTICS_SHEET}'!B4", f"'{ANALYTICS_SHEET}'!B6:C30",
                    f"'{ANALYTICS_SHEET}'!E6:J400", f"'{ANALYTICS_SHEET}'!L6:Q30"]
+# Number formats, re-applied on every run: writing text into a number cell (e.g. "after 1 year
+# of data") wipes its format, so the cell would show 0.12 instead of +12.0 % once a number comes back.
+USD = "\"US$ \"#,##0.00;\"-US$ \"#,##0.00"
+CHANGE = "+0.0%;-0.0%;0.0%"
+ANALYTICS_FORMATS = [  # (range, Sheets number format type, pattern)
+    ("C6:C7", "DATE", "dd/mm/yyyy"),      # as of, tracking since
+    ("C8", "NUMBER", "0"),                 # days tracked
+    ("C9:C11", "CURRENCY", USD),           # value, new money, market result
+    ("C12:C16", "PERCENT", CHANGE),        # returns and drawdown
+    ("E6:E400", "DATE", "mmm yyyy"),       # month
+    ("F6:I400", "CURRENCY", USD),          # start, new money, market result, end
+    ("J6:J400", "PERCENT", CHANGE),        # month's return
+    ("M6:N30", "PERCENT", "0.0%"),         # target, weight now
+    ("O6:O30", "CURRENCY", "\"US$ \"#,##0.00"),  # over target now
+    ("P6:P30", "NUMBER", "0"),             # months to target
+    ("Q6:Q30", "PERCENT", "0.0%"),         # weight in 12 months
+]
 # "5/25 rule": on target within 5 percentage points or 25 % of the target, whichever is smaller.
 REBALANCE_BAND_ABSOLUTE = 0.05
 REBALANCE_BAND_RELATIVE = 0.25
