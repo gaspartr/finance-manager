@@ -98,4 +98,5 @@ def update_analytics(gateway: SheetsGateway, today: date) -> dict[str, int]:
     gateway.write_block(sheet, config.SUMMARY_CELL, summary_rows(summarize(df)))
     gateway.write_block(sheet, config.MONTHLY_CELL, monthly)
     gateway.write_block(sheet, config.REBALANCE_CELL, plan)
+    gateway.set_number_formats(sheet, config.ANALYTICS_FORMATS)
     return {"snapshots": len(df), "months": len(monthly), "classes": len(plan)}
