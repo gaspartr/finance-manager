@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>finance manager</title>
 <meta name="description" content="Personal finance dashboard that reads the gestor spreadsheet.">
 <meta name="theme-color" content="#151413">
@@ -22,6 +22,9 @@
 /* Solo modo oscuro: estos colores pisan los del tema del lector */
 :root { color-scheme: dark; }
 html, body { margin: 0; background: #151413; }
+/* Feels like an app: no pinch or double-tap zoom, no grey flash on tap */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 #dash-root {
   color-scheme: dark;
   --color-bg: #151413; --color-panel: #1E1D1B; --color-fg: #F1EFE9; --color-fg-muted: #A7A49B; --color-border-line: #33312D;
@@ -1255,6 +1258,8 @@ dash.draw('ops-empty', (p) => {
 </script>
 <script src="entry.js"></script>
 <script>
+// iOS Safari ignores user-scalable=no; its own pinch gesture has to be cancelled here
+document.addEventListener('gesturestart', (ev) => ev.preventDefault());
 ggApp.iniciar();
 </script>
 </body>
