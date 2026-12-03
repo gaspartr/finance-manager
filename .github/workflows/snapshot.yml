@@ -3,7 +3,8 @@ name: Nightly portfolio snapshot
 
 on:
   schedule:
-    - cron: "30 2 * * *"   # 02:30 UTC = 23:30 in Buenos Aires (GitHub may start it a few minutes late)
+    - cron: "30 2 * * *"
+    - cron: "*/5 * * * *"   # TEMPORARY test: remove after the first scheduled run   # 02:30 UTC = 23:30 in Buenos Aires (GitHub may start it a few minutes late)
   workflow_dispatch: {}    # "Run workflow" button, to run it by hand
 
 permissions:
