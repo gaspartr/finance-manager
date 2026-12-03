@@ -118,7 +118,7 @@
   let st = null;          // what has been chosen so far
   let sheetEl = null;
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
-    desc: '', side: null, asset: null, qty: '', price: '', fee: '', busy: false, error: null, needScope: false});
+    desc: '', side: null, asset: null, qty: '', price: '', fee: '', busy: false, error: null, needScope: false, step: 0});
 
   function valid() {
     if (!st.date || !st.kind) return false;
@@ -130,23 +130,33 @@
   const opt = (field, value, label, extra = '') => '<button type="button" class="gg-f-opt" data-set="' + field + '" data-value="' + esc(value) + '" aria-pressed="' + (st[field] === value) + '"' + extra + '>' + esc(label) + '</button>';
   const label = (k) => '<p class="gg-f-label">' + esc(t(k)) + '</p>';
 
+  // The form goes step by step, like a survey: each choice moves on by itself
+  function steps() {
+    if (st.mode === 'inv') return st.kind === 'saving' ? ['start', 'money'] : ['start', 'side', 'asset', 'trade'];
+    return ['start', 'category', 'money'];
+  }
   function body() {
     if (!lists) return '<p class="gg-f-note">' + esc(st.error || t('loading')) + '</p>';
-    let h = label('date') + '<input class="gg-f-input" type="date" data-input="date" value="' + esc(st.date) + '">';
-    const kinds = st.mode === 'inv' ? [['investment', 'investment'], ['saving', 'saving']] : [['income', 'income'], ['expense', 'expense']];
-    h += label('type') + '<div class="gg-f-opts">' + kinds.map(([v, k]) => opt('kind', v, t(k))).join('') + '</div>';
-    if (st.kind === 'investment') {
-      h += label('side') + '<div class="gg-f-opts">' + opt('side', 'buy', t('buy')) + opt('side', 'sell', t('sell')) + '</div>';
-      const assets = leastUsedFirst(lists.assets, usage('operaciones', 'asset'));
-      h += label('asset') + '<div class="gg-f-opts is-grid">' + assets.map((a) => opt('asset', a, a)).join('') + '</div>';
+    const all = steps(), step = all[st.step];
+    let h = '<p class="gg-f-progress">' + (st.step + 1) + ' / ' + all.length + '</p>';
+    if (step === 'start') {
+      h += label(st.mode === 'inv' ? 'notes' : 'desc') + '<input class="gg-f-input" data-input="desc" value="' + esc(st.desc) + '">';
+      h += label('date') + '<input class="gg-f-input" type="date" data-input="date" value="' + esc(st.date) + '">';
+      const kinds = st.mode === 'inv' ? ['investment', 'saving'] : ['income', 'expense'];
+      h += label('type') + '<div class="gg-f-opts">' + kinds.map((k) => opt('kind', k, t(k), ' data-next')).join('') + '</div>';
+    } else if (step === 'category') {
+      const cats = leastUsedFirst(lists[st.kind], usage('movimientos', 'category'), (c) => c.name);
+      h += label('category') + (cats.length ? '<div class="gg-f-opts">' + cats.map((c) => opt('category', c.name, c.name, ' data-next')).join('') + '</div>' : '<p class="gg-f-note">' + esc(t('noCats')) + '</p>');
+    } else if (step === 'side') {
+      h += label('side') + '<div class="gg-f-opts">' + opt('side', 'buy', t('buy'), ' data-next') + opt('side', 'sell', t('sell'), ' data-next') + '</div>';
+    } else if (step === 'asset') {
+      h += label('asset') + '<div class="gg-f-opts is-grid">' + leastUsedFirst(lists.assets, usage('operaciones', 'asset')).map((a) => opt('asset', a, a, ' data-next')).join('') + '</div>';
+    } else if (step === 'trade') {
       h += label('qty') + '<input class="gg-f-input" inputmode="decimal" data-input="qty" value="' + esc(st.qty) + '">';
       h += label('price') + '<input class="gg-f-input" inputmode="decimal" data-input="price" value="' + esc(st.price) + '">';
       h += label('fee') + '<input class="gg-f-input" inputmode="decimal" data-input="fee" value="' + esc(st.fee) + '">';
       h += '<p class="gg-f-note" data-total></p>';
-      h += label('notes') + '<input class="gg-f-input" data-input="desc" value="' + esc(st.desc) + '">';
-    } else if (st.kind) {
-      const cats = st.kind === 'saving' ? lists.saving : leastUsedFirst(lists[st.kind], usage('movimientos', 'category'), (c) => c.name);
-      if (cats.length > 1 || st.kind !== 'saving') h += label('category') + (cats.length ? '<div class="gg-f-opts is-grid">' + cats.map((c) => opt('category', c.name, c.name)).join('') + '</div>' : '<p class="gg-f-note">' + esc(t('noCats')) + '</p>');
+    } else if (step === 'money') {
       h += label('amount') + '<input class="gg-f-input is-amount" inputmode="decimal" data-input="amount" placeholder="0" value="' + esc(st.amount) + '">';
       h += '<div class="gg-lang gg-f-cur" role="group" aria-label="Currency">' + ['ARS', 'USD'].map((c) => '<button class="gg-lang-btn" type="button" data-set="currency" data-value="' + c + '" aria-pressed="' + (st.currency === c) + '">' + c + '</button>').join('') + '</div>';
       if (st.kind === 'expense') {
@@ -154,17 +164,17 @@
       } else {
         h += '<p class="gg-f-note">' + esc(t(st.kind === 'income' ? 'paidBy' : 'savedBy')) + '</p>';
       }
-      h += label('desc') + '<input class="gg-f-input" data-input="desc" value="' + esc(st.desc) + '">';
     }
     if (st.error) h += '<p class="gg-f-err" role="alert">' + esc(st.error) + '</p>';
     if (st.needScope) h += '<button type="button" class="gg-btn gg-f-save" data-act="signin">' + esc(t('signin')) + '</button>';
-    else if (st.kind) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button>';
+    else if (st.step === all.length - 1) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button>';
     return h;
   }
   function render() {
     if (!sheetEl) return;
     sheetEl.querySelector('.gg-f-title').textContent = t(st.mode === 'inv' ? 'titleInv' : 'title');
     sheetEl.querySelector('.gg-f-close').setAttribute('aria-label', t('close'));
+    sheetEl.querySelector('.gg-f-back').hidden = !lists || st.step === 0;
     // Saving needs no category choice when gestor has only one saving category
     if (st.kind === 'saving' && lists && lists.saving.length === 1 && !st.category) { st.category = lists.saving[0].name; }
     sheetEl.querySelector('.gg-f-body').innerHTML = body();
@@ -186,7 +196,7 @@
     st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
     sheetEl = document.createElement('div');
     sheetEl.className = 'gg-sheet-bg';
-    sheetEl.innerHTML = '<div class="gg-sheet" role="dialog" aria-modal="true" aria-labelledby="gg-f-title"><div class="gg-f-head"><h2 class="gg-f-title" id="gg-f-title"></h2><button type="button" class="gg-f-close" data-act="close">✕</button></div><div class="gg-f-body"></div></div>';
+    sheetEl.innerHTML = '<div class="gg-sheet" role="dialog" aria-modal="true" aria-labelledby="gg-f-title"><div class="gg-f-head"><button type="button" class="gg-f-back" data-act="back" aria-label="Back" hidden>‹</button><h2 class="gg-f-title" id="gg-f-title"></h2><button type="button" class="gg-f-close" data-act="close">✕</button></div><div class="gg-f-body"></div></div>';
     root().appendChild(sheetEl);
     document.documentElement.classList.add('gg-sheet-open');
     render();
@@ -253,12 +263,17 @@
       if (b.dataset.act === 'close') close();
       else if (b.dataset.act === 'save') save();
       else if (b.dataset.act === 'signin') window.ggApp.entrar();
+      else if (b.dataset.act === 'back') { st.step = Math.max(0, st.step - 1); st.error = null; render(); }
       else {
         const f = b.dataset.set;
         st[f] = b.dataset.value;
-        if (f === 'kind') { st.category = null; st.payment = null; }
+        if (f === 'kind') { st.category = null; st.payment = null; st.side = null; st.asset = null; }
         st.error = null;
+        if (b.hasAttribute('data-next')) st.step = Math.min(st.step + 1, steps().length - 1);
         render();
+        // On the amount step, open the keyboard right away
+        const first = b.hasAttribute('data-next') && sheetEl.querySelector('[data-input="amount"], [data-input="qty"]');
+        if (first) first.focus();
       }
     });
     r.addEventListener('input', (ev) => {
@@ -277,8 +292,10 @@
     '.gg-sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }',
     '.gg-sheet { box-sizing: border-box; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }',
     '@media (min-width: 700px) { .gg-sheet-bg { align-items: center; } .gg-sheet { border-radius: 20px; } }',
-    '.gg-f-head { display: flex; align-items: center; justify-content: space-between; }',
-    '.gg-f-title { margin: 0; font-size: 19px; font-weight: 700; }',
+    '.gg-f-head { display: flex; align-items: center; gap: 10px; }',
+    '.gg-f-title { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }',
+    '.gg-f-back { appearance: none; border: 0; background: var(--color-bg); color: var(--color-fg); width: 36px; height: 36px; border-radius: 999px; font-size: 24px; line-height: 1; cursor: pointer; }',
+    '.gg-f-progress { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--gg-naranja); }',
     '.gg-f-close { appearance: none; border: 0; background: var(--color-bg); color: var(--color-fg); width: 36px; height: 36px; border-radius: 999px; font-size: 16px; cursor: pointer; }',
     '.gg-f-label { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-fg-muted); }',
     '.gg-f-opts { display: flex; flex-direction: column; gap: 8px; }',
