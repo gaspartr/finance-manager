@@ -65,12 +65,12 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 /* Phone: tab bar at the bottom, like a native app, with the new-entry "+" in the middle.
    A new tab is one more button with its icon; tabs after the first go to the right of the "+". */
 @media (max-width: 700px) {
-  .gg-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border: 0; border-top: 1px solid var(--color-border-line); background: rgba(21,20,19,.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 0; align-items: flex-start; }
+  .gg-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border: 0; border-top: 1px solid var(--color-border-line); background: rgba(21,20,19,.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 0; align-items: center; }
   .gg-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; margin: 0; padding: 6px 4px 4px; font-size: 11px; font-weight: 600; }
   .gg-tab[aria-selected="true"] { color: var(--gg-naranja); }
   .gg-tab-icon { display: block; width: 26px; height: 26px; }
   .gg-tab ~ .gg-tab { order: 2; }
-  .gg-tabs .gg-fab { position: relative; right: auto; bottom: auto; order: 1; flex: 0 0 auto; width: 64px; height: 64px; margin: -22px 12px 0; padding: 0; font-size: 0; box-shadow: 0 6px 18px rgba(227,108,10,.45); }
+  .gg-tabs .gg-fab { position: relative; right: auto; bottom: auto; order: 1; flex: 0 0 auto; width: 64px; height: 64px; margin: 0 12px; padding: 0; display: block; font-size: 0; box-shadow: 0 6px 18px rgba(227,108,10,.45); }
   .gg-tabs .gg-fab::before, .gg-tabs .gg-fab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 3px; border-radius: 2px; background: #151413; transform: translate(-50%, -50%); }
   .gg-tabs .gg-fab::after { transform: translate(-50%, -50%) rotate(90deg); }
   .gg-foot { padding-bottom: 130px; }
