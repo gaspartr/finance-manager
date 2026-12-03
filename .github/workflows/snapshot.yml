@@ -1,10 +1,12 @@
-# Every night: save the day's portfolio snapshot in gestor, then rewrite the analytics tab (Python, see analytics/).
+# Three times a day: save the day's portfolio snapshot in gestor, then rewrite the analytics tab (Python, see analytics/).
 name: Nightly portfolio snapshot
 
 on:
   schedule:
-    - cron: "30 2 * * *"
-    - cron: "*/5 * * * *"   # TEMPORARY test: remove after the first scheduled run   # 02:30 UTC = 23:30 in Buenos Aires (GitHub may start it a few minutes late)
+    # 07:07, 12:07 and 18:07 in Buenos Aires (UTC-3): morning, midday and market close.
+    # A few minutes past the hour, when GitHub is less busy. Each run overwrites the day's row.
+    - cron: "7 10,15,21 * * *"
+    - cron: "*/5 * * * *"   # TEMPORARY test: remove after the first scheduled run
   workflow_dispatch: {}    # "Run workflow" button, to run it by hand
 
 permissions:
