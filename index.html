@@ -149,7 +149,7 @@ html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
   <section class="gg-login" id="gg-login" aria-labelledby="gg-login-title">
     <img src="icon-192.png" alt="" width="80" height="80">
     <h1 class="gg-title" id="gg-login-title"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
-    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app only reads the spreadsheet; it never changes it.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app solo lee la planilla; nunca la modifica.</span></p>
+    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save with the orange button.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás con el botón naranja.</span></p>
     <button class="gg-btn" type="button" id="gg-entrar"><span class="t-en" lang="en">Sign in with Google</span><span class="t-es" lang="es">Entrar con Google</span></button>
     <p class="gg-note" id="gg-login-msg" hidden><span class="t-en" lang="en">Google didn’t let the app in. Try again; if it keeps happening, check the Google Cloud client.</span><span class="t-es" lang="es">Google no dejó entrar a la app. Probá de nuevo; si se repite, revisá el cliente en Google Cloud.</span></p>
   </section>
@@ -313,7 +313,7 @@ html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
 window.GG_CONFIG = {
   clientId: '320096857320-bi4lltshmlhk3nmm8o2ehbnmd587er7d.apps.googleusercontent.com',
   spreadsheetId: '1wvEh8nPvUKRjlaUJJx4ICagD9tQuqNv8fjfHgjS7al4',
-  scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+  scope: 'https://www.googleapis.com/auth/spreadsheets',
   // Ranges the app reads. If you move a block in gestor, change it here.
   rangos: {
     movimientos:   "'📋 transactions'!L4:W2000",
@@ -365,7 +365,7 @@ window.GG_CONFIG = {
 })();
 </script>
 <script>
-/* ---------- Google sign-in and reading gestor (read-only) ---------- */
+/* ---------- Google sign-in and reading gestor ---------- */
 window.ggApp = (function () {
   const C = window.GG_CONFIG;
   const LS = {
@@ -440,7 +440,7 @@ window.ggApp = (function () {
   /* --- Sign-in: Google sends the access token back to this same page --- */
   const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
   const tokenGuardado = () => {
-    try { const t = JSON.parse(LS.get('gg-token')); return t && t.exp > Date.now() + 60000 ? t.token : null; } catch (e) { return null; }
+    try { const t = JSON.parse(LS.get('gg-token')); return t && t.exp > Date.now() + 60000 && t.scope === C.scope ? t.token : null; } catch (e) { return null; }
   };
   function irAGoogle(silencioso) {
     // Never loop: at most 2 silent tries per minute
@@ -464,7 +464,7 @@ window.ggApp = (function () {
     const esperado = LS.get('gg-state'); LS.del('gg-state');
     if (p.get('state') !== esperado) return {error: 'state_mismatch'};
     if (p.has('error')) return {error: p.get('error')};
-    LS.set('gg-token', JSON.stringify({token: p.get('access_token'), exp: Date.now() + Number(p.get('expires_in') || 3600) * 1000}));
+    LS.set('gg-token', JSON.stringify({token: p.get('access_token'), exp: Date.now() + Number(p.get('expires_in') || 3600) * 1000, scope: C.scope}));
     LS.set('gg-entro', '1');
     LS.del('gg-intentos');
     return {token: p.get('access_token')};
@@ -554,7 +554,7 @@ window.ggApp = (function () {
     dash.todo();
     mostrarLogin();
   }
-  return {iniciar, cargar};
+  return {iniciar, cargar, token: tokenGuardado, entrar: () => irAGoogle(false)};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
@@ -1253,6 +1253,7 @@ dash.draw('ops-empty', (p) => {
   p.textContent = o.data.some((r) => r['asset']) ? '' : gg.t('opsEmpty');
 });
 </script>
+<script src="entry.js"></script>
 <script>
 ggApp.iniciar();
 </script>
