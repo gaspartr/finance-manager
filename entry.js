@@ -17,14 +17,14 @@
       date: 'Date', type: 'Type', income: 'Income', expense: 'Expense', investment: 'Investment', saving: 'Saving',
       category: 'Category', amount: 'Amount', payment: 'Payment', paidBy: 'Paid by transfer', savedBy: 'Paid by transfer',
       desc: 'Description (optional)', notes: 'Notes (optional)', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', asset: 'Asset',
-      qty: 'Quantity', price: 'Unit price (USD)', fee: 'Fee (USD, optional)', total: 'Total', save: 'Save', saving_: 'Saving…',
+      qty: 'Quantity', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', total: 'In dollars', save: 'Save', saving_: 'Saving…',
       close: 'Close', loading: 'Loading gestor…', saved: 'Saved in gestor ✓', scope: 'The app needs permission to write in gestor. Sign in again to allow it.',
       signin: 'Sign in again', error: "Couldn't save: ", noCats: 'No categories found in 📊 dashboard.'},
     es: {newFin: '+ Nuevo registro', newInv: '+ Inversión o ahorro', title: 'Nuevo registro', titleInv: 'Inversión o ahorro',
       date: 'Fecha', type: 'Tipo', income: 'Ingreso', expense: 'Gasto', investment: 'Inversión', saving: 'Ahorro',
       category: 'Categoría', amount: 'Monto', payment: 'Medio de pago', paidBy: 'Se cobra por transferencia', savedBy: 'Por transferencia',
       desc: 'Descripción (opcional)', notes: 'Notas (opcional)', side: 'Compra o venta', buy: 'Compra', sell: 'Venta', asset: 'Activo',
-      qty: 'Cantidad', price: 'Precio unitario (USD)', fee: 'Comisión (USD, opcional)', total: 'Total', save: 'Guardar', saving_: 'Guardando…',
+      qty: 'Cantidad', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
       close: 'Cerrar', loading: 'Leyendo gestor…', saved: 'Guardado en gestor ✓', scope: 'La app necesita permiso para escribir en gestor. Volvé a iniciar sesión para darlo.',
       signin: 'Iniciar sesión de nuevo', error: 'No se pudo guardar: ', noCats: 'No encontré categorías en 📊 dashboard.'}
   };
@@ -118,11 +118,11 @@
   let st = null;          // what has been chosen so far
   let sheetEl = null;
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
-    desc: '', side: null, asset: null, qty: '', price: '', fee: '', busy: false, error: null, needScope: false, step: 0});
+    desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', busy: false, error: null, needScope: false, step: 0});
 
   function valid() {
     if (!st.date || !st.kind) return false;
-    if (st.kind === 'investment') return !!st.side && !!st.asset && parseAmount(st.qty) > 0 && parseAmount(st.price) > 0 && !(st.fee && isNaN(parseAmount(st.fee)));
+    if (st.kind === 'investment') return !!st.side && !!st.asset && parseAmount(st.qty) > 0 && parseAmount(st.paid) > 0 && parseAmount(st.ccl) > 0;
     if (!(parseAmount(st.amount) > 0)) return false;
     if (st.kind === 'saving') return !!st.category;
     return !!st.category && (st.kind === 'income' || !!st.payment);
@@ -153,8 +153,8 @@
       h += label('asset') + '<div class="gg-f-opts is-grid">' + leastUsedFirst(lists.assets, usage('operaciones', 'asset')).map((a) => opt('asset', a, a, ' data-next')).join('') + '</div>';
     } else if (step === 'trade') {
       h += label('qty') + '<input class="gg-f-input" inputmode="decimal" data-input="qty" value="' + esc(st.qty) + '">';
-      h += label('price') + '<input class="gg-f-input" inputmode="decimal" data-input="price" value="' + esc(st.price) + '">';
-      h += label('fee') + '<input class="gg-f-input" inputmode="decimal" data-input="fee" value="' + esc(st.fee) + '">';
+      h += label('paid') + '<input class="gg-f-input" inputmode="decimal" data-input="paid" value="' + esc(st.paid) + '">';
+      h += label('ccl') + '<input class="gg-f-input" inputmode="decimal" data-input="ccl" value="' + esc(st.ccl) + '">';
       h += '<p class="gg-f-note" data-total></p>';
     } else if (step === 'money') {
       h += label('amount') + '<input class="gg-f-input is-amount" inputmode="decimal" data-input="amount" placeholder="0" value="' + esc(st.amount) + '">';
@@ -186,8 +186,8 @@
     if (b) b.disabled = !valid() || st.busy;
     const tot = sheetEl && sheetEl.querySelector('[data-total]');
     if (tot) {
-      const q = parseAmount(st.qty), p = parseAmount(st.price), f = st.fee ? parseAmount(st.fee) : 0;
-      tot.textContent = q > 0 && p > 0 && !isNaN(f) ? t('total') + ': US$ ' + (q * p + (st.side === 'sell' ? -f : f)).toFixed(2) : '';
+      const a = parseAmount(st.paid), c = parseAmount(st.ccl);
+      tot.textContent = a > 0 && c > 0 ? t('total') + ': US$ ' + (a / c).toFixed(2) : '';
     }
   }
 
@@ -222,8 +222,8 @@
     try {
       if (st.kind === 'investment') {
         const row = await nextRow("'" + INV + "'!B32:H500", 32);
-        const fee = st.fee ? parseAmount(st.fee) : 0;
-        await writeRow(INV, row, [serial(st.date), st.asset, st.side, parseAmount(st.qty), parseAmount(st.price), fee, st.desc.trim()], null);
+        // F = paid (ARS) and G = CCL; the sheet works out the dollars (I = F ÷ G)
+        await writeRow(INV, row, [serial(st.date), st.asset, st.side, parseAmount(st.qty), parseAmount(st.paid), parseAmount(st.ccl), st.desc.trim()], null);
       } else {
         const row = await nextRow("'" + TX + "'!B5:I3000", 5);
         const amount = parseAmount(st.amount) * (st.kind === 'income' ? 1 : -1);

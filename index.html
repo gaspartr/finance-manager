@@ -327,7 +327,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
         <h3><span class="t-en" lang="en">Latest trades</span><span class="t-es" lang="es">Últimas operaciones</span></h3>
         <div class="gg-table-wrap">
           <table class="gg-table" data-source="operaciones" data-row-key="date,asset">
-            <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="asset"><span class="t-en" lang="en">Asset</span><span class="t-es" lang="es">Activo</span></th><th data-field="side"><span class="t-en" lang="en">Side</span><span class="t-es" lang="es">Operación</span></th><th class="num" data-field="quantity"><span class="t-en" lang="en">Quantity</span><span class="t-es" lang="es">Cantidad</span></th><th class="num" data-field="unit price (USD)"><span class="t-en" lang="en">Price (USD)</span><span class="t-es" lang="es">Precio (USD)</span></th><th class="num" data-field="amount (USD)"><span class="t-en" lang="en">Amount (USD)</span><span class="t-es" lang="es">Monto (USD)</span></th></tr></thead>
+            <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="asset"><span class="t-en" lang="en">Asset</span><span class="t-es" lang="es">Activo</span></th><th data-field="side"><span class="t-en" lang="en">Side</span><span class="t-es" lang="es">Operación</span></th><th class="num" data-field="quantity"><span class="t-en" lang="en">Quantity</span><span class="t-es" lang="es">Cantidad</span></th><th class="num" data-field="paid (ARS)"><span class="t-en" lang="en">Paid (ARS)</span><span class="t-es" lang="es">Pagado (ARS)</span></th><th class="num" data-field="amount (USD)"><span class="t-en" lang="en">Amount (USD)</span><span class="t-es" lang="es">Monto (USD)</span></th></tr></thead>
             <tbody data-draw="ops-rows"></tbody>
           </table>
         </div>
@@ -626,7 +626,7 @@ dash.calc('crecimiento', {
     const filas = [];
     const trades = operaciones
       .filter((t) => typeof t['amount (USD)'] === 'number')
-      .map((t) => ({fecha: iso(t['date']) || inicio, usd: (String(t['side'] || '').toLowerCase() === 'sell' ? -1 : 1) * t['amount (USD)']}))
+      .map((t) => ({fecha: iso(t['date']) || inicio, usd: t['amount (USD)']  // already negative for a sale}))
       .sort((a, b) => a.fecha.localeCompare(b.fecha));
     let acum = 0;
     trades.forEach((t) => {
@@ -1272,7 +1272,7 @@ dash.draw('ops-rows', (tb) => {
     const tr = document.createElement('tr');
     tr.dataset.key = gg.enc(r['date'] || '') + ',' + gg.enc(r['asset']);
     [[r['date'] ? gg.fecha(r['date']) : gg.t('previa'), ''], [r['asset'], ''], [r['side'] || '', ''], [gg.qty(r['quantity']), 'num'],
-     [gg.usd(r['unit price (USD)']), 'num'], [gg.usd(r['amount (USD)']), 'num']].forEach(([t, cls]) => {
+     [gg.ars(r['paid (ARS)']), 'num'], [gg.usd(r['amount (USD)']), 'num']].forEach(([t, cls]) => {
       const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td);
     });
     return tr;
