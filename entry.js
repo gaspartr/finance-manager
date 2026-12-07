@@ -17,14 +17,14 @@
       date: 'Date', type: 'Type', income: 'Income', expense: 'Expense', investment: 'Investment', saving: 'Saving',
       category: 'Category', amount: 'Amount', payment: 'Payment', paidBy: 'Paid by transfer', savedBy: 'Paid by transfer',
       desc: 'Description (optional)', notes: 'Notes (optional)', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', asset: 'Asset',
-      qty: 'Quantity', paidIn: 'Paid in', paidUsd: 'Paid in dollars, fee included (US$; for a sale, what you received)', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', total: 'In dollars', save: 'Save', saving_: 'Saving…',
+      qty: 'Quantity', paidIn: 'Paid in', paidUsd: 'Paid in dollars, fee included (US$; for a sale, what you received)', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', fx: 'Exchange rate (optional · blank = Google Finance)', total: 'In dollars', save: 'Save', saving_: 'Saving…',
       close: 'Close', loading: 'Loading gestor…', saved: 'Saved in gestor ✓', scope: 'The app needs permission to write in gestor. Sign in again to allow it.',
       signin: 'Sign in again', error: "Couldn't save: ", noCats: 'No categories found in 📊 dashboard.'},
     es: {newFin: '+ Nuevo registro', newInv: '+ Inversión o ahorro', title: 'Nuevo registro', titleInv: 'Inversión o ahorro',
       date: 'Fecha', type: 'Tipo', income: 'Ingreso', expense: 'Gasto', investment: 'Inversión', saving: 'Ahorro',
       category: 'Categoría', amount: 'Monto', payment: 'Medio de pago', paidBy: 'Se cobra por transferencia', savedBy: 'Por transferencia',
       desc: 'Descripción (opcional)', notes: 'Notas (opcional)', side: 'Compra o venta', buy: 'Compra', sell: 'Venta', asset: 'Activo',
-      qty: 'Cantidad', paidIn: 'Pagado en', paidUsd: 'Pagado en dólares, con comisión (US$; en una venta, lo que cobraste)', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
+      qty: 'Cantidad', paidIn: 'Pagado en', paidUsd: 'Pagado en dólares, con comisión (US$; en una venta, lo que cobraste)', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', fx: 'Tipo de cambio (opcional · vacío = Google Finance)', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
       close: 'Cerrar', loading: 'Leyendo gestor…', saved: 'Guardado en gestor ✓', scope: 'La app necesita permiso para escribir en gestor. Volvé a iniciar sesión para darlo.',
       signin: 'Iniciar sesión de nuevo', error: 'No se pudo guardar: ', noCats: 'No encontré categorías en 📊 dashboard.'}
   };
@@ -93,12 +93,15 @@
     lists = out;
     return out;
   }
-  // Today's exchange rate (📊 dashboard I8, BNA; I9 is the backup), frozen into each USD operation
+  // Exchange rate frozen into a USD operation when you don't type one: Google Finance (📊 dashboard I24),
+  // or BNA (I8) and its backup (I9) if Google Finance can't be read
   async function rateToday() {
-    const j = await api('/values/' + encodeURIComponent("'" + DASH + "'!I8:I9") + '?valueRenderOption=UNFORMATTED_VALUE');
-    const v = (j.values || []).map((r) => r[0]).find((x) => typeof x === 'number' && x > 0);
+    const j = await api('/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=' + ['I24', 'I8', 'I9'].map((c) => encodeURIComponent("'" + DASH + "'!" + c)).join('&ranges='));
+    const v = (j.valueRanges || []).map((r) => r.values && r.values[0] && r.values[0][0]).find((x) => typeof x === 'number' && x > 0);
     return v || null;   // without a rate gestor falls back to today's, and its check flags the row
   }
+  // The rate you typed wins; otherwise the Google Finance one
+  const fxToFreeze = async () => (parseAmount(st.fx) > 0 ? parseAmount(st.fx) : rateToday());
   // First empty row under the last one with anything in it (formulas to the right don't count)
   async function nextRow(range, firstRow) {
     const j = await api('/values/' + encodeURIComponent(range));
@@ -126,10 +129,12 @@
   let st = null;          // what has been chosen so far
   let sheetEl = null;
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
-    desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', busy: false, error: null, needScope: false, step: 0});
+    desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', fx: '', busy: false, error: null, needScope: false, step: 0});
 
   function valid() {
     if (!st.date || !st.kind) return false;
+    const inUsd = st.kind === 'investment' ? st.invCur === 'USD' : st.currency === 'USD';
+    if (inUsd && st.fx.trim() && !(parseAmount(st.fx) > 0)) return false;   // the rate is optional, but if typed it must be a number
     if (st.kind === 'investment') return !!st.side && !!st.asset && parseAmount(st.qty) > 0 && parseAmount(st.paid) > 0 && (st.invCur === 'USD' || parseAmount(st.ccl) > 0);
     if (!(parseAmount(st.amount) > 0)) return false;
     if (st.kind === 'saving') return !!st.category;
@@ -164,6 +169,7 @@
       // Investments are in dollars unless you switch to pesos (then the CCL turns it into dollars)
       h += label('paidIn') + '<div class="gg-lang" role="group" aria-label="Currency">' + ['USD', 'ARS'].map((c) => '<button class="gg-lang-btn" type="button" data-set="invCur" data-value="' + c + '" aria-pressed="' + (st.invCur === c) + '">' + c + '</button>').join('') + '</div>';
       h += label(st.invCur === 'USD' ? 'paidUsd' : 'paid') + '<input class="gg-f-input" inputmode="decimal" data-input="paid" value="' + esc(st.paid) + '">';
+      if (st.invCur === 'USD') h += label('fx') + '<input class="gg-f-input" inputmode="decimal" data-input="fx" value="' + esc(st.fx) + '">';
       if (st.invCur === 'ARS') {
         h += label('ccl') + '<input class="gg-f-input" inputmode="decimal" data-input="ccl" value="' + esc(st.ccl) + '">';
         h += '<p class="gg-f-note" data-total></p>';
@@ -171,6 +177,7 @@
     } else if (step === 'money') {
       h += label('amount') + '<input class="gg-f-input is-amount" inputmode="decimal" data-input="amount" placeholder="0" value="' + esc(st.amount) + '">';
       h += '<div class="gg-lang gg-f-cur" role="group" aria-label="Currency">' + ['ARS', 'USD'].map((c) => '<button class="gg-lang-btn" type="button" data-set="currency" data-value="' + c + '" aria-pressed="' + (st.currency === c) + '">' + c + '</button>').join('') + '</div>';
+      if (st.currency === 'USD') h += label('fx') + '<input class="gg-f-input" inputmode="decimal" data-input="fx" value="' + esc(st.fx) + '">';
       if (st.kind === 'expense') {
         h += label('payment') + '<div class="gg-f-opts">' + leastUsedFirst(PAYMENTS, usage('movimientos', 'payment method')).map((p) => opt('payment', p, p)).join('') + '</div>';
       } else {
@@ -235,9 +242,9 @@
       if (st.kind === 'investment') {
         const row = await nextRow("'" + INV + "'!B32:H500", 32);
         // F = paid and G = CCL; the sheet works out the dollars (I = F ÷ G).
-        // Paid in USD: CCL is 1 and L keeps today's exchange rate, so the peso figure never moves.
+        // Paid in USD: CCL is 1 and L keeps the exchange rate (typed, or Google Finance), so the peso figure never moves.
         const usd = st.invCur === 'USD';
-        const rate = usd ? await rateToday() : null;
+        const rate = usd ? await fxToFreeze() : null;
         await writeRow(INV, row, [serial(st.date), st.asset, st.side, parseAmount(st.qty), parseAmount(st.paid), usd ? 1 : parseAmount(st.ccl), st.desc.trim()], null,
           rate ? {11: rate} : {});
       } else {
@@ -246,8 +253,8 @@
         const type = st.kind === 'income' ? 'income' : 'expense';       // a saving is money leaving the account
         const payment = st.kind === 'expense' ? st.payment : 'transfer';
         const cat = (lists[st.kind] || []).find((c) => c.name === st.category) || {};
-        // In USD, K keeps today's exchange rate so the peso figure never moves
-        const rate = st.currency === 'USD' ? await rateToday() : null;
+        // In USD, K keeps the exchange rate (typed, or Google Finance) so the peso figure never moves
+        const rate = st.currency === 'USD' ? await fxToFreeze() : null;
         await writeRow(TX, row, [serial(st.date), st.desc.trim(), amount, type, st.category, payment, '', st.currency], cat.color,
           rate ? {10: rate} : {});
       }
