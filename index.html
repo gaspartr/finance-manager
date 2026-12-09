@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>finance manager</title>
 <meta name="description" content="Personal finance dashboard that reads the gestor spreadsheet.">
-<meta name="theme-color" content="#151413">
+<meta name="theme-color" content="#050404">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,39 +16,42 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 /* Solo modo oscuro: estos colores pisan los del tema del lector */
 :root { color-scheme: dark; }
-html, body { margin: 0; background: #151413; }
+html, body { margin: 0; background: #0b0a09; overflow-x: clip; }
 /* Feels like an app: no pinch or double-tap zoom, no grey flash on tap */
 html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
 button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 #dash-root {
   color-scheme: dark;
-  --color-bg: #151413; --color-panel: #1E1D1B; --color-fg: #F1EFE9; --color-fg-muted: #A7A49B; --color-border-line: #33312D;
-  --color-ok: #7CC47F; --color-warn: #E3A857; --color-bad: #EC7B6B;
-  --cds-text-secondary: #A7A49B; --cds-chart-grid: #2B2A27; --cds-chart-axis: #4A4843; --cds-chart-muted: #5C5A54;
-  --cds-chart-reference: #8C897F; --cds-chart-status-critical: #EC7B6B;
-  --cds-surface-popover: #262522; --cds-border: #3A3834; --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, .5);
+  --color-bg: #0b0a09; --color-panel: #151210; --color-sunk: #201c19; --color-band: #050404; --color-fg: #f5f1ec; --color-fg-2: #d0c9c2; --color-fg-muted: #a59d96; --color-border-line: #272320; --color-border-2: #393430;
+  --color-ok: #96e3aa; --color-warn: #f1da84; --color-bad: #fb9890;
+  --cds-text-secondary: #a59d96; --cds-chart-grid: #272320; --cds-chart-axis: #393430; --cds-chart-muted: #5c5650;
+  --cds-chart-reference: #a9a39e; --cds-chart-status-critical: #fb9890;
+  --cds-surface-popover: #201c19; --cds-border: #393430; --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, .6);
+  /* the app's pastels; each category keeps the hue it has in gestor. Blue only for housing and education */
+  --c-income: #96e3aa; --c-health: #96e3aa; --c-savings: #8fdbd7; --c-investment: #8fdbd7; --c-car: #fb9890; --c-food: #fcc087;
+  --c-personal: #cbb2f8; --c-extra: #f79cad; --c-education: #c0daf8; --c-utilities: #f1da84; --c-housing: #9ac0f8; --c-left: #a9a39e;
   --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 30px;
   --cds-font-weight-medium: 500; --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
-  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 24px; --cds-radius: 12px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 24px; --cds-radius: 14px;
   --cds-dur-slow: .35s; --cds-ease-out: cubic-bezier(.2, .8, .2, 1);
   background: var(--color-bg); color: var(--color-fg);
   max-width: 1280px; margin: 0 auto; box-sizing: border-box; min-height: 100vh;
   padding: calc(28px + env(safe-area-inset-top)) calc(32px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(32px + env(safe-area-inset-left));
-  font-family: "Manrope", "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.45; -webkit-text-size-adjust: 100%;
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.45; -webkit-text-size-adjust: 100%;
 }
 #dash-root *, #dash-root *::before, #dash-root *::after { box-sizing: border-box; }
 #dash-root [hidden] { display: none !important; }
 @media (max-width: 640px) { #dash-root { padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); --cds-font-size-title: 26px; } }
 #dash-root .dash-select { appearance: none; -webkit-appearance: none; font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 8px 34px 8px 12px; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23A7A49B' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a59d96' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 @media (max-width: 640px) { #dash-root .dash-select { font-size: 16px; } }
 .dash-skeleton { }
-.gg { --gg-font: "Manrope", "Helvetica Neue", Arial, sans-serif; font-family: var(--gg-font); --gg-naranja: #E36C0A; --gg-naranja-claro: #F4B183; --gg-gris: #9A9893; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-variant-numeric: tabular-nums; }
+.gg { --gg-font: "Archivo", "Helvetica Neue", Arial, sans-serif; font-family: var(--gg-font); --gg-naranja: #fc8731; --gg-naranja-2: #ffa04e; --gg-on-naranja: #1f0b02; --gg-naranja-claro: #8fdbd7; --gg-gris: #a9a39e; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-variant-numeric: tabular-nums; }
 .gg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--cds-gap-sm) var(--cds-gap-lg); }
 .gg-title { font-family: var(--gg-font); font-weight: 700; letter-spacing: -0.025em; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
 .gg-sub { color: var(--color-fg-muted); margin: 4px 0 0; max-width: 68ch; }
@@ -65,12 +68,12 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 /* Phone: tab bar at the bottom, like a native app, with the new-entry "+" in the middle.
    A new tab is one more button with its icon; tabs after the first go to the right of the "+". */
 @media (max-width: 700px) {
-  .gg-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border: 0; border-top: 1px solid var(--color-border-line); background: rgba(21,20,19,.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-radius: 0; gap: 0; align-items: flex-start; }
+  .gg-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border: 0; border-top: 1px solid var(--color-border-line); background: rgba(5,4,4,.96); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-radius: 0; gap: 0; align-items: flex-start; }
   .gg-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; border-radius: 0; margin: 0; padding: 6px 4px 4px; font-size: 11px; font-weight: 600; }
   .gg-tab[aria-selected="true"] { background: none; color: var(--gg-naranja); font-weight: 600; }
   .gg-tab-icon { display: block; width: 26px; height: 26px; }
   .gg-tab ~ .gg-tab { order: 2; }
-  .gg-tabs .gg-fab { position: relative; right: auto; bottom: auto; order: 1; flex: 0 0 auto; width: 64px; height: 64px; margin: -22px 12px 0; padding: 0; display: block; font-size: 0; box-shadow: 0 6px 18px rgba(227,108,10,.45); }
+  .gg-tabs .gg-fab { position: relative; right: auto; bottom: auto; order: 1; flex: 0 0 auto; width: 64px; height: 64px; margin: -22px 12px 0; padding: 0; display: block; font-size: 0; box-shadow: 0 8px 22px -6px rgba(252,135,49,.6); }
   .gg-tabs .gg-fab::before, .gg-tabs .gg-fab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 23px; height: 2.5px; border-radius: 2px; background: #151413; transform: translate(-50%, -50%); }
   .gg-tabs .gg-fab::after { transform: translate(-50%, -50%) rotate(90deg); }
   .gg-foot { padding-bottom: 130px; }
@@ -95,10 +98,11 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .gg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; padding: 0; list-style: none; }
 .gg-legend li { display: flex; align-items: center; gap: 6px; }
 .gg-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-.gg-sw.s-ing { background: var(--color-fg); }
-.gg-sw.s-gas { background: var(--gg-gris); }
+.gg-sw.s-ing { background: var(--c-income); }
+.gg-sw.s-gas { background: var(--c-car); }
 .gg-sw.s-aho { background: var(--gg-naranja-claro); }
 .gg-sw.s-inv { background: var(--gg-naranja); }
+.gg-sw.s-neu { background: var(--gg-gris); }
 .gg-sw.s-meta { background: none; border-top: 2px dashed var(--color-fg); height: 0; width: 14px; border-radius: 0; }
 .gg-chart { position: relative; min-height: 200px; }
 .gg-chart-tall { min-height: 270px; }
@@ -171,7 +175,85 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-foot { padding: 8px 0 104px; text-align: center; font-size: var(--cds-font-size-caption); }
 .gg-foot a { color: var(--color-fg-muted); text-decoration-color: var(--gg-naranja); text-underline-offset: 3px; }
 .gg.is-out .gg-foot { display: none; }
-.gg-alert { margin: 0; padding: 10px 14px; border: 1px solid var(--color-bad); border-radius: var(--cds-radius); background: rgba(236, 123, 107, .08); font-size: var(--cds-font-size-caption); }
+.gg-alert { margin: 0; padding: 10px 14px; border: 1px solid var(--color-bad); border-radius: var(--cds-radius); background: rgba(251, 152, 144, .08); font-size: var(--cds-font-size-caption); }
+/* ---------- Night design: black and orange, a pastel per money flow ---------- */
+#dash-root { padding-top: 0; }
+.gg { gap: 24px; }
+.gg-title { font-stretch: 108%; }
+.gg-cap { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--color-fg-2); }
+.gg-head { position: sticky; top: 0; z-index: 40; margin: 0 calc(-32px - env(safe-area-inset-right)) 0 calc(-32px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(32px + env(safe-area-inset-right)) 0 calc(32px + env(safe-area-inset-left)); background: rgba(5,4,4,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--color-border-line); }
+.gg-topbar { height: 64px; gap: 24px; }
+.gg-topbar .gg-title { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; font-size: 19px; letter-spacing: -0.01em; }
+.gg-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--gg-naranja); color: var(--gg-on-naranja); display: grid; place-items: center; font-size: 15px; font-weight: 800; flex: none; }
+.gg-meta { margin: 0; padding: 12px 0 0; }
+.gg-head + .gg-alert, .gg-head ~ .gg-section { margin-top: 0; }
+.gg-lang { background: var(--color-sunk); border: 0; padding: 3px; }
+.gg-lang-btn { padding: 6px 12px; }
+.gg-lang-btn[aria-pressed="true"] { background: var(--color-fg); color: var(--color-band); }
+.gg-refresh { width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 999px; margin: 0; }
+.gg-refresh svg { width: 22px; height: 22px; }
+.gg-refresh:hover { background: var(--color-sunk); }
+/* Desktop: the tabs live in the top band, underlined in orange; "+ new" sits at its end */
+@media (min-width: 701px) {
+  .gg-topbar > .gg-tabs { flex: 1; align-self: stretch; border: 0; border-radius: 0; background: none; padding: 0; gap: 4px; }
+  .gg-topbar > .gg-tabs .gg-tab { flex: 0 0 auto; border-radius: 0; padding: 0 16px; font-weight: 600; font-size: 16px; color: var(--color-fg-muted); box-shadow: inset 0 -3px 0 transparent; }
+  .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] { background: none; color: var(--color-fg); font-weight: 600; box-shadow: inset 0 -3px 0 var(--gg-naranja); }
+  .gg-topbar > .gg-tabs .gg-fab { position: static; order: 3; margin: auto 0 auto auto; align-self: center; height: 40px; padding: 0 18px; font-size: 15px; box-shadow: none; }
+  .gg-topbar > .gg-tabs .gg-fab:hover { background: var(--gg-naranja-2); }
+}
+@media (max-width: 700px) {
+  #dash-root { padding-top: 0; }
+  .gg-head { margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--color-band); }
+  .gg-topbar { height: 56px; gap: 10px; }
+  .gg-topbar .gg-title { flex: 1; font-size: 16px; }
+  .gg-meta { padding: 0 0 10px; }
+  .gg-tabs { background: var(--color-band); }
+  .gg-tabs .gg-fab { border: 5px solid var(--color-band); }
+  .gg-tabs .gg-fab::before, .gg-tabs .gg-fab::after { background: var(--gg-on-naranja); }
+}
+/* Month hero: lead, the income split and one tile per flow, on one orange-lit card */
+.gg-hero { display: flex; flex-direction: column; gap: 22px; padding: 24px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: radial-gradient(110% 120% at 100% 0%, rgba(252,135,49,.15), transparent 55%), var(--color-panel); }
+.gg-hero .gg-lead { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; max-width: 30ch; text-wrap: balance; }
+.gg-hero .gg-lead b { font-weight: 800; }
+#inv-lead { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; max-width: 34ch; text-wrap: balance; }
+#inv-lead b { font-weight: 800; }
+@media (max-width: 700px) { #inv-lead { font-size: 22px; } }
+.gg-hero .gg-lead b[data-k="Tasa de ahorro e inversión"] { color: var(--gg-naranja); }
+.gg-split-bar { display: flex; gap: 4px; height: 18px; }
+.gg-split-bar span { border-radius: 6px; min-width: 4px; }
+.gg-split-lbl { margin: 8px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gg-split:empty { display: none; }
+.gg-hero .gg-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.gg-tile { background: var(--color-sunk); border: 0; border-radius: 12px; padding: 12px 16px 16px; gap: 2px; }
+.gg-tile .gg-cap { display: flex; align-items: center; gap: 8px; }
+.gg-tile .gg-cap::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--dot, var(--color-fg-muted)); flex: none; }
+.gg-tile .val { font-weight: 700; font-stretch: 92%; letter-spacing: -0.01em; font-size: 23px; margin-top: 4px; }
+.gg-tile.is-key { background: rgba(252,135,49,.12); border: 0; box-shadow: inset 0 0 0 1.5px var(--gg-naranja); }
+#kpi-ingresos { --dot: var(--c-income); } #kpi-gastos { --dot: var(--c-car); } #kpi-ahorro { --dot: var(--c-savings); }
+#kpi-inversion, #kpi-tasa, #kpi-valor { --dot: var(--gg-naranja); } #kpi-resultado { --dot: var(--c-left); }
+#kpi-invertido { --dot: var(--color-fg-2); } #kpi-resultado-inv { --dot: var(--c-income); } #kpi-nucleo { --dot: var(--c-personal); }
+.gg-card { border-radius: var(--cds-radius); padding: 24px; gap: 10px; }
+.gg-card h3 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+.gg-big .val { font-size: 40px; font-weight: 700; font-stretch: 92%; }
+.gg-progress { background: var(--color-sunk); }
+.gg-progress-fill { background: var(--c-savings); }
+.gg-table th { font-weight: 600; font-size: 13px; }
+.gg-table td { padding: 11px 8px; }
+.gg-cat { display: inline-flex; align-items: center; gap: 6px; }
+.gg-cat i { width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--c, var(--color-fg-muted)); }
+.gg-btn { color: var(--gg-on-naranja); }
+.gg-btn:hover { background: var(--gg-naranja-2); }
+.gg-login { min-height: 86vh; border-radius: 24px; background: radial-gradient(closest-side at 50% 62%, rgba(252,135,49,.18), transparent); }
+.gg-login .gg-title { font-size: 44px; font-weight: 800; font-stretch: 110%; letter-spacing: -0.03em; }
+@media (max-width: 1100px) { .gg-hero .gg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .gg-hero { padding: 16px; gap: 18px; }
+  .gg-hero .gg-lead { font-size: 22px; }
+  .gg-hero .gg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .gg-card { padding: 16px; }
+  .gg-tile .val { font-size: 19px; }
+  .gg-big .val { font-size: 32px; }
+}
 </style>
 </head>
 <body>
@@ -187,7 +269,11 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 
   <header class="gg-head">
     <div class="gg-topbar">
-      <h1 class="gg-title" id="titulo"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
+      <h1 class="gg-title" id="titulo"><span class="gg-mark" aria-hidden="true">$</span><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
+      <nav class="gg-tabs" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
+        <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
+        <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V6M16 19v-9M22 19H2"/></svg><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
+      </nav>
       <div class="gg-tools">
         <div class="gg-lang" role="group" aria-label="Language · Idioma">
           <button class="gg-lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en" title="English">EN</button>
@@ -201,13 +287,10 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 
   <p class="gg-alert" data-draw="alerta" role="status" hidden></p>
 
-  <nav class="gg-tabs" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
-    <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
-    <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V6M16 19v-9M22 19H2"/></svg><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
-  </nav>
 
   <!-- ===================== FINANZAS ===================== -->
   <section class="gg-section" id="finanzas" role="tabpanel" aria-labelledby="tab-finanzas">
+    <div class="gg-hero">
     <div class="gg-bar">
       <p class="gg-lead" id="fin-lead">
         <span data-draw="fin-lead-switch"></span>
@@ -217,6 +300,8 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
       <label class="gg-month" for="mes"><span class="gg-cap"><span class="t-en" lang="en">Month</span><span class="t-es" lang="es">Mes</span></span><select class="dash-select" id="mes" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes" data-source="historico"></select></label>
     </div>
 
+    <div class="gg-split" data-draw="split" data-source="historico categorias_mes"></div>
+
     <div class="gg-tiles" id="fin-kpis" data-fetchpriority="high">
       <div class="gg-tile" id="kpi-ingresos"><span class="gg-cap"><span class="t-en" lang="en">Income</span><span class="t-es" lang="es">Ingresos</span></span><span class="val" data-draw="kpi" data-k="Ingresos" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Salary and other income</span><span class="t-es" lang="es">Sueldo y otros ingresos</span></span></div>
       <div class="gg-tile" id="kpi-gastos"><span class="gg-cap"><span class="t-en" lang="en">Expenses</span><span class="t-es" lang="es">Gastos</span></span><span class="val" data-draw="kpi" data-k="Gastos" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Card purchases count in the month you buy</span><span class="t-es" lang="es">Con tarjeta, en el mes de la compra</span></span></div>
@@ -224,6 +309,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
       <div class="gg-tile" id="kpi-inversion"><span class="gg-cap"><span class="t-en" lang="en">Investing</span><span class="t-es" lang="es">Inversión</span></span><span class="val" data-draw="kpi" data-k="Inversión" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Buys from the trades table</span><span class="t-es" lang="es">Compras de la tabla trades</span></span></div>
       <div class="gg-tile is-key" id="kpi-tasa"><span class="gg-cap"><span class="t-en" lang="en">Savings &amp; investing rate</span><span class="t-es" lang="es">Tasa de ahorro e inversión</span></span><span class="val" data-draw="kpi" data-k="Tasa de ahorro e inversión" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Ramsey recommends 15%</span><span class="t-es" lang="es">Ramsey pide 15%</span></span></div>
       <div class="gg-tile" id="kpi-resultado"><span class="gg-cap"><span class="t-en" lang="en">Left over</span><span class="t-es" lang="es">Te sobró</span></span><span class="val" data-draw="kpi" data-k="Resultado del mes" data-source="historico">—</span><span class="cmp"><span class="t-en" lang="en">Income − expenses − savings &amp; investing</span><span class="t-es" lang="es">Ingresos − gastos − ahorro e inversión</span></span></div>
+    </div>
     </div>
 
     <div class="gg-cols">
@@ -280,7 +366,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
     <article class="gg-card" id="card-crecimiento">
       <h3><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h3>
       <p class="gg-note"><span class="t-en" lang="en">The orange line is what your portfolio was worth each day, from a snapshot gestor saves every night; the last point is today’s live value. The grey line is what you have put in (buys minus sales). The value history starts with the first snapshot and fills in day by day.</span><span class="t-es" lang="es">La línea naranja es lo que valía tu cartera cada día, según una foto que gestor guarda todas las noches; el último punto es el valor de hoy en vivo. La línea gris es lo que pusiste (compras menos ventas). La historia del valor arranca con la primera foto y se va completando día a día.</span></p>
-      <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></li><li><span class="gg-sw s-gas"></span><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></li></ul>
+      <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></li><li><span class="gg-sw s-neu"></span><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></li></ul>
       <div class="gg-chart gg-chart-tall" data-draw="crecimiento-chart" data-source="crecimiento"></div>
     </article>
 
@@ -697,6 +783,7 @@ dash.calc('fondo_falta', {
       aportesAria: 'Dollars invested each month, with the monthly contribution as a reference',
       invertido: 'Invested: ', aporte: 'Monthly contribution: ', previa: 'Earlier', opsEmpty: 'No trades yet.',
       fondoAria: (p) => 'Emergency fund: ' + p + ' of the goal', noDate: 'No date',
+      split: 'Where your income went:', splitAria: 'Where your income went this month:', sobro: 'Left over',
       crecAria: 'Portfolio value and net invested over time', noCrec: 'No trades or snapshots yet.', vivo: 'today, live', valorL: 'Value: ', invL: 'Net invested: ', resL: 'Return: '
     },
     es: {
@@ -713,6 +800,7 @@ dash.calc('fondo_falta', {
       aportesAria: 'Dólares invertidos por mes, con el aporte mensual como referencia',
       invertido: 'Invertido: ', aporte: 'Aporte mensual: ', previa: 'Previa', opsEmpty: 'Sin operaciones cargadas.',
       fondoAria: (p) => 'Fondo de emergencia: ' + p + ' de la meta', noDate: 'Sin fecha',
+      split: 'A dónde fue tu ingreso:', splitAria: 'A dónde fue tu ingreso este mes:', sobro: 'Te sobró',
       crecAria: 'Valor de la cartera e invertido neto a lo largo del tiempo', noCrec: 'Todavía no hay operaciones ni fotos.', vivo: 'hoy, en vivo', valorL: 'Valor: ', invL: 'Invertido neto: ', resL: 'Resultado: '
     }
   };
@@ -781,13 +869,19 @@ dash.calc('fondo_falta', {
       };
       return {mostrar, ocultar: () => { t.hidden = true; }};
     },
-    color: {ingreso: 'var(--color-fg)', gasto: '#9A9893', ahorro: '#F4B183', inversion: '#E36C0A'}
+    color: {ingreso: 'var(--c-income)', gasto: 'var(--c-car)', ahorro: 'var(--c-savings)', inversion: 'var(--gg-naranja)', sobra: 'var(--c-left)', neutro: 'var(--gg-gris)'},
+    // Same hue per category as in gestor (blue only for housing and education); unknown ones take their group's colour
+    catColor: (cat, tipo) => {
+      const k = String(cat || '').trim().toLowerCase();
+      if (['income', 'health', 'savings', 'investment', 'car', 'food', 'personal', 'extra', 'education', 'utilities', 'housing'].indexOf(k) >= 0) return 'var(--c-' + k + ')';
+      return tipo === 'Ingreso' ? 'var(--c-income)' : tipo === 'Ahorro' ? 'var(--c-savings)' : tipo === 'Inversión' ? 'var(--gg-naranja)' : 'var(--c-car)';
+    }
   };
   window.gg = gg;
 
   /* Language: English by default; the EN/ES switch is remembered in this browser */
   const DRAWINGS = ['leido', 'alerta', 'mes-select', 'mes-nombre', 'kpi', 'fin-lead-switch', 'cat-chart', 'res', 'falta', 'fondo-bar', 'anio-chart',
-    'mov-rows', 'mov-empty', 'ct', 'crecimiento-chart', 'clases-chart', 'aporte-rows', 'pos-rows', 'pos-empty', 'aportes-chart', 'ops-rows', 'ops-empty'];
+    'split', 'mov-rows', 'mov-empty', 'ct', 'crecimiento-chart', 'clases-chart', 'aporte-rows', 'pos-rows', 'pos-empty', 'aportes-chart', 'ops-rows', 'ops-empty'];
   const aplicarIdioma = (l) => {
     document.querySelectorAll('.gg').forEach((r) => r.classList.toggle('is-es', l === 'es'));
     document.querySelectorAll('.gg-lang-btn').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
@@ -918,6 +1012,32 @@ dash.draw('kpi', (el) => {
   el.textContent = k.indexOf('Tasa') === 0 ? gg.pct(v) : gg.ars(v);
 });
 
+// Where the month's income went: each expense category in its gestor colour, then savings, investing and what was left
+dash.draw('split', (el) => {
+  const h = dash.data('historico'), c = dash.data('categorias_mes');
+  if (h.status !== 'ok' || c.status !== 'ok' || !Array.isArray(c.data)) { el.replaceChildren(); return; }
+  const mes = gg.mesSel();
+  const fila = h.data.find((r) => String(r['Mes'] || '').slice(0, 7) === mes);
+  const ing = fila ? gg.num(fila['Ingresos']) || 0 : 0;
+  if (!fila || ing <= 0) { el.replaceChildren(); return; }
+  const tipos = gg.t('tipo');
+  const segs = c.data.filter((r) => r.mes === mes && r.tipo === 'Gasto' && r.real !== 0)
+    .map((r) => ({n: r.categoria, v: Math.abs(r.real), c: gg.catColor(r.categoria, 'Gasto')}))
+    .sort((a, b) => b.v - a.v)
+    .concat([
+      {n: tipos['Ahorro'], v: Math.abs(gg.num(fila['Ahorro']) || 0), c: gg.color.ahorro},
+      {n: tipos['Inversión'], v: Math.abs(gg.num(fila['Inversión']) || 0), c: gg.color.inversion},
+      {n: gg.t('sobro'), v: Math.max(0, gg.num(fila['Resultado del mes']) || 0), c: gg.color.sobra}
+    ]).filter((x) => x.v > 0);
+  const bar = document.createElement('div');
+  bar.className = 'gg-split-bar'; bar.setAttribute('role', 'img');
+  bar.setAttribute('aria-label', gg.t('splitAria') + ' ' + segs.map((x) => x.n + ' ' + gg.ars(x.v)).join(', '));
+  segs.forEach((x) => { const d = document.createElement('span'); d.style.flex = String(x.v); d.style.background = x.c; d.title = x.n + ': ' + gg.ars(x.v); bar.appendChild(d); });
+  const lbl = document.createElement('p');
+  lbl.className = 'gg-split-lbl'; lbl.textContent = gg.t('split') + ' ' + gg.ars(ing);
+  el.replaceChildren(bar, lbl);
+});
+
 dash.draw('fin-lead-switch', () => {
   const m = dash.data('movimientos');
   if (m.status !== 'ok') return;
@@ -961,7 +1081,7 @@ dash.draw('cat-chart', (el) => {
   items.forEach((it) => {
     if (it.grupo) { svg.append('text').attr('class', 'grp').attr('x', 0).attr('y', it.y + 15).text(it.grupo); return; }
     const g = svg.append('g').attr('transform', 'translate(0,' + it.y + ')');
-    const col = it.tipo === 'Ingreso' ? gg.color.ingreso : it.tipo === 'Gasto' ? gg.color.gasto : it.tipo === 'Ahorro' ? gg.color.ahorro : gg.color.inversion;
+    const col = it.tipo === 'Ingreso' ? gg.color.ingreso : it.tipo === 'Gasto' ? gg.catColor(it.categoria, it.tipo) : it.tipo === 'Ahorro' ? gg.color.ahorro : gg.color.inversion;
     ajustar(g.append('text').attr('class', 'lbl').attr('x', 0).attr('y', 16).text(it.categoria), labelW - 8);
     g.append('rect').attr('x', labelW).attr('y', 7).attr('width', Math.max(0, x(maxV) - labelW)).attr('height', 10).attr('rx', 2).style('fill', 'var(--cds-chart-grid)');
     g.append('rect').attr('x', labelW).attr('y', 7).attr('width', Math.max(it.real !== 0 ? 2 : 0, x(Math.abs(it.real)) - labelW)).attr('height', 10).attr('rx', 2).style('fill', col);
@@ -1043,7 +1163,17 @@ dash.draw('mov-rows', (tb) => {
     const tr = document.createElement('tr');
     tr.dataset.key = gg.enc(r['date'] || '') + ',' + gg.enc(r['description'] || '');
     const celdas = [gg.fecha(r['date']), r['description'] || '', r['category'] || '', r['payment method'] || '', gg.ars(r['amount ARS'])];
-    celdas.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 4) td.className = 'num'; tr.appendChild(td); });
+    celdas.forEach((t, i) => {
+      const td = document.createElement('td');
+      if (i === 2 && t) {
+        // The category carries its gestor colour as a small ring
+        const tipo = {income: 'Ingreso', saving: 'Ahorro', savings: 'Ahorro', investment: 'Inversión'}[r['group']] || 'Gasto';
+        const s = document.createElement('span'); s.className = 'gg-cat'; s.style.setProperty('--c', gg.catColor(t, tipo));
+        s.append(document.createElement('i'), document.createTextNode(t)); td.appendChild(s);
+      } else td.textContent = t;
+      if (i === 4) td.className = 'num';
+      tr.appendChild(td);
+    });
     return tr;
   }));
 });
@@ -1086,7 +1216,7 @@ dash.draw('crecimiento-chart', (el) => {
       .tickFormat((d) => d.getUTCDate() + ' ' + gg.abbr(d.getUTCMonth())));
   xA.select('.domain').style('stroke', 'var(--cds-chart-axis)');
   if (inv.length) {
-    svg.append('path').datum(inv).attr('fill', 'none').style('stroke', gg.color.gasto).style('stroke-width', 2)
+    svg.append('path').datum(inv).attr('fill', 'none').style('stroke', gg.color.neutro).style('stroke-width', 2)
       .attr('d', d3.line().curve(d3.curveStepAfter).x((p) => x(p.d)).y((p) => yS(p.v)));
   }
   if (val.length > 1) {
@@ -1151,8 +1281,8 @@ dash.draw('clases-chart', (el) => {
     const g = svg.append('g').attr('transform', 'translate(0,' + (i * rowH + 3) + ')');
     g.append('text').attr('class', 'lbl').attr('x', 0).attr('y', 19).text(r['asset class']);
     g.append('rect').attr('x', labelW).attr('y', 9).attr('width', x(maxV) - labelW).attr('height', 12).attr('rx', 2).style('fill', 'var(--cds-chart-grid)');
-    g.append('rect').attr('x', labelW).attr('y', 9).attr('width', Math.max(act > 0 ? 2 : 0, x(act) - labelW)).attr('height', 12).attr('rx', 2).style('fill', sobre ? gg.color.inversion : 'var(--color-fg)');
-    g.append('line').attr('x1', x(obj)).attr('x2', x(obj)).attr('y1', 4).attr('y2', 26).style('stroke', '#9A9893').style('stroke-width', 3);
+    g.append('rect').attr('x', labelW).attr('y', 9).attr('width', Math.max(act > 0 ? 2 : 0, x(act) - labelW)).attr('height', 12).attr('rx', 2).style('fill', sobre ? gg.color.inversion : 'var(--c-savings)');
+    g.append('line').attr('x1', x(obj)).attr('x2', x(obj)).attr('y1', 4).attr('y2', 26).style('stroke', 'var(--color-fg)').style('stroke-width', 3);
     g.append('text').attr('class', sobre ? 'lbl' : 'lbl-muted').attr('x', W - 88).attr('y', 19).text(gg.pct(act) + ' / ' + gg.pct(obj));
     g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
       .on('pointermove', (ev) => tip.mostrar(ev, r['asset class'], [gg.t('peso') + gg.pct(act), gg.t('objetivo') + gg.pct(obj), gg.t('valor') + gg.usd(r['value (USD)'])]))
