@@ -263,7 +263,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-btn:hover { background: var(--gg-naranja-2); }
 .gg-login { min-height: 86vh; border-radius: 24px; background: radial-gradient(closest-side at 50% 62%, rgba(255,115,0,.18), transparent); }
 .gg-login .gg-title { font-size: 44px; font-weight: 800; font-stretch: 110%; letter-spacing: -0.03em; }
-@media (max-width: 1100px) { .gg-hero .gg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1400px) { .gg-hero .gg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .gg-hero { padding: 16px; gap: 18px; }
   .gg-hero .gg-lead { font-size: 22px; }
@@ -271,6 +271,29 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
   .gg-card { padding: 16px; }
   .gg-tile .val { font-size: 19px; }
   .gg-big .val { font-size: 32px; }
+}
+/* ---------- Computer: the menu is a rail on the left and the content takes the rest of the window ----------
+   (born in Taste night; every look uses it now. The phone keeps its top band and bottom bar.) */
+@media (min-width: 701px) {
+  #dash-root { max-width: none; padding-left: 0; }
+  .gg:not(.is-out) { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: 36px; row-gap: 16px; align-items: start; }
+  .gg:not(.is-out) > :not(.gg-head) { grid-column: 2; min-width: 0; }
+  #dash-root .gg-head { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 0; height: 100vh; margin: calc(-28px - env(safe-area-inset-top)) 0 0; padding: calc(20px + env(safe-area-inset-top)) 14px 20px; display: flex; flex-direction: column; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-right: 1px solid var(--color-border-line); }
+  #dash-root { padding-top: calc(28px + env(safe-area-inset-top)); }
+  .gg-topbar { flex: 1; height: auto; flex-direction: column; align-items: stretch; gap: 4px; }
+  .gg-topbar .gg-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; padding: 4px 8px 20px; }
+  .gg-mark { width: 28px; height: 28px; }
+  .gg-topbar > .gg-tabs { flex: 0 0 auto; flex-direction: column; align-self: stretch; gap: 2px; }
+  .gg-topbar > .gg-tabs .gg-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: calc(var(--cds-radius) - 4px); font-size: 15px; font-weight: 500; box-shadow: none; text-align: left; }
+  .gg-topbar > .gg-tabs .gg-tab:hover { background: var(--color-sunk); }
+  .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] { background: var(--color-sunk); color: var(--color-fg); font-weight: 600; box-shadow: none; }
+  .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] .gg-tab-icon { color: var(--gg-naranja); }
+  .gg-head::before { display: none; }
+  .gg-tab-icon { display: block; width: 20px; height: 20px; }
+  #dash-root .gg-topbar > .gg-tabs .gg-fab { order: 3; margin: 14px 0 0; width: 100%; height: 42px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  .gg-tools { margin-top: auto; justify-content: space-between; padding: 0 6px; }
+  .gg-meta { padding: 10px 6px 0; }
+  .gg-foot { padding-bottom: 24px; text-align: left; }
 }
 /* ---------- Settings: the gear opens one panel (a menu under the gear on a computer, a sheet on a phone) ---------- */
 .gg-prefs { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: min(360px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; padding: 0;
@@ -301,17 +324,17 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-look-check { width: 22px; height: 22px; border-radius: 999px; border: 1.5px solid var(--color-border-2); display: grid; place-items: center; color: transparent; }
 .gg-look[aria-checked="true"] .gg-look-check { background: var(--gg-naranja); border-color: var(--gg-naranja); color: var(--gg-on-naranja); }
 /* the thumbnail: page colour, a headline line, the orange figure and the income bar in that look's colours */
-.gg-look-sw { display: block; width: 60px; height: 42px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09);
+.gg-look-sw { --x: 20px; --rail: linear-gradient(90deg, #1d1c1f 0 12px, transparent 0); display: block; width: 60px; height: 42px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09);
   background:
     linear-gradient(90deg, var(--s1) 0 30%, transparent 0 34%, var(--s2) 0 52%, transparent 0 56%, var(--s3) 0 72%, transparent 0 76%, var(--s4) 0) left var(--x, 8px) bottom 9px / calc(100% - var(--x, 8px) - 8px) 5px no-repeat,
     linear-gradient(var(--sf), var(--sf)) left var(--x, 8px) top 9px / 46% 4px no-repeat,
     linear-gradient(var(--so), var(--so)) left var(--x, 8px) top 17px / 22% 6px no-repeat,
     var(--rail, none),
     var(--sb); }
-.gg-look-sw.is-electrica { --sb: #0b0a09; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; }
-.gg-look-sw.is-taste { --sb: #0a0a0b; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; --x: 20px; border-radius: 3px;
+.gg-look-sw.is-electrica { --rail: linear-gradient(90deg, #171310 0 12px, transparent 0); --sb: #0b0a09; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; }
+.gg-look-sw.is-taste { --sb: #0a0a0b; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; border-radius: 3px;
   --rail: linear-gradient(90deg, #1d1c1f 0 12px, transparent 0); }
-.gg-look-sw.is-suave { --sb: #0b0a09; --sf: #f5f1ec; --so: #fc8731; --s1: #fcc087; --s2: #fb9890; --s3: #8fdbd7; --s4: #fc8731; }
+.gg-look-sw.is-suave { --rail: linear-gradient(90deg, #171310 0 12px, transparent 0); --sb: #0b0a09; --sf: #f5f1ec; --so: #fc8731; --s1: #fcc087; --s2: #fb9890; --s3: #8fdbd7; --s4: #fc8731; }
 /* sign-out: last, apart, in the alert colour */
 .gg-prefs-out { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 20px; margin-top: 4px; border: 0; border-top: 1px solid var(--color-border-line);
   background: none; color: var(--color-bad); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
@@ -345,7 +368,11 @@ html[data-estetica="suave"] .gg-login { background: radial-gradient(closest-side
 
 /* ---------- Look "Taste night" (archived on the variante-diseno-2 branch): side menu on a computer, square corners, figures in mono.
    Same rules as that branch, each one scoped to html[data-estetica="taste"]. ---------- */
-@media (min-width: 701px) { html[data-estetica="taste"] .gg-head::before { display: none; } }
+@media (min-width: 701px) {
+  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab { border-radius: 4px; font-weight: 500; }
+  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] { background: var(--color-panel); font-weight: 500; box-shadow: 0 0 0 1px var(--color-border-2); }
+  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] .gg-tab-icon { color: inherit; }
+}
 html[data-estetica="taste"] #dash-root { --font-ui: "Schibsted Grotesk", system-ui, sans-serif; --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --color-bg: #0a0a0b; --color-panel: #141416; --color-sunk: #1d1c1f; --color-band: #0a0a0b; --color-border-line: #262529; --color-border-2: #36343a;
   --cds-radius: 6px; font-family: var(--font-ui); font-size: 15px; }
@@ -357,7 +384,7 @@ html[data-estetica="taste"] .gg-chart .tick text { font-family: var(--font-num);
 html[data-estetica="taste"] .gg-cap { font-weight: 500; font-size: 12px; color: var(--color-fg-muted); }
 html[data-estetica="taste"] .dash-select, html[data-estetica="taste"] #dash-root .dash-select { border-radius: 4px; height: 42px; border-color: var(--color-border-2); font-weight: 500; }
 
-html[data-estetica="taste"] .gg-card { background: var(--color-panel); border: 0; box-shadow: 0 0 0 1px var(--color-border-line); border-radius: 6px; padding: 20px; transition: transform .2s var(--cds-ease-out), box-shadow .2s var(--cds-ease-out); }@media (hover: hover) { .gg-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--color-border-line), 0 10px 28px -14px rgba(0,0,0,.8); } }
+html[data-estetica="taste"] .gg-card { background: var(--color-panel); border: 0; box-shadow: 0 0 0 1px var(--color-border-line); border-radius: 6px; padding: 20px; transition: transform .2s var(--cds-ease-out), box-shadow .2s var(--cds-ease-out); }@media (hover: hover) { html[data-estetica="taste"] .gg-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--color-border-line), 0 10px 28px -14px rgba(0,0,0,.8); } }
 html[data-estetica="taste"] .gg-card h3 { font-size: 15px; font-weight: 600; }
 html[data-estetica="taste"] .gg-note { font-size: 13px; }
 html[data-estetica="taste"] .gg-big .val { font-size: 40px; font-weight: 400; }
@@ -401,26 +428,8 @@ html[data-estetica="taste"] #dash-root .gg-f-opt { border-radius: 4px; backgroun
 html[data-estetica="taste"] #dash-root .gg-f-opt[aria-pressed="true"] { border: 1px solid var(--gg-naranja); }
 html[data-estetica="taste"] #dash-root .gg-f-input { border-radius: 4px; }
 html[data-estetica="taste"] #dash-root .gg-f-input.is-amount { font-size: 36px; font-weight: 400; background: none; border: 0; border-bottom: 2px solid var(--gg-naranja); border-radius: 0; padding-left: 0; }
-html[data-estetica="taste"] #dash-root .gg-toast { border-radius: 4px; }@media (min-width: 700px) { #dash-root .gg-sheet { border-radius: 6px; } }
-@media (min-width: 701px) {
-  html[data-estetica="taste"] #dash-root { max-width: 1440px; padding-left: 0; }
-  html[data-estetica="taste"] .gg:not(.is-out) { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: 36px; row-gap: 16px; align-items: start; }
-  html[data-estetica="taste"] .gg:not(.is-out) > :not(.gg-head) { grid-column: 2; min-width: 0; }
-  html[data-estetica="taste"] #dash-root .gg-head { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 0; height: 100vh; margin: calc(-28px - env(safe-area-inset-top)) 0 0; padding: calc(20px + env(safe-area-inset-top)) 14px 20px; display: flex; flex-direction: column; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-right: 1px solid var(--color-border-line); }
-  html[data-estetica="taste"] #dash-root { padding-top: calc(28px + env(safe-area-inset-top)); }
-  html[data-estetica="taste"] .gg-topbar { flex: 1; height: auto; flex-direction: column; align-items: stretch; gap: 4px; }
-  html[data-estetica="taste"] .gg-topbar .gg-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; padding: 4px 8px 20px; }
-  html[data-estetica="taste"] .gg-mark { width: 28px; height: 28px; }
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs { flex: 0 0 auto; flex-direction: column; align-self: stretch; gap: 2px; }
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 4px; font-size: 15px; font-weight: 500; box-shadow: none; text-align: left; }
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab:hover { background: var(--color-sunk); }
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] { background: var(--color-panel); font-weight: 500; box-shadow: 0 0 0 1px var(--color-border-2); }
-  html[data-estetica="taste"] .gg-tab-icon { display: block; width: 20px; height: 20px; }
-  html[data-estetica="taste"] #dash-root .gg-topbar > .gg-tabs .gg-fab { order: 3; margin: 14px 0 0; width: 100%; height: 42px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
-  html[data-estetica="taste"] .gg-tools { margin-top: auto; justify-content: space-between; padding: 0 6px; }
-  html[data-estetica="taste"] .gg-meta { padding: 10px 6px 0; }
-  html[data-estetica="taste"] .gg-foot { padding-bottom: 24px; text-align: left; }
-}@media (min-width: 701px) and (max-width: 1000px) {
+html[data-estetica="taste"] #dash-root .gg-toast { border-radius: 4px; }@media (min-width: 700px) { html[data-estetica="taste"] #dash-root .gg-sheet { border-radius: 6px; } }
+@media (min-width: 701px) and (max-width: 1000px) {
   html[data-estetica="taste"] .gg-hero .gg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-estetica="taste"] #dash-root .gg-hero #kpi-tasa { grid-column: 1 / span 2; grid-row: auto; }
   html[data-estetica="taste"] #dash-root .gg-hero #kpi-resultado { grid-column: 1 / span 2; }
@@ -620,8 +629,8 @@ html[data-estetica="taste"] #dash-root .gg-toast { border-radius: 4px; }@media (
       <h3 id="gg-prefs-look"><span class="t-en" lang="en">Look</span><span class="t-es" lang="es">Estética</span></h3>
       <div class="gg-looks" role="radiogroup" aria-labelledby="gg-prefs-look">
         <button type="button" class="gg-look" role="radio" aria-checked="true" data-estetica="electrica"><span class="gg-look-sw is-electrica" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Electric</span><span class="t-es" lang="es">Eléctrica</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Bright colours on black</span><span class="t-es" lang="es">Colores saturados sobre negro</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
-        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="taste"><span class="gg-look-sw is-taste" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Taste night</span><span class="t-es" lang="es">Taste noche</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Side menu, square corners, mono figures</span><span class="t-es" lang="es">Menú al costado, esquinas rectas, cifras en mono</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
-        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="suave"><span class="gg-look-sw is-suave" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Soft night</span><span class="t-es" lang="es">Nocturna suave</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Same layout, pastel colours</span><span class="t-es" lang="es">El mismo diseño, en pasteles</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
+        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="taste"><span class="gg-look-sw is-taste" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Taste night</span><span class="t-es" lang="es">Taste noche</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Square corners, figures in mono</span><span class="t-es" lang="es">Esquinas rectas, cifras en mono</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
+        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="suave"><span class="gg-look-sw is-suave" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Soft night</span><span class="t-es" lang="es">Nocturna suave</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Same design, pastel colours</span><span class="t-es" lang="es">El mismo diseño, en pasteles</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
       </div>
     </section>
     <button class="gg-prefs-out" type="button" id="gg-salir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="t-en" lang="en">Sign out</span><span class="t-es" lang="es">Cerrar sesión</span></button>
@@ -1118,9 +1127,16 @@ dash.calc('fondo_falta', {
     ['top', 'bottom', 'left', 'right'].forEach((k) => { panel.style[k] = ''; });
     if (comoHoja.matches) return;
     const r = gear.getBoundingClientRect();
-    // Below the gear when it sits in the top band; above it when it sits low (the side menu of "Taste night")
-    if (r.top < window.innerHeight / 2) panel.style.top = (r.bottom + 8) + 'px'; else panel.style.bottom = (window.innerHeight - r.top + 8) + 'px';
-    if (r.left > window.innerWidth / 2) panel.style.right = Math.max(12, window.innerWidth - r.right) + 'px'; else panel.style.left = Math.max(12, r.left) + 'px';
+    if (r.left < window.innerWidth / 2) {
+      // The gear sits at the foot of the left menu: open beside the menu, level with the gear's bottom
+      const menu = gear.closest('.gg-head').getBoundingClientRect();
+      panel.style.left = (menu.right + 8) + 'px';
+      panel.style.bottom = Math.max(12, window.innerHeight - r.bottom) + 'px';
+      return;
+    }
+    // Any other place (a top band): hang under the gear, right edges aligned
+    panel.style.top = (r.bottom + 8) + 'px';
+    panel.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
   };
   const marcarEstetica = (v) => panel.querySelectorAll('.gg-look').forEach((b) => {
     b.setAttribute('aria-checked', b.dataset.estetica === v ? 'true' : 'false');
@@ -1137,7 +1153,7 @@ dash.calc('fondo_falta', {
       const v = window.ggEstetica(b.dataset.estetica);
       marcarEstetica(v);
       try { window.localStorage.setItem('gg-estetica', v); } catch (e) { /* no storage: the look lasts until reload */ }
-      // "Taste night" moves the menu to the side: charts take the new width and the panel follows the gear
+      // A look can change fonts and widths: redraw the charts and keep the panel next to the gear
       requestAnimationFrame(() => { DRAWINGS.forEach((n) => dash.draw(n)); ubicarPanel(); });
     });
   });
