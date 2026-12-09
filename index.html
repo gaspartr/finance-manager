@@ -1775,7 +1775,8 @@ dash.draw('anio-chart', (el) => {
 dash.draw('mov-rows', (tb) => {
   const m = dash.data('movimientos');
   if (m.status !== 'ok') { tb.replaceChildren(); return; }
-  const filas = m.data.filter((r) => r['date'] || r['description'])
+  // Trades (source 💼 investments) live in Latest trades, not here
+  const filas = m.data.filter((r) => (r['date'] || r['description']) && r['source'] !== 'investments')
     .sort((a, b) => String(b['date'] || '').localeCompare(String(a['date'] || ''))).slice(0, 12);
   tb.replaceChildren(...filas.map((r) => {
     const tr = document.createElement('tr');
@@ -1805,7 +1806,7 @@ dash.draw('mov-rows', (tb) => {
 
 dash.draw('mov-empty', (p) => {
   const m = dash.data('movimientos');
-  if (m.status === 'ok') p.textContent = m.data.some((r) => r['date'] || r['description']) ? '' : gg.t('movEmpty');
+  if (m.status === 'ok') p.textContent = m.data.some((r) => (r['date'] || r['description']) && r['source'] !== 'investments') ? '' : gg.t('movEmpty');
   else p.textContent = m.status === 'loading' ? gg.t('loading') : m.status === 'connect' ? gg.t('connect') : gg.t('error');
 });
 </script>
@@ -2219,7 +2220,9 @@ dash.draw('ops-empty', (p) => {
     return s;
   };
   const ddmm = (iso) => iso ? String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7) : (es() ? 'sin fecha' : 'no date');
-  const movimientos = () => { const m = dash.data('movimientos'); return m.status === 'ok' ? m.data.filter((r) => r['date'] || r['description']) : null; };
+  // Latest transactions without the trades (source 💼 investments): those are in Latest trades.
+  // Feeds the table, its "5 of N" chip and its empty state.
+  const movimientos = () => { const m = dash.data('movimientos'); return m.status === 'ok' ? m.data.filter((r) => (r['date'] || r['description']) && r['source'] !== 'investments') : null; };
 
   dash.draw('dk-mov', (tb) => {
     const todos = movimientos();
