@@ -19,13 +19,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <script>
 /* Look chosen in Settings, applied before the first paint so the page never flashes the default one.
-   "taste" also needs its two fonts, loaded only for whoever picks it. */
+   "penumbra" also needs its two fonts, loaded only for whoever picks it.
+   Older saved names still work: "taste" was Penumbra; "electrica" and the removed "suave" become Volt. */
 window.ggEstetica = function (e) {
-  const v = e === 'taste' ? e : 'electrica';  // an old "suave" (Soft night, removed) falls back to the default
-  if (v === 'electrica') delete document.documentElement.dataset.estetica; else document.documentElement.dataset.estetica = v;
-  if (v === 'taste' && !document.getElementById('gg-fuentes-taste')) {
+  const v = e === 'penumbra' || e === 'taste' ? 'penumbra' : 'volt';
+  if (v === 'volt') delete document.documentElement.dataset.estetica; else document.documentElement.dataset.estetica = v;
+  if (v === 'penumbra' && !document.getElementById('gg-fuentes-penumbra')) {
     const l = document.createElement('link');
-    l.id = 'gg-fuentes-taste'; l.rel = 'stylesheet';
+    l.id = 'gg-fuentes-penumbra'; l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap';
     document.head.appendChild(l);
   }
@@ -273,7 +274,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
   .gg-big .val { font-size: 32px; }
 }
 /* ---------- Computer: the menu is a rail on the left and the content takes the rest of the window ----------
-   (born in Taste night; every look uses it now. The phone keeps its top band and bottom bar.) */
+   (born in Penumbra; every look uses it now. The phone keeps its top band and bottom bar.) */
 @media (min-width: 701px) {
   #dash-root { max-width: none; padding-left: 0; }
   .gg:not(.is-out) { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: 36px; row-gap: 16px; align-items: start; }
@@ -331,8 +332,8 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
     linear-gradient(var(--so), var(--so)) left var(--x, 8px) top 17px / 22% 6px no-repeat,
     var(--rail, none),
     var(--sb); }
-.gg-look-sw.is-electrica { --rail: linear-gradient(90deg, #171310 0 12px, transparent 0); --sb: #0b0a09; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; }
-.gg-look-sw.is-taste { --sb: #0a0a0b; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; border-radius: 3px;
+.gg-look-sw.is-volt { --rail: linear-gradient(90deg, #171310 0 12px, transparent 0); --sb: #0b0a09; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; }
+.gg-look-sw.is-penumbra { --sb: #0a0a0b; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; border-radius: 3px;
   --rail: linear-gradient(90deg, #1d1c1f 0 12px, transparent 0); }
 /* sign-out: last, apart, in the alert colour */
 .gg-prefs-out { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 20px; margin-top: 4px; border: 0; border-top: 1px solid var(--color-border-line);
@@ -355,86 +356,86 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 @keyframes gg-prefs-fade { from { opacity: 0; } }
 
 
-/* ---------- Look "Taste night" (archived on the variante-diseno-2 branch): side menu on a computer, square corners, figures in mono.
-   Same rules as that branch, each one scoped to html[data-estetica="taste"]. ---------- */
+/* ---------- Look "Penumbra" (Taste night, archived on the variante-diseno-2 branch): side menu on a computer, square corners, figures in mono.
+   Same rules as that branch, each one scoped to html[data-estetica="penumbra"]. ---------- */
 @media (min-width: 701px) {
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab { border-radius: 4px; font-weight: 500; }
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] { background: var(--color-panel); font-weight: 500; box-shadow: 0 0 0 1px var(--color-border-2); }
-  html[data-estetica="taste"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] .gg-tab-icon { color: inherit; }
+  html[data-estetica="penumbra"] .gg-topbar > .gg-tabs .gg-tab { border-radius: 4px; font-weight: 500; }
+  html[data-estetica="penumbra"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] { background: var(--color-panel); font-weight: 500; box-shadow: 0 0 0 1px var(--color-border-2); }
+  html[data-estetica="penumbra"] .gg-topbar > .gg-tabs .gg-tab[aria-selected="true"] .gg-tab-icon { color: inherit; }
 }
-html[data-estetica="taste"] #dash-root { --font-ui: "Schibsted Grotesk", system-ui, sans-serif; --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+html[data-estetica="penumbra"] #dash-root { --font-ui: "Schibsted Grotesk", system-ui, sans-serif; --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --color-bg: #0a0a0b; --color-panel: #141416; --color-sunk: #1d1c1f; --color-band: #0a0a0b; --color-border-line: #262529; --color-border-2: #36343a;
   --cds-radius: 6px; font-family: var(--font-ui); font-size: 15px; }
-html[data-estetica="taste"], html[data-estetica="taste"] body { background: #0a0a0b; }
-html[data-estetica="taste"] .gg { --gg-font: var(--font-ui); font-variant-numeric: normal; }
-html[data-estetica="taste"] .gg-title { font-stretch: 100%; }
-html[data-estetica="taste"] #dash-root .gg-tile .val, html[data-estetica="taste"] #dash-root .gg-big .val, html[data-estetica="taste"] #dash-root .gg-table td.num, html[data-estetica="taste"] #dash-root .gg-dl dd, html[data-estetica="taste"] #dash-root .gg-lead b, html[data-estetica="taste"] #dash-root .gg-progress + .gg-note [data-draw], html[data-estetica="taste"] #dash-root .gg-f-input.is-amount { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -0.03em; }
-html[data-estetica="taste"] .gg-chart .tick text { font-family: var(--font-num); font-size: 11px; }
-html[data-estetica="taste"] .gg-cap { font-weight: 500; font-size: 12px; color: var(--color-fg-muted); }
-html[data-estetica="taste"] .dash-select, html[data-estetica="taste"] #dash-root .dash-select { border-radius: 4px; height: 42px; border-color: var(--color-border-2); font-weight: 500; }
+html[data-estetica="penumbra"], html[data-estetica="penumbra"] body { background: #0a0a0b; }
+html[data-estetica="penumbra"] .gg { --gg-font: var(--font-ui); font-variant-numeric: normal; }
+html[data-estetica="penumbra"] .gg-title { font-stretch: 100%; }
+html[data-estetica="penumbra"] #dash-root .gg-tile .val, html[data-estetica="penumbra"] #dash-root .gg-big .val, html[data-estetica="penumbra"] #dash-root .gg-table td.num, html[data-estetica="penumbra"] #dash-root .gg-dl dd, html[data-estetica="penumbra"] #dash-root .gg-lead b, html[data-estetica="penumbra"] #dash-root .gg-progress + .gg-note [data-draw], html[data-estetica="penumbra"] #dash-root .gg-f-input.is-amount { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -0.03em; }
+html[data-estetica="penumbra"] .gg-chart .tick text { font-family: var(--font-num); font-size: 11px; }
+html[data-estetica="penumbra"] .gg-cap { font-weight: 500; font-size: 12px; color: var(--color-fg-muted); }
+html[data-estetica="penumbra"] .dash-select, html[data-estetica="penumbra"] #dash-root .dash-select { border-radius: 4px; height: 42px; border-color: var(--color-border-2); font-weight: 500; }
 
-html[data-estetica="taste"] .gg-card { background: var(--color-panel); border: 0; box-shadow: 0 0 0 1px var(--color-border-line); border-radius: 6px; padding: 20px; transition: transform .2s var(--cds-ease-out), box-shadow .2s var(--cds-ease-out); }@media (hover: hover) { html[data-estetica="taste"] .gg-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--color-border-line), 0 10px 28px -14px rgba(0,0,0,.8); } }
-html[data-estetica="taste"] .gg-card h3 { font-size: 15px; font-weight: 600; }
-html[data-estetica="taste"] .gg-note { font-size: 13px; }
-html[data-estetica="taste"] .gg-big .val { font-size: 40px; font-weight: 400; }
-html[data-estetica="taste"] .gg-progress { height: 6px; border-radius: 2px; }
-html[data-estetica="taste"] .gg-progress-fill { border-radius: 2px; }
-html[data-estetica="taste"] .gg-table th { font-size: 12px; font-weight: 500; }
+html[data-estetica="penumbra"] .gg-card { background: var(--color-panel); border: 0; box-shadow: 0 0 0 1px var(--color-border-line); border-radius: 6px; padding: 20px; transition: transform .2s var(--cds-ease-out), box-shadow .2s var(--cds-ease-out); }@media (hover: hover) { html[data-estetica="penumbra"] .gg-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--color-border-line), 0 10px 28px -14px rgba(0,0,0,.8); } }
+html[data-estetica="penumbra"] .gg-card h3 { font-size: 15px; font-weight: 600; }
+html[data-estetica="penumbra"] .gg-note { font-size: 13px; }
+html[data-estetica="penumbra"] .gg-big .val { font-size: 40px; font-weight: 400; }
+html[data-estetica="penumbra"] .gg-progress { height: 6px; border-radius: 2px; }
+html[data-estetica="penumbra"] .gg-progress-fill { border-radius: 2px; }
+html[data-estetica="penumbra"] .gg-table th { font-size: 12px; font-weight: 500; }
 
-html[data-estetica="taste"] .gg-hero { gap: 20px; padding: 24px; border: 0; border-radius: 6px; box-shadow: 0 0 0 1px #2a1f16; background: radial-gradient(90% 120% at 0% 0%, rgba(255,115,0,.20), transparent 60%), #17110c; }
-html[data-estetica="taste"] .gg-hero .gg-lead, html[data-estetica="taste"] #inv-lead { font-size: 30px; font-weight: 400; letter-spacing: -0.035em; line-height: 1.2; max-width: 34ch; }
-html[data-estetica="taste"] .gg-hero .gg-lead b, html[data-estetica="taste"] #inv-lead b { font-weight: 500; }
-html[data-estetica="taste"] .gg-split-bar { height: 8px; gap: 3px; }
-html[data-estetica="taste"] .gg-split-bar span { border-radius: 2px; }
-html[data-estetica="taste"] .gg-hero .gg-tiles { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); gap: 1px; background: #2a1f16; border-radius: 4px; overflow: hidden; }
-html[data-estetica="taste"] .gg-hero .gg-tile { background: #17110c; border-radius: 0; padding: 14px 16px 16px; }
-html[data-estetica="taste"] .gg-tile { border-radius: 4px; background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-border-line); }
-html[data-estetica="taste"] .gg-hero .gg-tile { box-shadow: none; }
-html[data-estetica="taste"] .gg-tile .val { font-size: 22px; font-weight: 400; }
-html[data-estetica="taste"] .gg-tile .gg-cap::before { width: 8px; height: 8px; border-radius: 2px; }
-html[data-estetica="taste"] #dash-root .gg-hero #kpi-tasa { grid-column: 1; grid-row: 1 / span 3; order: -1; justify-content: center; gap: 8px; background: rgba(255,115,0,.07); box-shadow: inset 3px 0 0 var(--gg-naranja); padding: 22px 24px; }
-html[data-estetica="taste"] #kpi-tasa .val { font-size: 64px; line-height: 1; color: var(--gg-naranja); }
-html[data-estetica="taste"] #kpi-tasa .cmp { font-size: 13px; }
-html[data-estetica="taste"] #dash-root .gg-hero #kpi-resultado { grid-column: 2 / span 2; }
-html[data-estetica="taste"] #inv-kpis { gap: 1px; background: var(--color-border-line); border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--color-border-line); }
-html[data-estetica="taste"] #inv-kpis .gg-tile { border-radius: 0; box-shadow: none; }
-html[data-estetica="taste"] #inv-kpis #kpi-valor { background: #17110c; box-shadow: inset 3px 0 0 var(--gg-naranja); }
-html[data-estetica="taste"] #kpi-valor .val { color: var(--gg-naranja); }
+html[data-estetica="penumbra"] .gg-hero { gap: 20px; padding: 24px; border: 0; border-radius: 6px; box-shadow: 0 0 0 1px #2a1f16; background: radial-gradient(90% 120% at 0% 0%, rgba(255,115,0,.20), transparent 60%), #17110c; }
+html[data-estetica="penumbra"] .gg-hero .gg-lead, html[data-estetica="penumbra"] #inv-lead { font-size: 30px; font-weight: 400; letter-spacing: -0.035em; line-height: 1.2; max-width: 34ch; }
+html[data-estetica="penumbra"] .gg-hero .gg-lead b, html[data-estetica="penumbra"] #inv-lead b { font-weight: 500; }
+html[data-estetica="penumbra"] .gg-split-bar { height: 8px; gap: 3px; }
+html[data-estetica="penumbra"] .gg-split-bar span { border-radius: 2px; }
+html[data-estetica="penumbra"] .gg-hero .gg-tiles { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); gap: 1px; background: #2a1f16; border-radius: 4px; overflow: hidden; }
+html[data-estetica="penumbra"] .gg-hero .gg-tile { background: #17110c; border-radius: 0; padding: 14px 16px 16px; }
+html[data-estetica="penumbra"] .gg-tile { border-radius: 4px; background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-border-line); }
+html[data-estetica="penumbra"] .gg-hero .gg-tile { box-shadow: none; }
+html[data-estetica="penumbra"] .gg-tile .val { font-size: 22px; font-weight: 400; }
+html[data-estetica="penumbra"] .gg-tile .gg-cap::before { width: 8px; height: 8px; border-radius: 2px; }
+html[data-estetica="penumbra"] #dash-root .gg-hero #kpi-tasa { grid-column: 1; grid-row: 1 / span 3; order: -1; justify-content: center; gap: 8px; background: rgba(255,115,0,.07); box-shadow: inset 3px 0 0 var(--gg-naranja); padding: 22px 24px; }
+html[data-estetica="penumbra"] #kpi-tasa .val { font-size: 64px; line-height: 1; color: var(--gg-naranja); }
+html[data-estetica="penumbra"] #kpi-tasa .cmp { font-size: 13px; }
+html[data-estetica="penumbra"] #dash-root .gg-hero #kpi-resultado { grid-column: 2 / span 2; }
+html[data-estetica="penumbra"] #inv-kpis { gap: 1px; background: var(--color-border-line); border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--color-border-line); }
+html[data-estetica="penumbra"] #inv-kpis .gg-tile { border-radius: 0; box-shadow: none; }
+html[data-estetica="penumbra"] #inv-kpis #kpi-valor { background: #17110c; box-shadow: inset 3px 0 0 var(--gg-naranja); }
+html[data-estetica="penumbra"] #kpi-valor .val { color: var(--gg-naranja); }
 
-html[data-estetica="taste"] .gg-btn, html[data-estetica="taste"] #dash-root .gg-fab { border-radius: 4px; font-weight: 600; transition: transform .18s var(--cds-ease-out), background-color .18s var(--cds-ease-out); }
-html[data-estetica="taste"] .gg-btn:hover, html[data-estetica="taste"] #dash-root .gg-fab:hover { transform: translateY(-1px); }
-html[data-estetica="taste"] .gg-btn:active, html[data-estetica="taste"] #dash-root .gg-fab:active { transform: translateY(1px) scale(.98); }
-html[data-estetica="taste"] .gg-login .gg-title { font-weight: 500; font-stretch: 100%; letter-spacing: -0.04em; }
-html[data-estetica="taste"] .gg-login img { border-radius: 8px; }
-html[data-estetica="taste"] .gg-lang, html[data-estetica="taste"] .gg-lang-btn { border-radius: 4px; }
-html[data-estetica="taste"] .gg-lang-btn[aria-pressed="true"] { background: var(--color-panel); color: var(--color-fg); box-shadow: 0 0 0 1px var(--color-border-2); }
-html[data-estetica="taste"] .gg-refresh { border-radius: 4px; }
+html[data-estetica="penumbra"] .gg-btn, html[data-estetica="penumbra"] #dash-root .gg-fab { border-radius: 4px; font-weight: 600; transition: transform .18s var(--cds-ease-out), background-color .18s var(--cds-ease-out); }
+html[data-estetica="penumbra"] .gg-btn:hover, html[data-estetica="penumbra"] #dash-root .gg-fab:hover { transform: translateY(-1px); }
+html[data-estetica="penumbra"] .gg-btn:active, html[data-estetica="penumbra"] #dash-root .gg-fab:active { transform: translateY(1px) scale(.98); }
+html[data-estetica="penumbra"] .gg-login .gg-title { font-weight: 500; font-stretch: 100%; letter-spacing: -0.04em; }
+html[data-estetica="penumbra"] .gg-login img { border-radius: 8px; }
+html[data-estetica="penumbra"] .gg-lang, html[data-estetica="penumbra"] .gg-lang-btn { border-radius: 4px; }
+html[data-estetica="penumbra"] .gg-lang-btn[aria-pressed="true"] { background: var(--color-panel); color: var(--color-fg); box-shadow: 0 0 0 1px var(--color-border-2); }
+html[data-estetica="penumbra"] .gg-refresh { border-radius: 4px; }
 
-html[data-estetica="taste"] #dash-root .gg-sheet { border-radius: 6px 6px 0 0; background: var(--color-panel); }
-html[data-estetica="taste"] #dash-root .gg-f-back, html[data-estetica="taste"] #dash-root .gg-f-close { border-radius: 4px; }
-html[data-estetica="taste"] #dash-root .gg-f-progress { font-family: var(--font-num); font-weight: 400; font-size: 12px; }
-html[data-estetica="taste"] #dash-root .gg-f-opt { border-radius: 4px; background: var(--color-sunk); border-color: transparent; }
-html[data-estetica="taste"] #dash-root .gg-f-opt[aria-pressed="true"] { border: 1px solid var(--gg-naranja); }
-html[data-estetica="taste"] #dash-root .gg-f-input { border-radius: 4px; }
-html[data-estetica="taste"] #dash-root .gg-f-input.is-amount { font-size: 36px; font-weight: 400; background: none; border: 0; border-bottom: 2px solid var(--gg-naranja); border-radius: 0; padding-left: 0; }
-html[data-estetica="taste"] #dash-root .gg-toast { border-radius: 4px; }@media (min-width: 700px) { html[data-estetica="taste"] #dash-root .gg-sheet { border-radius: 6px; } }
+html[data-estetica="penumbra"] #dash-root .gg-sheet { border-radius: 6px 6px 0 0; background: var(--color-panel); }
+html[data-estetica="penumbra"] #dash-root .gg-f-back, html[data-estetica="penumbra"] #dash-root .gg-f-close { border-radius: 4px; }
+html[data-estetica="penumbra"] #dash-root .gg-f-progress { font-family: var(--font-num); font-weight: 400; font-size: 12px; }
+html[data-estetica="penumbra"] #dash-root .gg-f-opt { border-radius: 4px; background: var(--color-sunk); border-color: transparent; }
+html[data-estetica="penumbra"] #dash-root .gg-f-opt[aria-pressed="true"] { border: 1px solid var(--gg-naranja); }
+html[data-estetica="penumbra"] #dash-root .gg-f-input { border-radius: 4px; }
+html[data-estetica="penumbra"] #dash-root .gg-f-input.is-amount { font-size: 36px; font-weight: 400; background: none; border: 0; border-bottom: 2px solid var(--gg-naranja); border-radius: 0; padding-left: 0; }
+html[data-estetica="penumbra"] #dash-root .gg-toast { border-radius: 4px; }@media (min-width: 700px) { html[data-estetica="penumbra"] #dash-root .gg-sheet { border-radius: 6px; } }
 @media (min-width: 701px) and (max-width: 1000px) {
-  html[data-estetica="taste"] .gg-hero .gg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-estetica="taste"] #dash-root .gg-hero #kpi-tasa { grid-column: 1 / span 2; grid-row: auto; }
-  html[data-estetica="taste"] #dash-root .gg-hero #kpi-resultado { grid-column: 1 / span 2; }
+  html[data-estetica="penumbra"] .gg-hero .gg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-estetica="penumbra"] #dash-root .gg-hero #kpi-tasa { grid-column: 1 / span 2; grid-row: auto; }
+  html[data-estetica="penumbra"] #dash-root .gg-hero #kpi-resultado { grid-column: 1 / span 2; }
 }
 @media (max-width: 700px) {
-  html[data-estetica="taste"] .gg-hero { padding: 16px; }
-  html[data-estetica="taste"] .gg-hero .gg-lead, html[data-estetica="taste"] #inv-lead { font-size: 22px; }
-  html[data-estetica="taste"] .gg-hero .gg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-estetica="taste"] #dash-root .gg-hero #kpi-tasa { grid-column: 1 / span 2; grid-row: auto; padding: 18px 16px; }
-  html[data-estetica="taste"] #kpi-tasa .val { font-size: 52px; }
-  html[data-estetica="taste"] #dash-root .gg-hero #kpi-resultado { grid-column: 1 / span 2; }
-  html[data-estetica="taste"] .gg-tile .val { font-size: 19px; }
-  html[data-estetica="taste"] .gg-card { padding: 16px; }
-  html[data-estetica="taste"] .gg-big .val { font-size: 32px; }
-  html[data-estetica="taste"] #dash-root .gg-tabs .gg-fab { width: 60px; height: 60px; border-radius: 14px; }
-  html[data-estetica="taste"] .gg-tabs .gg-tab { font-weight: 500; }
+  html[data-estetica="penumbra"] .gg-hero { padding: 16px; }
+  html[data-estetica="penumbra"] .gg-hero .gg-lead, html[data-estetica="penumbra"] #inv-lead { font-size: 22px; }
+  html[data-estetica="penumbra"] .gg-hero .gg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-estetica="penumbra"] #dash-root .gg-hero #kpi-tasa { grid-column: 1 / span 2; grid-row: auto; padding: 18px 16px; }
+  html[data-estetica="penumbra"] #kpi-tasa .val { font-size: 52px; }
+  html[data-estetica="penumbra"] #dash-root .gg-hero #kpi-resultado { grid-column: 1 / span 2; }
+  html[data-estetica="penumbra"] .gg-tile .val { font-size: 19px; }
+  html[data-estetica="penumbra"] .gg-card { padding: 16px; }
+  html[data-estetica="penumbra"] .gg-big .val { font-size: 32px; }
+  html[data-estetica="penumbra"] #dash-root .gg-tabs .gg-fab { width: 60px; height: 60px; border-radius: 14px; }
+  html[data-estetica="penumbra"] .gg-tabs .gg-tab { font-weight: 500; }
 }
 </style>
 </head>
@@ -617,8 +618,8 @@ html[data-estetica="taste"] #dash-root .gg-toast { border-radius: 4px; }@media (
     <section class="gg-prefs-sec" aria-labelledby="gg-prefs-look">
       <h3 id="gg-prefs-look"><span class="t-en" lang="en">Look</span><span class="t-es" lang="es">Estética</span></h3>
       <div class="gg-looks" role="radiogroup" aria-labelledby="gg-prefs-look">
-        <button type="button" class="gg-look" role="radio" aria-checked="true" data-estetica="electrica"><span class="gg-look-sw is-electrica" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Electric</span><span class="t-es" lang="es">Eléctrica</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Bright colours on black</span><span class="t-es" lang="es">Colores saturados sobre negro</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
-        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="taste"><span class="gg-look-sw is-taste" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Taste night</span><span class="t-es" lang="es">Taste noche</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Square corners, figures in mono</span><span class="t-es" lang="es">Esquinas rectas, cifras en mono</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
+        <button type="button" class="gg-look" role="radio" aria-checked="true" data-estetica="volt"><span class="gg-look-sw is-volt" aria-hidden="true"></span><span><span class="gg-look-name">Volt</span><span class="gg-look-desc"><span class="t-en" lang="en">Bright colours on black</span><span class="t-es" lang="es">Colores saturados sobre negro</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
+        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="penumbra"><span class="gg-look-sw is-penumbra" aria-hidden="true"></span><span><span class="gg-look-name">Penumbra</span><span class="gg-look-desc"><span class="t-en" lang="en">Square corners, figures in mono</span><span class="t-es" lang="es">Esquinas rectas, cifras en mono</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
       </div>
     </section>
     <button class="gg-prefs-out" type="button" id="gg-salir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="t-en" lang="en">Sign out</span><span class="t-es" lang="es">Cerrar sesión</span></button>
@@ -1130,7 +1131,7 @@ dash.calc('fondo_falta', {
     b.setAttribute('aria-checked', b.dataset.estetica === v ? 'true' : 'false');
     b.tabIndex = b.dataset.estetica === v ? 0 : -1;  // one tab stop for the group; arrows move inside it
   });
-  marcarEstetica(document.documentElement.dataset.estetica || 'electrica');
+  marcarEstetica(document.documentElement.dataset.estetica || 'volt');
   gear.addEventListener('click', () => { ubicarPanel(); panel.showModal(); gear.setAttribute('aria-expanded', 'true'); });
   panel.addEventListener('close', () => { gear.setAttribute('aria-expanded', 'false'); gear.focus(); });
   // A click on the backdrop lands on the <dialog> itself: close, like any menu
