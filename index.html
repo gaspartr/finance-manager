@@ -136,6 +136,7 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .gg-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 6px; padding: 6px 9px; font-size: var(--cds-font-size-caption); line-height: 1.45; white-space: nowrap; z-index: 3; }
 .gg-tip .t { font-weight: var(--cds-font-weight-medium); }
 .gg-empty { color: var(--color-fg-muted); margin: 0; padding: var(--cds-pad-sm) 0; }
+.gg-empty:empty { display: none; }   /* no stray gap under a table that has rows */
 .gg-table-wrap { overflow-x: auto; }
 .gg-table { width: 100%; border-collapse: collapse; }
 .gg-table th { text-align: left; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); border-bottom: 1px solid var(--color-border-line); padding: 6px 8px; white-space: nowrap; }
@@ -154,14 +155,17 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .gg-table .gg-m { display: none; }
 @media (max-width: 560px) {
   .gg-table.gg-stack thead, .gg-table.gg-stack .gg-d { display: none; }
-  .gg-table.gg-stack td { white-space: normal; padding-top: 12px; padding-bottom: 12px; vertical-align: middle; overflow-wrap: anywhere; }
+  .gg-table.gg-stack td { white-space: normal; padding-top: 10px; padding-bottom: 10px; vertical-align: middle; overflow-wrap: anywhere; }
   .gg-table.gg-stack td.num { white-space: nowrap; overflow-wrap: normal; padding-left: 10px; }
   .gg-table.gg-stack .gg-m { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--color-fg-muted); font-weight: 400; }
   .gg-table.gg-stack .gg-m.neg { color: var(--gg-naranja); }
   .gg-table.gg-stack .gg-m-p { white-space: nowrap; }
   .gg-table.gg-stack .gg-m-p.is-long { white-space: normal; }   /* a long name wraps inside itself */
-  .gg-table.gg-stack td.num .gg-m { white-space: normal; }
+  .gg-table.gg-stack td.num .gg-m { white-space: nowrap; }   /* the value and its return stay one line each */
   .gg-table.gg-stack td.num .gg-m-p { white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .gg-table.gg-stack td.num .gg-m { white-space: normal; }   /* very narrow phones: the return may drop its % to a second line */
 }
 .gg-tile .val { white-space: nowrap; }
 @media (max-width: 560px) { .gg-tile .val { font-size: 1.3rem; } .gg-big .val { font-size: 1.7rem; } }
@@ -472,6 +476,9 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 :is(.dk, .dk-login) .panel h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 :is(.dk, .dk-login) .panel .sub { color: var(--p-muted); font-size: 13px; margin-top: 2px; }
 :is(.dk, .dk-login) .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+/* Invested per month carries its own Month selector, kept small next to the title */
+.dk .dk-aportes-h { align-items: center; }
+.dk .dk-aportes-h .select { width: auto; height: 36px; font-size: 14px; }
 :is(.dk, .dk-login) .chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 3px; font-size: 12px; font-weight: 600; background: var(--p-surface); color: var(--p-ink); white-space: nowrap; }
 :is(.dk, .dk-login) .chip.up { background: rgba(168,230,184,.13); color: var(--up); }
 :is(.dk, .dk-login) .chip.down { background: rgba(255,158,148,.13); color: var(--down); }
@@ -782,6 +789,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
       <article class="gg-card" id="card-aportes">
         <h3><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h3>
         <p class="gg-note"><span class="t-en" lang="en">What you bought each month, from the trades table in investments. The dashed line is your monthly contribution.</span><span class="t-es" lang="es">Lo que compraste cada mes según la tabla trades de investments. La línea punteada es tu aporte mensual.</span></p>
+        <label class="gg-month"><span class="gg-cap"><span class="t-en" lang="en">Up to</span><span class="t-es" lang="es">Hasta</span></span><select class="dash-select" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes" data-source="historico"></select></label>
         <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Invested (USD)</span><span class="t-es" lang="es">Invertido (USD)</span></li><li><span class="gg-sw s-meta"></span><span class="t-en" lang="en">Monthly contribution</span><span class="t-es" lang="es">Aporte mensual</span></li></ul>
         <div class="gg-chart" data-draw="aportes-chart" data-source="historico config"></div>
       </article>
@@ -940,7 +948,8 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
             <div class="empty" data-draw="dk-ops-empty" hidden></div>
           </section>
           <section class="panel s12">
-            <h2><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h2>
+            <div class="ph dk-aportes-h"><h2><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h2>
+              <label><span class="dk-vh"><span class="t-en" lang="en">Month</span><span class="t-es" lang="es">Mes</span></span><select class="select" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes"></select></label></div>
             <div data-draw="dk-aportes"></div>
           </section>
         </div>
@@ -1991,7 +2000,9 @@ dash.draw('pos-empty', (p) => {
 dash.draw('aportes-chart', (el) => {
   const h = dash.data('historico'), rs = dash.data('config');
   if (h.status !== 'ok') { el.replaceChildren(gg.estado(h.status)); return; }
-  const filas = h.data.filter((r) => r['Mes']);
+  // The 12 months up to the chosen one (monthly history already has rows for months still to come)
+  const sel = gg.mesSel();
+  const filas = h.data.filter((r) => r['Mes'] && String(r['Mes']).slice(0, 7) <= sel).slice(-12);
   if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noMonths'))); return; }
   const filaMeta = rs.status === 'ok' ? rs.data.find((r) => r['Concepto'] === 'monthly investment contribution (USD)') : null;
   const meta = filaMeta ? gg.num(filaMeta['Valor']) || 0 : 0;
@@ -2371,12 +2382,14 @@ dash.draw('ops-empty', (p) => {
     const rows = historico();
     if (!rows) { d.replaceChildren(estado(dash.data('historico').status)); return; }
     const k = 'Invertido (USD)';
-    const ult = rows.slice(-12);
+    // The 12 months up to the chosen one (monthly history already has rows for months still to come)
+    const sel = gg.mesSel();
+    const ult = rows.filter((r) => String(r['Mes']).slice(0, 7) <= sel).slice(-12);
     const cfg = dash.data('config');
     const meta = cfg.status === 'ok' ? n(par(cfg.data, 'monthly investment contribution (USD)')) || 0 : 0;
-    const nombreMes = mesSolo(String(ult.length ? ult[ult.length - 1]['Mes'] : gg.mesSel()).slice(0, 7));
+    const nombreMes = mesSolo(String(sel || (ult.length ? ult[ult.length - 1]['Mes'] : '')).slice(0, 7));
     const textoVacio = es() ? 'Registrá una operación con “Inversión o ahorro” y aparece acá, contra tu aporte mensual.' : 'Log a trade with “Investment or saving” and it lands here against your monthly contribution.';
-    if (!ult.some((r) => (n(r[k]) || 0) > 0)) {
+    if (!ult.length || !rows.some((r) => (n(r[k]) || 0) > 0)) {   // nothing bought ever: just the note
       d.replaceChildren(vacio(es() ? 'Todavía no hay compras en ' + nombreMes.toLowerCase() : 'No buys in ' + nombreMes + ' yet', textoVacio));
       return;
     }
@@ -2389,6 +2402,9 @@ dash.draw('ops-empty', (p) => {
       const m = el('div'), s = el('span'), v = Math.max(0, n(r[k]) || 0);
       s.style.height = (v / max * 100).toFixed(1) + '%'; s.style.setProperty('--c', 'var(--p-accent)');
       m.title = gg.mesNombre(String(r['Mes']).slice(0, 7)) + ': ' + f.usd(v);
+      // Tapping a month's column chooses that month (same as the Month selector)
+      m.style.cursor = 'pointer';
+      m.addEventListener('click', () => dash.setParams({mes: String(r['Mes']).slice(0, 7)}));
       m.append(s); cols.append(m);
     });
     wrap.append(cols);
