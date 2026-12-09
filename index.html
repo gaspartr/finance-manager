@@ -789,7 +789,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
       <article class="gg-card" id="card-aportes">
         <h3><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h3>
         <p class="gg-note"><span class="t-en" lang="en">What you bought each month, from the trades table in investments. The dashed line is your monthly contribution.</span><span class="t-es" lang="es">Lo que compraste cada mes según la tabla trades de investments. La línea punteada es tu aporte mensual.</span></p>
-        <label class="gg-month"><span class="gg-cap"><span class="t-en" lang="en">Up to</span><span class="t-es" lang="es">Hasta</span></span><select class="dash-select" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes" data-source="historico"></select></label>
+        <label class="gg-month"><span class="gg-cap"><span class="t-en" lang="en">Month</span><span class="t-es" lang="es">Mes</span></span><select class="dash-select" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes" data-source="historico"></select></label>
         <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Invested (USD)</span><span class="t-es" lang="es">Invertido (USD)</span></li><li><span class="gg-sw s-meta"></span><span class="t-en" lang="en">Monthly contribution</span><span class="t-es" lang="es">Aporte mensual</span></li></ul>
         <div class="gg-chart" data-draw="aportes-chart" data-source="historico config"></div>
       </article>
@@ -1402,6 +1402,19 @@ dash.calc('fondo_falta', {
       parts.filter((p) => p !== null && p !== undefined && p !== '').forEach((p, i) => { if (i) s.append(sep); const b = document.createElement('span'); b.className = 'gg-m-p' + (String(p).length > 22 ? ' is-long' : ''); b.textContent = p; s.appendChild(b); });
       return s;
     },
+    // Invested per month, same in Volt and Dusk: January to December of the chosen month's year.
+    // Months monthly history doesn't have come out as 0. A column can be tapped to choose its month
+    // only if the Month selector offers it (elegible).
+    aniosAportes: () => {
+      const h = dash.data('historico'), sel = gg.mesSel(), anio = String(sel).slice(0, 4), ventana = gg.mesesVentana();
+      const filas = h.status === 'ok' ? h.data.filter((r) => r['Mes']) : [];
+      return Array.from({length: 12}, (_, i) => {
+        const ym = anio + '-' + String(i + 1).padStart(2, '0');
+        const r = filas.find((x) => String(x['Mes']).slice(0, 7) === ym);
+        return {ym, v: Math.max(0, (r && gg.num(r['Invertido (USD)'])) || 0), elegible: ventana.includes(ym), sel: ym === sel};
+      });
+    },
+    sinCompras: (ym) => (lang() === 'es' ? 'Todavía no hay compras en ' + gg.mesNombre(ym).split(' ')[0].toLowerCase() : 'No buys in ' + gg.mesNombre(ym).split(' ')[0] + ' yet'),
     // buy / sell as a word in the page's language
     lado: (side) => (String(side || '').toLowerCase() === 'sell' ? (lang() === 'es' ? 'venta' : 'sell') : side ? (lang() === 'es' ? 'compra' : 'buy') : ''),
     mesNombre: (ym) => {
@@ -1409,12 +1422,16 @@ dash.calc('fondo_falta', {
       const m = MESES[lang()][Number(ym.slice(5, 7)) - 1];
       return m + ' ' + ym.slice(0, 4);
     },
+    // The months every Month selector offers: from 6 months before today's month to 3 after
+    mesesVentana: () => {
+      const d = new Date(), out = [];
+      for (let i = -6; i <= 3; i++) { const x = new Date(d.getFullYear(), d.getMonth() + i, 1); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+      return out;
+    },
+    // The chosen month: one inside that window, today's month otherwise
     mesSel: () => {
-      const h = dash.data('historico');
-      const meses = h.status === 'ok' ? h.data.map((r) => String(r['Mes'] || '').slice(0, 7)).filter(Boolean) : [];
-      const p = dash.params().mes || '';
-      if (!meses.length) return p;
-      return meses.includes(p) ? p : meses[meses.length - 1];
+      const meses = gg.mesesVentana(), p = dash.params().mes || '';
+      return meses.includes(p) ? p : meses[6];
     },
     estado: (st) => {
       const p = document.createElement('p');
@@ -1618,11 +1635,11 @@ dash.draw('alerta', (p) => {
 <script>
 /* ---------- Finances tab ---------- */
 dash.draw('mes-select', (sel) => {
-  const h = dash.data('historico');
-  const meses = h.status === 'ok' ? h.data.map((r) => String(r['Mes'] || '').slice(0, 7)).filter(Boolean) : [];
+  // 6 months back to 3 ahead of today, whatever monthly history holds (a month it lacks just shows empty)
+  const meses = gg.mesesVentana();
   const actual = gg.mesSel();
   sel.replaceChildren(...meses.map((m) => new Option(gg.mesNombre(m), m)));
-  if (meses.length) sel.value = actual;
+  sel.value = actual;
   sel.onchange = () => dash.setParams({mes: sel.value});
 });
 
@@ -2000,16 +2017,14 @@ dash.draw('pos-empty', (p) => {
 dash.draw('aportes-chart', (el) => {
   const h = dash.data('historico'), rs = dash.data('config');
   if (h.status !== 'ok') { el.replaceChildren(gg.estado(h.status)); return; }
-  // The 12 months up to the chosen one (monthly history already has rows for months still to come)
-  const sel = gg.mesSel();
-  const filas = h.data.filter((r) => r['Mes'] && String(r['Mes']).slice(0, 7) <= sel).slice(-12);
-  if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noMonths'))); return; }
+  // January to December of the chosen month's year, the chosen month highlighted (same as Dusk)
+  const filas = gg.aniosAportes();
+  const elegido = filas.find((r) => r.sel);
   const filaMeta = rs.status === 'ok' ? rs.data.find((r) => r['Concepto'] === 'monthly investment contribution (USD)') : null;
   const meta = filaMeta ? gg.num(filaMeta['Valor']) || 0 : 0;
-  const k = 'Invertido (USD)';
   const W = Math.max(280, el.clientWidth || 500), H = 220;
   const m = {t: 10, r: 8, b: 26, l: 8};
-  const maxV = Math.max(meta, d3.max(filas, (r) => gg.num(r[k]) || 0) || 0, 1);
+  const maxV = Math.max(meta, d3.max(filas, (r) => r.v) || 0, 100);   // an empty year still gets a readable axis
   const yS = d3.scaleLinear().domain([0, maxV * 1.1]).nice().range([H - m.b, m.t]);
   const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
     .attr('role', 'img').attr('aria-label', gg.t('aportesAria'));
@@ -2022,24 +2037,28 @@ dash.draw('aportes-chart', (el) => {
   yAxisG.attr('transform', 'translate(' + (m.l - 6) + ',0)');
   svg.insert('g', ':first-child').attr('class', 'gg-grid').attr('transform', 'translate(' + m.l + ',0)')
     .call(d3.axisLeft(yS).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
-  const meses = filas.map((r) => r['Mes']);
-  const x0 = d3.scaleBand().domain(meses).range([m.l, W - m.r]).paddingInner(0.35).paddingOuter(0.1);
+  const x0 = d3.scaleBand().domain(filas.map((r) => r.ym)).range([m.l, W - m.r]).paddingInner(0.35).paddingOuter(0.1);
+  // Initials (J F M …) like Dusk, so all 12 fit on a phone; the chosen month in orange
   const xA = svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')')
-    .call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d) => gg.abbr(Number(d.slice(5, 7)) - 1)));
+    .call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d) => gg.abbr(Number(d.slice(5, 7)) - 1).slice(0, x0.step() < 30 ? 1 : 3)));
   xA.select('.domain').style('stroke', 'var(--cds-chart-axis)');
-  if (x0.step() < 26) xA.selectAll('.tick text').each(function (d, i) { if (i % 2) this.style.display = 'none'; });
+  xA.selectAll('.tick text').filter((d) => elegido && d === elegido.ym).style('fill', 'var(--gg-naranja)').style('font-weight', 700);
   const tip = gg.tip(el);
   filas.forEach((r) => {
-    const v = Math.max(0, gg.num(r[k]) || 0);
-    svg.append('rect').attr('x', x0(r['Mes'])).attr('y', yS(v)).attr('width', x0.bandwidth()).attr('height', Math.max(0, yS(0) - yS(v))).style('fill', gg.color.inversion);
-    svg.append('rect').attr('x', x0(r['Mes']) - x0.step() * 0.15).attr('y', m.t).attr('width', x0.step()).attr('height', H - m.b - m.t).style('fill', 'transparent')
-      .on('pointermove', (ev) => tip.mostrar(ev, gg.mesNombre(String(r['Mes'])), [gg.t('invertido') + gg.usd(r[k])].concat(meta ? [gg.t('aporte') + gg.usd(meta)] : [])))
+    if (r.sel) svg.append('rect').attr('x', x0(r.ym) - x0.step() * 0.15).attr('y', m.t).attr('width', x0.step()).attr('height', H - m.b - m.t).style('fill', 'rgba(255,115,0,.08)');
+    svg.append('rect').attr('x', x0(r.ym)).attr('y', yS(r.v)).attr('width', x0.bandwidth()).attr('height', Math.max(0, yS(0) - yS(r.v))).style('fill', gg.color.inversion);
+    const hit = svg.append('rect').attr('x', x0(r.ym) - x0.step() * 0.15).attr('y', m.t).attr('width', x0.step()).attr('height', H - m.b - m.t).style('fill', 'transparent')
+      .on('pointermove', (ev) => tip.mostrar(ev, gg.mesNombre(r.ym), [gg.t('invertido') + gg.usd(r.v)].concat(meta ? [gg.t('aporte') + gg.usd(meta)] : [])))
       .on('pointerleave', tip.ocultar);
+    // Tapping a month's column chooses that month, as in Dusk (only the months the selector offers)
+    if (r.elegible) hit.style('cursor', 'pointer').on('click', () => dash.setParams({mes: r.ym}));
   });
   if (meta > 0) {
     svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yS(meta)).attr('y2', yS(meta))
       .style('stroke', 'var(--color-fg)').style('stroke-width', 1.5).style('stroke-dasharray', '5 4');
   }
+  // As in Dusk: a note when the chosen month has no buys yet
+  if (elegido && !elegido.v) { const p = document.createElement('p'); p.className = 'gg-note gg-aportes-vacio'; p.textContent = gg.sinCompras(elegido.ym); el.appendChild(p); }
 });
 
 dash.draw('ops-rows', (tb) => {
@@ -2377,34 +2396,27 @@ dash.draw('ops-empty', (p) => {
     d.replaceChildren(o.status === 'ok' ? vacio(es() ? 'Todavía no hay operaciones' : 'No trades yet', es() ? 'Cargá una con “Inversión o ahorro” y aparece acá.' : 'Log one with “Investment or saving” and it shows up here.') : estado(o.status));
   });
 
-  // Invested per month: the last 12 months against the monthly contribution (dashed line)
+  // Invested per month: January to December of the chosen year against the monthly contribution (dashed line)
   dash.draw('dk-aportes', (d) => {
     const rows = historico();
     if (!rows) { d.replaceChildren(estado(dash.data('historico').status)); return; }
-    const k = 'Invertido (USD)';
-    // The 12 months up to the chosen one (monthly history already has rows for months still to come)
-    const sel = gg.mesSel();
-    const ult = rows.filter((r) => String(r['Mes']).slice(0, 7) <= sel).slice(-12);
+    // January to December of the chosen month's year, the chosen month highlighted (same as Volt)
+    const ult = gg.aniosAportes();
+    const elegido = ult.find((r) => r.sel);
     const cfg = dash.data('config');
     const meta = cfg.status === 'ok' ? n(par(cfg.data, 'monthly investment contribution (USD)')) || 0 : 0;
-    const nombreMes = mesSolo(String(sel || (ult.length ? ult[ult.length - 1]['Mes'] : '')).slice(0, 7));
     const textoVacio = es() ? 'Registrá una operación con “Inversión o ahorro” y aparece acá, contra tu aporte mensual.' : 'Log a trade with “Investment or saving” and it lands here against your monthly contribution.';
-    if (!ult.length || !rows.some((r) => (n(r[k]) || 0) > 0)) {   // nothing bought ever: just the note
-      d.replaceChildren(vacio(es() ? 'Todavía no hay compras en ' + nombreMes.toLowerCase() : 'No buys in ' + nombreMes + ' yet', textoVacio));
-      return;
-    }
-    const max = Math.max(meta, ...ult.map((r) => n(r[k]) || 0)) * 1.1 || 1;
+    const max = Math.max(meta, ...ult.map((r) => r.v)) * 1.1 || 1;
     const wrap = el('div', 'aporte');
     const cols = el('div', 'cols one');
     cols.style.gridTemplateColumns = 'repeat(' + ult.length + ', minmax(0, 1fr))';
     cols.setAttribute('role', 'img'); cols.setAttribute('aria-label', gg.t('aportesAria'));
     ult.forEach((r) => {
-      const m = el('div'), s = el('span'), v = Math.max(0, n(r[k]) || 0);
-      s.style.height = (v / max * 100).toFixed(1) + '%'; s.style.setProperty('--c', 'var(--p-accent)');
-      m.title = gg.mesNombre(String(r['Mes']).slice(0, 7)) + ': ' + f.usd(v);
-      // Tapping a month's column chooses that month (same as the Month selector)
-      m.style.cursor = 'pointer';
-      m.addEventListener('click', () => dash.setParams({mes: String(r['Mes']).slice(0, 7)}));
+      const m = el('div', r.sel ? 'is-sel' : ''), s = el('span');
+      s.style.height = (r.v / max * 100).toFixed(1) + '%'; s.style.setProperty('--c', 'var(--p-accent)');
+      m.title = gg.mesNombre(r.ym) + ': ' + f.usd(r.v);
+      // Tapping a month's column chooses that month (only the months the selector offers)
+      if (r.elegible) { m.style.cursor = 'pointer'; m.addEventListener('click', () => dash.setParams({mes: r.ym})); }
       m.append(s); cols.append(m);
     });
     wrap.append(cols);
@@ -2415,10 +2427,9 @@ dash.draw('ops-empty', (p) => {
     }
     const cl = el('div', 'cl');
     cl.style.gridTemplateColumns = cols.style.gridTemplateColumns;
-    ult.forEach((r, i) => { const s = el('span', i === ult.length - 1 ? 'cur' : '', INICIALES[gg.lang()][Number(String(r['Mes']).slice(5, 7)) - 1]); cl.append(s); });
+    ult.forEach((r) => { const s = el('span', r.sel ? 'cur' : '', INICIALES[gg.lang()][Number(r.ym.slice(5, 7)) - 1]); cl.append(s); });
     d.replaceChildren(wrap, cl);
-    const este = ult[ult.length - 1];
-    if (!((n(este[k]) || 0) > 0)) d.append(vacio(es() ? 'Todavía no hay compras en ' + nombreMes.toLowerCase() : 'No buys in ' + nombreMes + ' yet', textoVacio));
+    if (elegido && !elegido.v) d.append(vacio(gg.sinCompras(elegido.ym), textoVacio));
   });
 
   /* --- Sign-in preview: the real rate from what this device last read; without it, the target itself (never invented numbers) --- */
