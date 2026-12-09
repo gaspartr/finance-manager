@@ -510,6 +510,7 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 :is(.dk, .dk-login) .target .goal { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--p-inv-ink); }
 :is(.dk, .dk-login) .target .tl { display: flex; justify-content: space-between; font-size: 12px; color: var(--p-inv-muted); margin-top: 10px; }
 @keyframes dk-grow { from { transform: scaleX(0); } }
+.dk.dk-quieto :is(.usado .fill, .target .fill, .meter span) { animation: none; }
 :is(.dk, .dk-login) .flows { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 26px; background: var(--p-inv-surface); border-radius: var(--r); overflow: hidden; }
 :is(.dk, .dk-login) .flows > div { background: var(--p-inv-bg); padding: 14px 14px 12px; }
 :is(.dk, .dk-login) .flows .lbl { font-size: 12px; }
@@ -1063,10 +1064,15 @@ window.GG_CONFIG = {
     link() { try { return window.localStorage.getItem('gg-tab') || ''; } catch (e) { return ''; } },
     get errores() { return errores; },
     get leido() { return leido; },
-    cargar(d) { sets = d.sets || {}; errores = d.errores || {}; leido = d.leido || null; cargando = false; todo(); },
+    cargar(d) {
+      sets = d.sets || {}; errores = d.errores || {}; leido = d.leido || null; cargando = false; todo();
+      // Dusk bars grow only on the first load: after that, tab switches and refreshes show them already full
+      if (!quieto) quieto = setTimeout(() => document.querySelectorAll('.dk').forEach((e) => e.classList.add('dk-quieto')), 1800);
+    },
     todo: todo
   };
   let espera = null;
+  let quieto = null;
   window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(todo, 150); });
 })();
 </script>

@@ -1,7 +1,7 @@
 // finance manager · service worker
 // Keeps the app's own files so it opens fast and without signal. Never touches Google
 // (sign-in or Sheets): your data is always read live.
-const CACHE = 'finance-manager-v16';
+const CACHE = 'finance-manager-v17';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
