@@ -21,7 +21,7 @@
 /* Look chosen in Settings, applied before the first paint so the page never flashes the default one.
    "taste" also needs its two fonts, loaded only for whoever picks it. */
 window.ggEstetica = function (e) {
-  const v = e === 'taste' || e === 'suave' ? e : 'electrica';
+  const v = e === 'taste' ? e : 'electrica';  // an old "suave" (Soft night, removed) falls back to the default
   if (v === 'electrica') delete document.documentElement.dataset.estetica; else document.documentElement.dataset.estetica = v;
   if (v === 'taste' && !document.getElementById('gg-fuentes-taste')) {
     const l = document.createElement('link');
@@ -334,7 +334,6 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-look-sw.is-electrica { --rail: linear-gradient(90deg, #171310 0 12px, transparent 0); --sb: #0b0a09; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; }
 .gg-look-sw.is-taste { --sb: #0a0a0b; --sf: #f5f1ec; --so: #ff7300; --s1: #ffab40; --s2: #ff3d5a; --s3: #19d3c5; --s4: #ff7300; border-radius: 3px;
   --rail: linear-gradient(90deg, #1d1c1f 0 12px, transparent 0); }
-.gg-look-sw.is-suave { --rail: linear-gradient(90deg, #171310 0 12px, transparent 0); --sb: #0b0a09; --sf: #f5f1ec; --so: #fc8731; --s1: #fcc087; --s2: #fb9890; --s3: #8fdbd7; --s4: #fc8731; }
 /* sign-out: last, apart, in the alert colour */
 .gg-prefs-out { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 20px; margin-top: 4px; border: 0; border-top: 1px solid var(--color-border-line);
   background: none; color: var(--color-bad); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
@@ -355,16 +354,6 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 @keyframes gg-prefs-up { from { transform: translateY(100%); } }
 @keyframes gg-prefs-fade { from { opacity: 0; } }
 
-/* ---------- Look "Soft night": the same design with the pastels of the first night redesign ---------- */
-html[data-estetica="suave"] #dash-root {
-  --color-ok: #96e3aa; --color-warn: #f1da84; --color-bad: #fb9890; --cds-chart-status-critical: #fb9890;
-  --c-income: #96e3aa; --c-health: #96e3aa; --c-savings: #8fdbd7; --c-investment: #8fdbd7; --c-car: #fb9890; --c-food: #fcc087;
-  --c-personal: #cbb2f8; --c-extra: #f79cad; --c-education: #c0daf8; --c-utilities: #f1da84; --c-housing: #9ac0f8; --c-left: #a9a39e; }
-html[data-estetica="suave"] .gg { --gg-naranja: #fc8731; --gg-naranja-2: #ffa04e; --gg-naranja-claro: #8fdbd7; }
-html[data-estetica="suave"] .gg-hero { background: radial-gradient(110% 120% at 100% 0%, rgba(252,135,49,.15), transparent 55%), var(--color-panel); }
-html[data-estetica="suave"] .gg-tile.is-key { background: rgba(252,135,49,.12); }
-html[data-estetica="suave"] .gg-login { background: radial-gradient(closest-side at 50% 62%, rgba(252,135,49,.18), transparent); }
-@media (max-width: 700px) { html[data-estetica="suave"] .gg-tabs .gg-fab { box-shadow: 0 8px 22px -6px rgba(252,135,49,.6); } }
 
 /* ---------- Look "Taste night" (archived on the variante-diseno-2 branch): side menu on a computer, square corners, figures in mono.
    Same rules as that branch, each one scoped to html[data-estetica="taste"]. ---------- */
@@ -630,7 +619,6 @@ html[data-estetica="taste"] #dash-root .gg-toast { border-radius: 4px; }@media (
       <div class="gg-looks" role="radiogroup" aria-labelledby="gg-prefs-look">
         <button type="button" class="gg-look" role="radio" aria-checked="true" data-estetica="electrica"><span class="gg-look-sw is-electrica" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Electric</span><span class="t-es" lang="es">Eléctrica</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Bright colours on black</span><span class="t-es" lang="es">Colores saturados sobre negro</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
         <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="taste"><span class="gg-look-sw is-taste" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Taste night</span><span class="t-es" lang="es">Taste noche</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Square corners, figures in mono</span><span class="t-es" lang="es">Esquinas rectas, cifras en mono</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
-        <button type="button" class="gg-look" role="radio" aria-checked="false" data-estetica="suave"><span class="gg-look-sw is-suave" aria-hidden="true"></span><span><span class="gg-look-name"><span class="t-en" lang="en">Soft night</span><span class="t-es" lang="es">Nocturna suave</span></span><span class="gg-look-desc"><span class="t-en" lang="en">Same design, pastel colours</span><span class="t-es" lang="es">El mismo diseño, en pasteles</span></span></span><span class="gg-look-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
       </div>
     </section>
     <button class="gg-prefs-out" type="button" id="gg-salir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="t-en" lang="en">Sign out</span><span class="t-es" lang="es">Cerrar sesión</span></button>
