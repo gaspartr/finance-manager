@@ -2,7 +2,9 @@
    Finances tab  → income or expense, as a row in 📋 transactions.
    Investments tab → a saving (📋 transactions) or a trade (💼 investments).
    Lists (categories, assets) are read from gestor when the form opens, and
-   ordered from least used (top) to most used (bottom, nearest the thumb). */
+   ordered from least used (top) to most used (bottom, nearest the thumb).
+   Edit: the pencil on a row of "Latest transactions" opens the same form, filled in from
+   that row of the log (📋 transactions B:K), and saves over it. */
 (function () {
   const C = window.GG_CONFIG;
   const API = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(C.spreadsheetId);
@@ -19,20 +21,29 @@
       desc: 'Description (optional)', notes: 'Notes (optional)', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', asset: 'Asset',
       qty: 'Quantity', paidIn: 'Paid in', paidUsd: 'Paid in dollars, fee included (US$; for a sale, what you received)', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', fx: 'Exchange rate (optional · blank = Google Finance)', total: 'In dollars', save: 'Save', saving_: 'Saving…',
       close: 'Close', loading: 'Loading gestor…', saved: 'Saved in gestor ✓', scope: 'The app needs permission to write in gestor. Sign in again to allow it.',
-      signin: 'Sign in again', error: "Couldn't save: ", noCats: 'No categories found in 📊 dashboard.'},
+      signin: 'Sign in again', error: "Couldn't save: ", noCats: 'No categories found in 📊 dashboard.',
+      titleEdit: 'Edit entry', next: 'Next', updated: 'Updated in gestor ✓', edit: 'Edit',
+      notFound: "Couldn't find this entry in the log of 📋 transactions (B:I). Refresh the data and try again.",
+      changed: 'This row changed in gestor since you opened it, so nothing was saved. Refresh the data and try again.'},
     es: {newFin: '+ Nuevo registro', newInv: '+ Inversión o ahorro', title: 'Nuevo registro', titleInv: 'Inversión o ahorro',
       date: 'Fecha', type: 'Tipo', income: 'Ingreso', expense: 'Gasto', investment: 'Inversión', saving: 'Ahorro',
       category: 'Categoría', amount: 'Monto', payment: 'Medio de pago', paidBy: 'Se cobra por transferencia', savedBy: 'Por transferencia',
       desc: 'Descripción (opcional)', notes: 'Notas (opcional)', side: 'Compra o venta', buy: 'Compra', sell: 'Venta', asset: 'Activo',
       qty: 'Cantidad', paidIn: 'Pagado en', paidUsd: 'Pagado en dólares, con comisión (US$; en una venta, lo que cobraste)', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', fx: 'Tipo de cambio (opcional · vacío = Google Finance)', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
       close: 'Cerrar', loading: 'Leyendo gestor…', saved: 'Guardado en gestor ✓', scope: 'La app necesita permiso para escribir en gestor. Volvé a iniciar sesión para darlo.',
-      signin: 'Iniciar sesión de nuevo', error: 'No se pudo guardar: ', noCats: 'No encontré categorías en 📊 dashboard.'}
+      signin: 'Iniciar sesión de nuevo', error: 'No se pudo guardar: ', noCats: 'No encontré categorías en 📊 dashboard.',
+      titleEdit: 'Editar registro', next: 'Siguiente', updated: 'Actualizado en gestor ✓', edit: 'Editar',
+      notFound: 'No encontré este registro en la carga de 📋 transactions (B:I). Actualizá los datos y probá de nuevo.',
+      changed: 'Esta fila cambió en gestor desde que la abriste, así que no guardé nada. Actualizá los datos y probá de nuevo.'}
   };
   const root = () => document.querySelector('.gg');
   const t = (k) => TXT[root() && root().classList.contains('is-es') ? 'es' : 'en'][k];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const serial = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000); };
+  const isoOf = (n) => (typeof n === 'number' ? new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10) : String(n || '').trim());
+  // A number as you'd type it here: "12500,5" (parseAmount reads it back the same)
+  const typed = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-AR', {maximumFractionDigits: 6, useGrouping: false}) : '');
 
   // "12.500,50", "12500.5", "1.500" → number. A dot followed by groups of 3 digits is a thousands separator.
   function parseAmount(s) {
@@ -110,6 +121,32 @@
     vals.forEach((r, i) => { if (r.some((c) => c !== '' && c !== null)) last = i; });
     return firstRow + last + 1;
   }
+  /* --- Finding the log row behind a row of "Latest transactions" ---
+     The table reads 📋 transactions L:W, a formula that merges and sorts the log, so it doesn't say
+     which row of B:I each line came from. We look it up by its content. */
+  const LOG_FIRST = 5;
+  const text = (v) => String(v === null || v === undefined ? '' : v).trim();
+  // B..K of one row, as compared before saving (J, the check, is left out: it's a formula)
+  const snapshot = (v) => JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 9].map((i) => (v[i] === undefined ? '' : v[i])));
+  async function readLog(range) {
+    const j = await api('/values/' + encodeURIComponent(range) + '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER');
+    return j.values || [];
+  }
+  function matches(r, v) {
+    const cur = text(v[7]) || 'ARS';
+    if (isoOf(v[0]) !== text(r['date'])) return false;
+    if (text(v[1]) !== text(r['description']) || text(v[4]) !== text(r['category'])) return false;
+    if (text(v[5]) !== text(r['payment method']) || cur !== (text(r['currency']) || 'ARS')) return false;
+    const amt = Math.abs(Number(v[2]));
+    const shown = Math.abs(Number(cur === 'USD' ? r['amount USD'] : r['amount ARS']));
+    return Number.isFinite(amt) && Number.isFinite(shown) && Math.abs(amt - shown) < 0.01;
+  }
+  async function findLogRow(r) {
+    const vals = await readLog("'" + TX + "'!B" + LOG_FIRST + ':K3000');
+    const i = vals.findIndex((v) => matches(r, v));   // identical twins: the first one, same content anyway
+    return i < 0 ? null : {row: LOG_FIRST + i, values: vals[i]};
+  }
+
   const cellOf = (v) => (typeof v === 'number' ? {userEnteredValue: {numberValue: v}} : v ? {userEnteredValue: {stringValue: String(v)}} : {});
   const rgb = (hex) => ({red: parseInt(hex.slice(1, 3), 16) / 255, green: parseInt(hex.slice(3, 5), 16) / 255, blue: parseInt(hex.slice(5, 7), 16) / 255});
   // extra: {column index (A = 0): value} for cells outside the contiguous block, e.g. the frozen exchange rate
@@ -129,7 +166,8 @@
   let st = null;          // what has been chosen so far
   let sheetEl = null;
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
-    desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', fx: '', busy: false, error: null, needScope: false, step: 0});
+    desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', fx: '', busy: false, error: null, needScope: false, step: 0,
+    loading: false, edit: null});   // edit: {row, values} of the log row being edited
 
   function valid() {
     if (!st.date || !st.kind) return false;
@@ -148,14 +186,16 @@
     if (st.mode === 'inv') return st.kind === 'saving' ? ['start', 'money'] : ['start', 'side', 'asset', 'trade'];
     return ['start', 'category', 'money'];
   }
+  const stepDone = (step) => (step === 'start' ? !!st.date && !!st.kind : step === 'category' ? !!st.category : true);
   function body() {
-    if (!lists) return '<p class="gg-f-note">' + esc(st.error || t('loading')) + '</p>';
+    if (!lists || st.loading) return '<p class="gg-f-note">' + esc(st.error || t('loading')) + '</p>';
     const all = steps(), step = all[st.step];
     let h = '<p class="gg-f-progress">' + (st.step + 1) + ' / ' + all.length + '</p>';
     if (step === 'start') {
       h += label(st.mode === 'inv' ? 'notes' : 'desc') + '<input class="gg-f-input" data-input="desc" value="' + esc(st.desc) + '">';
       h += label('date') + '<input class="gg-f-input" type="date" data-input="date" value="' + esc(st.date) + '">';
-      const kinds = st.mode === 'inv' ? ['investment', 'saving'] : ['income', 'expense'];
+      // Editing keeps the entry in its own sheet: a saving can't turn into a trade
+      const kinds = st.edit ? (st.kind === 'saving' ? ['saving'] : ['income', 'expense']) : st.mode === 'inv' ? ['investment', 'saving'] : ['income', 'expense'];
       h += label('type') + '<div class="gg-f-opts">' + kinds.map((k) => opt('kind', k, t(k), ' data-next')).join('') + '</div>';
     } else if (step === 'category') {
       const cats = leastUsedFirst(lists[st.kind], usage('movimientos', 'category'), (c) => c.name);
@@ -187,13 +227,15 @@
     if (st.error) h += '<p class="gg-f-err" role="alert">' + esc(st.error) + '</p>';
     if (st.needScope) h += '<button type="button" class="gg-btn gg-f-save" data-act="signin">' + esc(t('signin')) + '</button>';
     else if (st.step === all.length - 1) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button>';
+    // Editing: everything is already chosen, so each step can move on without picking again
+    else if (st.edit) h += '<button type="button" class="gg-btn gg-f-save" data-act="next"' + (stepDone(step) ? '' : ' disabled') + '>' + esc(t('next')) + '</button>';
     return h;
   }
   function render() {
     if (!sheetEl) return;
-    sheetEl.querySelector('.gg-f-title').textContent = t(st.mode === 'inv' ? 'titleInv' : 'title');
+    sheetEl.querySelector('.gg-f-title').textContent = t(st.edit ? 'titleEdit' : st.mode === 'inv' ? 'titleInv' : 'title');
     sheetEl.querySelector('.gg-f-close').setAttribute('aria-label', t('close'));
-    sheetEl.querySelector('.gg-f-back').hidden = !lists || st.step === 0;
+    sheetEl.querySelector('.gg-f-back').hidden = !lists || st.loading || st.step === 0;
     // Saving needs no category choice when gestor has only one saving category
     if (st.kind === 'saving' && lists && lists.saving.length === 1 && !st.category) { st.category = lists.saving[0].name; }
     sheetEl.querySelector('.gg-f-body').innerHTML = body();
@@ -210,22 +252,86 @@
     }
   }
 
-  async function open() {
-    const inv = (document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset;
-    st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
+  function openSheet() {
     sheetEl = document.createElement('div');
     sheetEl.className = 'gg-sheet-bg';
     sheetEl.innerHTML = '<div class="gg-sheet" role="dialog" aria-modal="true" aria-labelledby="gg-f-title"><div class="gg-f-head"><button type="button" class="gg-f-back" data-act="back" aria-label="Back" hidden>‹</button><h2 class="gg-f-title" id="gg-f-title"></h2><button type="button" class="gg-f-close" data-act="close">✕</button></div><div class="gg-f-body"></div></div>';
     root().appendChild(sheetEl);
     document.documentElement.classList.add('gg-sheet-open');
+    lockPage();
     render();
-    try { await loadLists(); } catch (e) { st.error = e.scope ? t('scope') : e.auth ? t('scope') : t('error') + (e.message || e); st.needScope = !!(e.scope || e.auth); }
+  }
+
+  /* --- iPhone: keep the page still behind the sheet, and the sheet above the keyboard ---
+     overflow: hidden doesn't stop iOS from scrolling the page, so the body is pinned in place
+     (position: fixed, shifted up by the scroll) and put back where it was on close. */
+  let locked = null;
+  function fitToViewport() {
+    const vv = window.visualViewport;
+    if (!sheetEl || !vv) return;
+    // The backdrop covers only what is visible: with the keyboard up, the sheet sits right above it
+    sheetEl.style.top = vv.offsetTop + 'px';
+    sheetEl.style.height = vv.height + 'px';
+    sheetEl.style.bottom = 'auto';
+  }
+  function lockPage() {
+    if (locked) return;
+    const b = document.body, y = window.scrollY;
+    locked = {y, style: b.getAttribute('style')};
+    Object.assign(b.style, {position: 'fixed', top: -y + 'px', left: '0', right: '0', width: '100%'});
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fitToViewport);
+      window.visualViewport.addEventListener('scroll', fitToViewport);
+      fitToViewport();
+    }
+  }
+  function unlockPage() {
+    if (!locked) return;
+    const b = document.body;
+    if (locked.style === null) b.removeAttribute('style'); else b.setAttribute('style', locked.style);
+    window.scrollTo(0, locked.y);
+    if (window.visualViewport) {
+      window.visualViewport.removeEventListener('resize', fitToViewport);
+      window.visualViewport.removeEventListener('scroll', fitToViewport);
+    }
+    locked = null;
+  }
+  const failed = (e) => { st.needScope = !!(e.scope || e.auth); st.error = st.needScope ? t('scope') : t('error') + (e.message || e); };
+  async function open() {
+    const inv = (document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset;
+    st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
+    openSheet();
+    try { await loadLists(); } catch (e) { failed(e); }
+    render();
+  }
+  // r: one row of the movimientos set (📋 transactions L:W), as the tables draw it
+  async function edit(r) {
+    if (sheetEl || !r || r['source'] !== 'log') return;
+    st = fresh('fin'); st.edit = {}; st.loading = true;
+    openSheet();
+    const mine = st;
+    try {
+      await loadLists();
+      const found = await findLogRow(r);
+      if (st !== mine) return;                       // closed while reading
+      st.loading = false;
+      if (!found) { st.error = t('notFound'); st.edit = null; st.needScope = false; render(); return; }
+      const v = found.values;
+      const saving = text(v[3]) !== 'income' && lists.saving.some((c) => c.name === text(v[4]));
+      Object.assign(st, {
+        mode: saving ? 'inv' : 'fin', kind: text(v[3]) === 'income' ? 'income' : saving ? 'saving' : 'expense',
+        date: isoOf(v[0]), desc: text(v[1]), amount: typed(Math.abs(Number(v[2]))), category: text(v[4]) || null,
+        payment: text(v[5]) || null, currency: text(v[7]) || 'ARS', fx: typeof v[9] === 'number' ? typed(v[9]) : '',
+        edit: {row: found.row, values: v}
+      });
+    } catch (e) { if (st !== mine) return; st.loading = false; st.edit = null; failed(e); }
     render();
   }
   function close() {
     if (sheetEl) sheetEl.remove();
     sheetEl = null; st = null;
     document.documentElement.classList.remove('gg-sheet-open');
+    unlockPage();
   }
   function toast(msg) {
     const el = document.createElement('div');
@@ -247,6 +353,19 @@
         const rate = usd ? await fxToFreeze() : null;
         await writeRow(INV, row, [serial(st.date), st.asset, st.side, parseAmount(st.qty), parseAmount(st.paid), usd ? 1 : parseAmount(st.ccl), st.desc.trim()], null,
           rate ? {11: rate} : {});
+      } else if (st.edit) {
+        // Save over the same row, only if it still holds what the form was filled from
+        const row = st.edit.row, was = st.edit.values;
+        const now = (await readLog("'" + TX + "'!B" + row + ':K' + row))[0] || [];
+        if (snapshot(now) !== snapshot(was)) throw new Error(t('changed'));
+        const amount = parseAmount(st.amount) * (st.kind === 'income' ? 1 : -1);
+        const type = st.kind === 'income' ? 'income' : 'expense';
+        const payment = st.kind === 'expense' ? st.payment : 'transfer';
+        const cat = (lists[st.kind] || []).find((c) => c.name === st.category) || {};
+        // K: the frozen rate when in USD; cleared if it was USD and isn't any more; otherwise left alone
+        const extra = st.currency === 'USD' ? {10: (await fxToFreeze()) || ''} : text(was[7]) === 'USD' ? {10: ''} : {};
+        // H (notes) isn't in the form: it keeps what it had
+        await writeRow(TX, row, [serial(st.date), st.desc.trim(), amount, type, st.category, payment, was[6] === undefined ? '' : was[6], st.currency], cat.color, extra);
       } else {
         const row = await nextRow("'" + TX + "'!B5:I3000", 5);
         const amount = parseAmount(st.amount) * (st.kind === 'income' ? 1 : -1);
@@ -258,13 +377,13 @@
         await writeRow(TX, row, [serial(st.date), st.desc.trim(), amount, type, st.category, payment, '', st.currency], cat.color,
           rate ? {10: rate} : {});
       }
+      const wasEdit = !!st.edit;
       close();
-      toast(t('saved'));
+      toast(t(wasEdit ? 'updated' : 'saved'));
       window.ggApp.cargar();
     } catch (e) {
       st.busy = false;
-      st.needScope = !!(e.scope || e.auth);
-      st.error = st.needScope ? t('scope') : t('error') + (e.message || e);
+      failed(e);
       render();
     }
   }
@@ -283,6 +402,9 @@
     new MutationObserver(label).observe(r, {subtree: true, attributes: true, attributeFilter: ['aria-selected', 'class']});
 
     r.addEventListener('click', (ev) => {
+      // The pencil on a row of "Latest transactions" (Volt and Dusk draw it; the row rides on the button)
+      const pen = ev.target.closest('[data-edit-entry]');
+      if (pen && !sheetEl) { edit(pen.ggRow); return; }
       if (!sheetEl) return;
       if (ev.target === sheetEl) { close(); return; }                  // tap outside the sheet
       const b = ev.target.closest('[data-set], [data-act]');
@@ -290,6 +412,7 @@
       if (b.dataset.act === 'close') close();
       else if (b.dataset.act === 'save') save();
       else if (b.dataset.act === 'signin') window.ggApp.entrar();
+      else if (b.dataset.act === 'next') { if (stepDone(steps()[st.step])) { st.step = Math.min(st.step + 1, steps().length - 1); st.error = null; render(); } }
       else if (b.dataset.act === 'back') { st.step = Math.max(0, st.step - 1); st.error = null; render(); }
       else {
         const f = b.dataset.set;
@@ -316,8 +439,9 @@
   css.textContent = [
     '.gg-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50; appearance: none; border: 0; border-radius: 999px; background: var(--gg-naranja); color: var(--gg-on-naranja); font: inherit; font-size: 15px; font-weight: 700; padding: 14px 20px; box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }',
     '.gg.is-out .gg-fab, .gg-sheet-open .gg-fab { display: none; }',
-    '.gg-sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.7); display: flex; align-items: flex-end; justify-content: center; }',
-    '.gg-sheet { box-sizing: border-box; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }',
+    '.gg-sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.7); display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; padding-top: max(12px, env(safe-area-inset-top)); overscroll-behavior: contain; touch-action: none; }',
+    // max-height: 100% of the backdrop, which follows the visible area: above the keyboard, under the status bar
+    '.gg-sheet { box-sizing: border-box; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }',
     '@media (min-width: 700px) { .gg-sheet-bg { align-items: center; } .gg-sheet { border-radius: 20px; } }',
     '.gg-f-head { display: flex; align-items: center; gap: 10px; }',
     '.gg-f-title { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }',
@@ -339,8 +463,30 @@
     '.gg-f-err { margin: 14px 0 0; color: var(--color-bad); font-size: 14px; }',
     '.gg-f-save { display: block; width: 100%; margin-top: 22px; }',
     '.gg-f-save:disabled { opacity: .35; cursor: default; }',
+    '.gg-pen { appearance: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -10px -6px -10px 0; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg-muted); cursor: pointer; vertical-align: middle; }',
+    '.gg-pen:hover, .gg-pen:focus-visible { color: var(--gg-naranja); background: rgba(255,115,0,.12); }',
+    '.gg-pen:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
+    '.dk .gg-pen { color: var(--p-muted); border-radius: 0; }',
+    '.dk .gg-pen:hover, .dk .gg-pen:focus-visible { color: var(--p-accent); background: transparent; outline-color: var(--p-accent); }',
+    'td.gg-pen-cell { width: 1%; text-align: right; }',
+    '.gg-table .gg-pen-cell { text-align: left; padding-right: 0; } .gg-table .gg-pen { margin: -10px 0 -10px -8px; }',
+    '.gg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }',
     '.gg-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; background: var(--color-fg); color: var(--color-band); font-weight: 700; padding: 12px 18px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }'
   ].join('');
   document.head.appendChild(css);
   setup();
+
+  // The pencil the tables put on each row they can edit (only rows typed in the log, not trades)
+  const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  function pencil(r) {
+    if (!r || r['source'] !== 'log') return null;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'gg-pen'; b.dataset.editEntry = '';
+    b.ggRow = r;   // the row itself rides on the button, for the click handler above
+    b.setAttribute('aria-label', t('edit') + (r['description'] ? ': ' + r['description'] : ''));
+    b.title = t('edit');
+    b.innerHTML = PEN;
+    return b;
+  }
+  window.ggEntry = {edit, pencil};
 })();

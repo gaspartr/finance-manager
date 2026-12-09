@@ -626,7 +626,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
   <section class="gg-login" id="gg-login" aria-labelledby="gg-login-title">
     <img src="icon-192.png" alt="" width="80" height="80">
     <h1 class="gg-title" id="gg-login-title"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
-    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save with the orange button.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás con el botón naranja.</span></p>
+    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save with the orange button or edit with the pencil.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás con el botón naranja o editás con el lápiz.</span></p>
     <button class="gg-btn" type="button" id="gg-entrar"><span class="t-en" lang="en">Sign in with Google</span><span class="t-es" lang="es">Entrar con Google</span></button>
     <p class="gg-note" id="gg-login-msg" hidden><span class="t-en" lang="en">Google didn’t let the app in. Try again; if it keeps happening, check the Google Cloud client.</span><span class="t-es" lang="es">Google no dejó entrar a la app. Probá de nuevo; si se repite, revisá el cliente en Google Cloud.</span></p>
   </section>
@@ -706,7 +706,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
       <h3><span class="t-en" lang="en">Latest transactions</span><span class="t-es" lang="es">Últimos movimientos</span></h3>
       <div class="gg-table-wrap">
         <table class="gg-table" data-source="movimientos" data-row-key="date,description">
-          <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="description"><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th data-field="category"><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th data-field="payment method"><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="num" data-field="amount ARS"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th></tr></thead>
+          <thead><tr><th class="gg-pen-cell"><span class="gg-sr"><span class="t-en" lang="en">Edit</span><span class="t-es" lang="es">Editar</span></span></th><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="description"><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th data-field="category"><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th data-field="payment method"><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="num" data-field="amount ARS"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th></tr></thead>
           <tbody data-draw="mov-rows"></tbody>
         </table>
       </div>
@@ -882,7 +882,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
           <section class="panel s12">
             <div class="ph"><h2><span class="t-en" lang="en">Latest transactions</span><span class="t-es" lang="es">Últimos movimientos</span></h2><span class="chip" data-draw="dk-mov-chip">—</span></div>
             <table class="tbl">
-              <thead><tr><th><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="r"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th></tr></thead>
+              <thead><tr><th><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="r"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th><th><span class="gg-sr"><span class="t-en" lang="en">Edit</span><span class="t-es" lang="es">Editar</span></span></th></tr></thead>
               <tbody data-draw="dk-mov"></tbody>
             </table>
             <div class="empty" data-draw="dk-mov-empty" hidden></div>
@@ -1771,6 +1771,10 @@ dash.draw('mov-rows', (tb) => {
       if (i === 4) td.className = 'num';
       tr.appendChild(td);
     });
+    // First cell (always on screen, the table scrolls sideways on phones): the pencil that opens the row in the edit form (entry.js); empty for trades
+    const tdE = document.createElement('td'); tdE.className = 'gg-pen-cell';
+    const pen = window.ggEntry && window.ggEntry.pencil(r); if (pen) tdE.appendChild(pen);
+    tr.prepend(tdE);
     return tr;
   }));
 });
@@ -2191,7 +2195,10 @@ dash.draw('ops-empty', (p) => {
       td0.append(icono(r), document.createTextNode(r['description'] || ''), el('span', 'm', [ddmm(r['date']), r['category'], r['payment method']].filter(Boolean).join(', ')));
       const monto = n(r['amount ARS']);
       const tdM = el('td', 'r num' + (ingreso ? ' pos' : ''), monto === null ? '—' : (ingreso ? '' : '−') + AR2.format(Math.abs(monto)));
-      tr.append(td0, el('td', 'd num', ddmm(r['date'])), el('td', 'd', r['category'] || ''), el('td', 'd', r['payment method'] || ''), tdM);
+      // Last cell: the pencil that opens the row in the edit form (entry.js); empty for trades
+      const tdE = el('td', 'gg-pen-cell');
+      const pen = window.ggEntry && window.ggEntry.pencil(r); if (pen) tdE.appendChild(pen);
+      tr.append(td0, el('td', 'd num', ddmm(r['date'])), el('td', 'd', r['category'] || ''), el('td', 'd', r['payment method'] || ''), tdM, tdE);
       return tr;
     }));
   });
