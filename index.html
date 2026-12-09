@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="finance">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=2" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="icon-192.png?v=3" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
@@ -184,7 +184,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-head { position: sticky; top: 0; z-index: 40; margin: 0 calc(-32px - env(safe-area-inset-right)) 0 calc(-32px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(32px + env(safe-area-inset-right)) 0 calc(32px + env(safe-area-inset-left)); background: rgba(5,4,4,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--color-border-line); }
 .gg-topbar { height: 64px; gap: 24px; }
 .gg-topbar .gg-title { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; font-size: 19px; letter-spacing: -0.01em; }
-.gg-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--gg-naranja); color: var(--gg-on-naranja); display: grid; place-items: center; font-size: 15px; font-weight: 800; flex: none; }
+.gg-mark { width: 32px; height: 32px; display: block; flex: none; }
 .gg-meta { margin: 0; padding: 12px 0 0; }
 .gg-head + .gg-alert, .gg-head ~ .gg-section { margin-top: 0; }
 .gg-lang { background: var(--color-sunk); border: 0; padding: 3px; }
@@ -269,7 +269,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 
   <header class="gg-head">
     <div class="gg-topbar">
-      <h1 class="gg-title" id="titulo"><span class="gg-mark" aria-hidden="true">$</span><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
+      <h1 class="gg-title" id="titulo"><svg class="gg-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#fb9890" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#f1da84" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#cbb2f8" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#fc8731" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
       <nav class="gg-tabs" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
         <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
         <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V6M16 19v-9M22 19H2"/></svg><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
