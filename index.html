@@ -430,6 +430,12 @@ html[data-estetica="dusk"] .gg, html[data-estetica="dusk"] .gg:not(.is-out) { di
 .dk .empty strong { display: block; }
 html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite; }
 .dk-login .preview .lbl + .big { margin-top: 10px; }
+/* Sign-in area chart: the line draws itself, then the fade fills in under it (reduced motion: shown as is) */
+.dk-login .dk-area svg { display: block; width: 100%; height: 150px; margin-top: 14px; overflow: visible; }
+.dk-login .dk-area-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: dk-area-draw 1.8s var(--ease) both .3s; }
+.dk-login .dk-area-fill { animation: dk-area-fade .9s var(--ease) both 1.4s; }
+@keyframes dk-area-draw { from { stroke-dashoffset: 1; } }
+@keyframes dk-area-fade { from { opacity: 0; } }
 .dk-login .small[data-login-msg] { color: var(--down); }
 @media (max-width: 700px) {
   .dk .dk-alert { margin: 12px 16px 0; }
@@ -825,7 +831,15 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
   <div class="dk-login">
     <section class="login-l">
       <div class="logo"><svg class="dk-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#ff3d5a" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#ffd600" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#9d6bff" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#ff7300" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
-      <div class="preview" aria-hidden="true" data-draw="dk-preview"></div>
+      <!-- Decorative only: an orange area that draws itself. No figures, nothing read from gestor. -->
+      <div class="preview dk-area" aria-hidden="true">
+        <div class="lbl"><span class="t-en" lang="en">Savings and investments, month by month</span><span class="t-es" lang="es">Ahorro e inversión, mes a mes</span></div>
+        <svg viewBox="0 0 400 160" preserveAspectRatio="none">
+          <defs><linearGradient id="dk-area-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></linearGradient></defs>
+          <path class="dk-area-fill" d="M0 128 C 30 122, 45 104, 70 108 S 110 124, 135 100 S 175 70, 200 82 S 240 96, 262 66 S 300 40, 325 52 S 370 30, 400 14 L 400 160 L 0 160 Z" fill="url(#dk-area-fade)"/>
+          <path class="dk-area-line" d="M0 128 C 30 122, 45 104, 70 108 S 110 124, 135 100 S 175 70, 200 82 S 240 96, 262 66 S 300 40, 325 52 S 370 30, 400 14" pathLength="1" fill="none" stroke="#ff8a2a" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
     </section>
     <section class="login-r">
       <h1><span class="t-en" lang="en">Your gestor spreadsheet, readable on a phone.</span><span class="t-es" lang="es">Tu planilla gestor, para leer en el celular.</span></h1>
@@ -2430,15 +2444,6 @@ dash.draw('ops-empty', (p) => {
     ult.forEach((r) => { const s = el('span', r.sel ? 'cur' : '', INICIALES[gg.lang()][Number(r.ym.slice(5, 7)) - 1]); cl.append(s); });
     d.replaceChildren(wrap, cl);
     if (elegido && !elegido.v) d.append(vacio(gg.sinCompras(elegido.ym), textoVacio));
-  });
-
-  /* --- Sign-in preview: always the recommended rate, never a figure of yours. Before signing in the
-     page shows nothing read from gestor, not even what this device keeps from the last visit. --- */
-  dash.draw('dk-preview', (d) => {
-    const big = el('div', 'big'), tgt = el('div', 'target');
-    numeroTasa(big, 0.15);
-    tgt.append(barraTasa(0.15));
-    d.replaceChildren(el('div', 'lbl', es() ? 'Tasa de ahorro e inversión recomendada' : 'Recommended savings & investing rate'), big, tgt);
   });
 
   /* "New entry" in Dusk opens the same wizard as Volt's orange button */
