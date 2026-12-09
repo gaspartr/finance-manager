@@ -469,7 +469,6 @@
     '.dk .gg-pen { color: var(--p-muted); border-radius: 0; }',
     '.dk .gg-pen:hover, .dk .gg-pen:focus-visible { color: var(--p-accent); background: transparent; outline-color: var(--p-accent); }',
     'td.gg-pen-cell { width: 1%; text-align: right; }',
-    '.gg-table .gg-pen-cell { text-align: left; padding-right: 0; } .gg-table .gg-pen { margin: -10px 0 -10px -8px; }',
     '.gg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }',
     '.gg-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; background: var(--color-fg); color: var(--color-band); font-weight: 700; padding: 12px 18px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }'
   ].join('');

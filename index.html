@@ -148,6 +148,18 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .gg-table .gg-sub2 { display: block; margin-top: 2px; font-size: var(--cds-font-size-caption); line-height: 1.35; color: var(--color-fg-muted); font-weight: 400; }
 #card-proximo-aporte .gg-table th.num { white-space: normal; }
 @media (max-width: 560px) { .gg-table th, .gg-table td { padding-left: 6px; padding-right: 6px; } }
+/* Stacked tables (Latest transactions, Positions, Latest trades): on a phone each row is the name with a
+   grey line of details under it and the amount on the right, as in Dusk, so nothing scrolls sideways.
+   .gg-d cells are the desktop columns that fold into that grey .gg-m line. */
+.gg-table .gg-m { display: none; }
+@media (max-width: 560px) {
+  .gg-table.gg-stack thead, .gg-table.gg-stack .gg-d { display: none; }
+  .gg-table.gg-stack td { white-space: normal; padding-top: 12px; padding-bottom: 12px; vertical-align: middle; overflow-wrap: anywhere; }
+  .gg-table.gg-stack td.num { white-space: nowrap; overflow-wrap: normal; padding-left: 10px; }
+  .gg-table.gg-stack .gg-m { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--color-fg-muted); font-weight: 400; }
+  .gg-table.gg-stack .gg-m.neg { color: var(--gg-naranja); }
+  .gg-table.gg-stack .gg-m-p { white-space: nowrap; }
+}
 .gg-tile .val { white-space: nowrap; }
 @media (max-width: 560px) { .gg-tile .val { font-size: 1.3rem; } .gg-big .val { font-size: 1.7rem; } }
 /* Sign-in screen */
@@ -705,8 +717,8 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
     <article class="gg-card" id="card-movimientos">
       <h3><span class="t-en" lang="en">Latest transactions</span><span class="t-es" lang="es">Últimos movimientos</span></h3>
       <div class="gg-table-wrap">
-        <table class="gg-table" data-source="movimientos" data-row-key="date,description">
-          <thead><tr><th class="gg-pen-cell"><span class="gg-sr"><span class="t-en" lang="en">Edit</span><span class="t-es" lang="es">Editar</span></span></th><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="description"><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th data-field="category"><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th data-field="payment method"><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="num" data-field="amount ARS"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th></tr></thead>
+        <table class="gg-table gg-stack" data-source="movimientos" data-row-key="date,description">
+          <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="description"><span class="t-en" lang="en">Description</span><span class="t-es" lang="es">Descripción</span></th><th data-field="category"><span class="t-en" lang="en">Category</span><span class="t-es" lang="es">Categoría</span></th><th data-field="payment method"><span class="t-en" lang="en">Method</span><span class="t-es" lang="es">Medio</span></th><th class="num" data-field="amount ARS"><span class="t-en" lang="en">Amount (ARS)</span><span class="t-es" lang="es">Monto (ARS)</span></th><th><span class="gg-sr"><span class="t-en" lang="en">Edit</span><span class="t-es" lang="es">Editar</span></span></th></tr></thead>
           <tbody data-draw="mov-rows"></tbody>
         </table>
       </div>
@@ -755,7 +767,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
       <h3><span class="t-en" lang="en">Positions</span><span class="t-es" lang="es">Posiciones</span></h3>
       <p class="gg-note"><span class="t-en" lang="en">Only the assets you hold. Prices come from Google Finance automatically.</span><span class="t-es" lang="es">Solo los activos que tenés. Los precios salen solos de Google Finance.</span></p>
       <div class="gg-table-wrap">
-        <table class="gg-table" data-source="cartera" data-row-key="asset">
+        <table class="gg-table gg-stack" data-source="cartera" data-row-key="asset">
           <thead><tr><th data-field="asset"><span class="t-en" lang="en">Asset</span><span class="t-es" lang="es">Activo</span></th><th data-field="name"><span class="t-en" lang="en">Name</span><span class="t-es" lang="es">Nombre</span></th><th data-field="asset class"><span class="t-en" lang="en">Class</span><span class="t-es" lang="es">Clase</span></th><th class="num" data-field="quantity"><span class="t-en" lang="en">Quantity</span><span class="t-es" lang="es">Cantidad</span></th><th class="num" data-field="price (USD)"><span class="t-en" lang="en">Price (USD)</span><span class="t-es" lang="es">Precio (USD)</span></th><th class="num" data-field="value (USD)"><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></th><th class="num" data-field="invested (USD)"><span class="t-en" lang="en">Invested (USD)</span><span class="t-es" lang="es">Invertido (USD)</span></th><th class="num" data-field="return (USD)"><span class="t-en" lang="en">Return (USD)</span><span class="t-es" lang="es">Resultado (USD)</span></th><th class="num" data-field="return %"><span class="t-en" lang="en">Return %</span><span class="t-es" lang="es">Resultado %</span></th></tr></thead>
           <tbody data-draw="pos-rows"></tbody>
         </table>
@@ -774,7 +786,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
       <article class="gg-card" id="card-operaciones">
         <h3><span class="t-en" lang="en">Latest trades</span><span class="t-es" lang="es">Últimas operaciones</span></h3>
         <div class="gg-table-wrap">
-          <table class="gg-table" data-source="operaciones" data-row-key="date,asset">
+          <table class="gg-table gg-stack" data-source="operaciones" data-row-key="date,asset">
             <thead><tr><th data-field="date"><span class="t-en" lang="en">Date</span><span class="t-es" lang="es">Fecha</span></th><th data-field="asset"><span class="t-en" lang="en">Asset</span><span class="t-es" lang="es">Activo</span></th><th data-field="side"><span class="t-en" lang="en">Side</span><span class="t-es" lang="es">Operación</span></th><th class="num" data-field="quantity"><span class="t-en" lang="en">Quantity</span><span class="t-es" lang="es">Cantidad</span></th><th class="num" data-field="paid"><span class="t-en" lang="en">Paid</span><span class="t-es" lang="es">Pagado</span></th><th class="num" data-field="amount (USD)"><span class="t-en" lang="en">Amount (USD)</span><span class="t-es" lang="es">Monto (USD)</span></th></tr></thead>
             <tbody data-draw="ops-rows"></tbody>
           </table>
@@ -1371,6 +1383,15 @@ dash.calc('fondo_falta', {
     },
     enc: (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D'),
     fecha: (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : TXT[lang()].noDate,
+    // The grey line of details a stacked table shows under the name on a phone (.gg-m in .gg-stack)
+    meta: (parts, cls) => {
+      const s = document.createElement('span'); s.className = 'gg-m' + (cls ? ' ' + cls : '');
+      // each part stays on one line; the line breaks between parts
+      parts.filter((p) => p !== null && p !== undefined && p !== '').forEach((p, i) => { if (i) s.append(', '); const b = document.createElement('span'); b.className = 'gg-m-p'; b.textContent = p; s.appendChild(b); });
+      return s;
+    },
+    // buy / sell as a word in the page's language
+    lado: (side) => (String(side || '').toLowerCase() === 'sell' ? (lang() === 'es' ? 'venta' : 'sell') : side ? (lang() === 'es' ? 'compra' : 'buy') : ''),
     mesNombre: (ym) => {
       if (!ym || ym.length < 7) return '—';
       const m = MESES[lang()][Number(ym.slice(5, 7)) - 1];
@@ -1769,12 +1790,15 @@ dash.draw('mov-rows', (tb) => {
         s.append(document.createElement('i'), document.createTextNode(t)); td.appendChild(s);
       } else td.textContent = t;
       if (i === 4) td.className = 'num';
+      if (i === 0 || i === 2 || i === 3) td.classList.add('gg-d');
+      // On a phone the description carries date, category and method underneath (see .gg-stack)
+      if (i === 1) td.appendChild(gg.meta([r['date'] ? gg.fecha(r['date']).slice(0, 5) : '', r['category'], r['payment method']]));
       tr.appendChild(td);
     });
-    // First cell (always on screen, the table scrolls sideways on phones): the pencil that opens the row in the edit form (entry.js); empty for trades
+    // Last cell: the pencil that opens the row in the edit form (entry.js); empty for trades
     const tdE = document.createElement('td'); tdE.className = 'gg-pen-cell';
     const pen = window.ggEntry && window.ggEntry.pencil(r); if (pen) tdE.appendChild(pen);
-    tr.prepend(tdE);
+    tr.appendChild(tdE);
     return tr;
   }));
 });
@@ -1939,7 +1963,16 @@ dash.draw('pos-rows', (tb) => {
       [gg.usd(r['return (USD)']), 'num' + ((gg.num(r['return (USD)']) || 0) < 0 ? ' neg' : '')],
       [gg.pct(r['return %']), 'num' + ((gg.num(r['return %']) || 0) < 0 ? ' neg' : '')]
     ];
-    celdas.forEach(([t, cls]) => { const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td); });
+    // On a phone only the asset and its value stay as columns (see .gg-stack): the asset carries name,
+    // quantity and price underneath, and the value carries the return
+    const ret = gg.num(r['return (USD)']);
+    celdas.forEach(([t, cls], i) => {
+      const td = document.createElement('td'); td.textContent = t;
+      td.className = (cls + (i === 0 || i === 5 ? '' : ' gg-d')).trim();
+      if (i === 0 && !total) td.appendChild(gg.meta([r['name'], gg.qty(r['quantity']) + ' × ' + gg.usd(r['price (USD)'])]));
+      if (i === 5) td.appendChild(gg.meta([gg.usd(r['return (USD)']) + ' (' + gg.pct(r['return %']) + ')'], ret < 0 ? 'neg' : ''));
+      tr.appendChild(td);
+    });
     return tr;
   }));
 });
@@ -2004,8 +2037,12 @@ dash.draw('ops-rows', (tb) => {
     tr.dataset.key = gg.enc(r['date'] || '') + ',' + gg.enc(r['asset']);
     // "paid" is in dollars when CCL is 1, in pesos otherwise
     [[r['date'] ? gg.fecha(r['date']) : gg.t('previa'), ''], [r['asset'], ''], [r['side'] || '', ''], [gg.qty(r['quantity']), 'num'],
-     [Number(r['CCL']) === 1 ? gg.usd(r['paid']) : gg.ars(r['paid']), 'num'], [gg.usd(r['amount (USD)']), 'num']].forEach(([t, cls]) => {
-      const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td);
+     [Number(r['CCL']) === 1 ? gg.usd(r['paid']) : gg.ars(r['paid']), 'num'], [gg.usd(r['amount (USD)']), 'num']].forEach(([t, cls], i, all) => {
+      const td = document.createElement('td'); td.textContent = t;
+      // On a phone only the asset and the amount stay as columns (see .gg-stack): the asset carries date, side, quantity and what was paid
+      td.className = (cls + (i === 1 || i === 5 ? '' : ' gg-d')).trim();
+      if (i === 1) td.appendChild(gg.meta([r['date'] ? gg.fecha(r['date']).slice(0, 5) : gg.t('previa'), [gg.lado(r['side']), gg.qty(r['quantity'])].filter(Boolean).join(' '), all[4][0]]));
+      tr.appendChild(td);
     });
     return tr;
   }));
