@@ -385,6 +385,7 @@ html[data-estetica="dusk"] .gg, html[data-estetica="dusk"] .gg:not(.is-out) { di
 :is(.dk, .dk-login) ::selection { background: color-mix(in oklab, var(--p-accent) 20%, transparent); }
 :is(.dk, .dk-login) .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .dk-main { min-width: 0; }
+:is(.dk, .dk-login) .dk-logo { width: 28px; height: 28px; flex: none; display: block; }
 .dk .content { display: grid; }
 .dk .dk-main .content { max-width: none; }
 .dk[data-tab="inversiones"] .rail .btn .lf, .dk:not([data-tab="inversiones"]) .rail .btn .li { display: none; }
@@ -794,7 +795,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
   <!-- Dusk sign-in -->
   <div class="dk-login">
     <section class="login-l">
-      <div class="logo"><span class="mark" aria-hidden="true"></span><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
+      <div class="logo"><svg class="dk-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#ff3d5a" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#ffd600" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#9d6bff" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#ff7300" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
       <div class="preview" aria-hidden="true" data-draw="dk-preview"></div>
     </section>
     <section class="login-r">
@@ -808,7 +809,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
   <!-- Dusk app -->
   <div class="dk" data-tab="finanzas">
     <aside class="dk-rail rail">
-      <div class="logo"><span class="mark" aria-hidden="true"></span><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
+      <div class="logo"><svg class="dk-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#ff3d5a" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#ffd600" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#9d6bff" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#ff7300" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
       <nav class="nav" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
         <button class="nav-i gg-tab" type="button" role="tab" data-tab="finanzas" aria-selected="true"><svg><use href="#dk-i-wallet"/></svg><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
         <button class="nav-i gg-tab" type="button" role="tab" data-tab="inversiones" aria-selected="false" tabindex="-1"><svg><use href="#dk-i-chart"/></svg><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>
@@ -825,7 +826,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
 
     <div class="dk-main">
       <header class="top-m">
-        <div class="logo"><span class="mark" aria-hidden="true"></span><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
+        <div class="logo"><svg class="dk-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#ff3d5a" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#ffd600" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#9d6bff" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#ff7300" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></div>
         <button class="icon" type="button" data-refresh aria-label="Refresh" data-aria-en="Refresh" data-aria-es="Actualizar"><svg><use href="#dk-i-ref"/></svg></button>
         <button class="icon" type="button" data-ajustes aria-haspopup="dialog" aria-controls="gg-ajustes-panel" aria-expanded="false" aria-label="Settings" data-aria-en="Settings" data-aria-es="Ajustes"><svg><use href="#dk-i-gear"/></svg></button>
       </header>
