@@ -28,13 +28,13 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 #dash-root {
   color-scheme: dark;
   --color-bg: #0b0a09; --color-panel: #151210; --color-sunk: #201c19; --color-band: #050404; --color-fg: #f5f1ec; --color-fg-2: #d0c9c2; --color-fg-muted: #a59d96; --color-border-line: #272320; --color-border-2: #393430;
-  --color-ok: #96e3aa; --color-warn: #f1da84; --color-bad: #fb9890;
+  --color-ok: #19d3c5; --color-warn: #ffd600; --color-bad: #ff3d5a;
   --cds-text-secondary: #a59d96; --cds-chart-grid: #272320; --cds-chart-axis: #393430; --cds-chart-muted: #5c5650;
-  --cds-chart-reference: #a9a39e; --cds-chart-status-critical: #fb9890;
+  --cds-chart-reference: #a9a39e; --cds-chart-status-critical: #ff3d5a;
   --cds-surface-popover: #201c19; --cds-border: #393430; --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, .6);
-  /* the app's pastels; each category keeps the hue it has in gestor. Blue only for housing and education */
-  --c-income: #96e3aa; --c-health: #96e3aa; --c-savings: #8fdbd7; --c-investment: #8fdbd7; --c-car: #fb9890; --c-food: #fcc087;
-  --c-personal: #cbb2f8; --c-extra: #f79cad; --c-education: #c0daf8; --c-utilities: #f1da84; --c-housing: #9ac0f8; --c-left: #a9a39e;
+  /* vivid category colours; each keeps its hue from gestor; income and health go lime instead of green. Blue only for housing and education */
+  --c-income: #e6f04a; --c-health: #e6f04a; --c-savings: #19d3c5; --c-investment: #19d3c5; --c-car: #ff3d5a; --c-food: #ffab40;
+  --c-personal: #9d6bff; --c-extra: #ff4fc3; --c-education: #5cc8ff; --c-utilities: #ffd600; --c-housing: #3d7bff; --c-left: #a9a39e;
   --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 30px;
   --cds-font-weight-medium: 500; --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
   --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 24px; --cds-radius: 14px;
@@ -51,7 +51,7 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a59d96' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 @media (max-width: 640px) { #dash-root .dash-select { font-size: 16px; } }
 .dash-skeleton { }
-.gg { --gg-font: "Archivo", "Helvetica Neue", Arial, sans-serif; font-family: var(--gg-font); --gg-naranja: #fc8731; --gg-naranja-2: #ffa04e; --gg-on-naranja: #1f0b02; --gg-naranja-claro: #8fdbd7; --gg-gris: #a9a39e; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-variant-numeric: tabular-nums; }
+.gg { --gg-font: "Archivo", "Helvetica Neue", Arial, sans-serif; font-family: var(--gg-font); --gg-naranja: #ff7300; --gg-naranja-2: #ff9233; --gg-on-naranja: #1f0b02; --gg-naranja-claro: #19d3c5; --gg-gris: #a9a39e; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-variant-numeric: tabular-nums; }
 .gg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--cds-gap-sm) var(--cds-gap-lg); }
 .gg-title { font-family: var(--gg-font); font-weight: 700; letter-spacing: -0.025em; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
 .gg-sub { color: var(--color-fg-muted); margin: 4px 0 0; max-width: 68ch; }
@@ -73,7 +73,7 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   .gg-tab[aria-selected="true"] { background: none; color: var(--gg-naranja); font-weight: 600; }
   .gg-tab-icon { display: block; width: 26px; height: 26px; }
   .gg-tab ~ .gg-tab { order: 2; }
-  .gg-tabs .gg-fab { position: relative; right: auto; bottom: auto; order: 1; flex: 0 0 auto; width: 64px; height: 64px; margin: -22px 12px 0; padding: 0; display: block; font-size: 0; box-shadow: 0 8px 22px -6px rgba(252,135,49,.6); }
+  .gg-tabs .gg-fab { position: relative; right: auto; bottom: auto; order: 1; flex: 0 0 auto; width: 64px; height: 64px; margin: -22px 12px 0; padding: 0; display: block; font-size: 0; box-shadow: 0 8px 22px -6px rgba(255,115,0,.6); }
   .gg-tabs .gg-fab::before, .gg-tabs .gg-fab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 23px; height: 2.5px; border-radius: 2px; background: #151413; transform: translate(-50%, -50%); }
   .gg-tabs .gg-fab::after { transform: translate(-50%, -50%) rotate(90deg); }
   .gg-foot { padding-bottom: 130px; }
@@ -212,7 +212,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
   .gg-tabs .gg-fab::before, .gg-tabs .gg-fab::after { background: var(--gg-on-naranja); }
 }
 /* Month hero: lead, the income split and one tile per flow, on one orange-lit card */
-.gg-hero { display: flex; flex-direction: column; gap: 22px; padding: 24px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: radial-gradient(110% 120% at 100% 0%, rgba(252,135,49,.15), transparent 55%), var(--color-panel); }
+.gg-hero { display: flex; flex-direction: column; gap: 22px; padding: 24px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: radial-gradient(110% 120% at 100% 0%, rgba(255,115,0,.15), transparent 55%), var(--color-panel); }
 .gg-hero .gg-lead { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; max-width: 30ch; text-wrap: balance; }
 .gg-hero .gg-lead b { font-weight: 800; }
 #inv-lead { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; max-width: 34ch; text-wrap: balance; }
@@ -228,7 +228,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-tile .gg-cap { display: flex; align-items: center; gap: 8px; }
 .gg-tile .gg-cap::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--dot, var(--color-fg-muted)); flex: none; }
 .gg-tile .val { font-weight: 700; font-stretch: 92%; letter-spacing: -0.01em; font-size: 23px; margin-top: 4px; }
-.gg-tile.is-key { background: rgba(252,135,49,.12); border: 0; box-shadow: inset 0 0 0 1.5px var(--gg-naranja); }
+.gg-tile.is-key { background: rgba(255,115,0,.12); border: 0; box-shadow: inset 0 0 0 1.5px var(--gg-naranja); }
 #kpi-ingresos { --dot: var(--c-income); } #kpi-gastos { --dot: var(--c-car); } #kpi-ahorro { --dot: var(--c-savings); }
 #kpi-inversion, #kpi-tasa, #kpi-valor { --dot: var(--gg-naranja); } #kpi-resultado { --dot: var(--c-left); }
 #kpi-invertido { --dot: var(--color-fg-2); } #kpi-resultado-inv { --dot: var(--c-income); } #kpi-nucleo { --dot: var(--c-personal); }
@@ -243,7 +243,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg-cat i { width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--c, var(--color-fg-muted)); }
 .gg-btn { color: var(--gg-on-naranja); }
 .gg-btn:hover { background: var(--gg-naranja-2); }
-.gg-login { min-height: 86vh; border-radius: 24px; background: radial-gradient(closest-side at 50% 62%, rgba(252,135,49,.18), transparent); }
+.gg-login { min-height: 86vh; border-radius: 24px; background: radial-gradient(closest-side at 50% 62%, rgba(255,115,0,.18), transparent); }
 .gg-login .gg-title { font-size: 44px; font-weight: 800; font-stretch: 110%; letter-spacing: -0.03em; }
 @media (max-width: 1100px) { .gg-hero .gg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
@@ -269,7 +269,7 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 
   <header class="gg-head">
     <div class="gg-topbar">
-      <h1 class="gg-title" id="titulo"><svg class="gg-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#fb9890" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#f1da84" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#cbb2f8" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#fc8731" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
+      <h1 class="gg-title" id="titulo"><svg class="gg-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171310"/><path d="M32.00 17.00A15 15 0 0 1 46.49 35.88" fill="none" stroke="#ff3d5a" stroke-width="8"/><path d="M46.49 35.88A15 15 0 0 1 35.88 46.49" fill="none" stroke="#ffd600" stroke-width="8"/><path d="M35.88 46.49A15 15 0 0 1 19.71 40.60" fill="none" stroke="#9d6bff" stroke-width="8"/><path d="M19.71 40.60A15 15 0 0 1 32.00 17.00" fill="none" stroke="#ff7300" stroke-width="8"/><path d="M32.00 23.00L32.00 11.00M40.69 34.33L52.28 37.44M34.33 40.69L37.44 52.28M24.63 37.16L14.80 44.05" stroke="#171310" stroke-width="3.5"/></svg><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
       <nav class="gg-tabs" role="tablist" aria-label="Sections" data-aria-en="Sections" data-aria-es="Secciones">
         <button class="gg-tab" type="button" role="tab" id="tab-finanzas" data-tab="finanzas" aria-controls="finanzas" aria-selected="true"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="t-en" lang="en">Finances</span><span class="t-es" lang="es">Finanzas</span></button>
         <button class="gg-tab" type="button" role="tab" id="tab-inversiones" data-tab="inversiones" aria-controls="inversiones" aria-selected="false" tabindex="-1"><svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V6M16 19v-9M22 19H2"/></svg><span class="t-en" lang="en">Investments</span><span class="t-es" lang="es">Inversiones</span></button>

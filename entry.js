@@ -328,7 +328,7 @@
     '.gg-f-opts { display: flex; flex-direction: column; gap: 8px; }',
     '.gg-f-opts.is-grid { display: grid; grid-template-columns: 1fr 1fr; }',
     '.gg-f-opt { appearance: none; text-align: left; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 14px; padding: 14px 16px; font: inherit; font-size: 16px; cursor: pointer; }',
-    '.gg-f-opt[aria-pressed="true"] { border: 2px solid var(--gg-naranja); background: rgba(252,135,49,.12); font-weight: 700; }',
+    '.gg-f-opt[aria-pressed="true"] { border: 2px solid var(--gg-naranja); background: rgba(255,115,0,.12); font-weight: 700; }',
     '.gg-f-input { box-sizing: border-box; width: 100%; background: var(--color-sunk); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; padding: 13px 14px; font: inherit; font-size: 16px; color-scheme: dark; }',
     '.gg-f-input:focus { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
     '.gg-f-input.is-amount { font-size: 34px; font-weight: 700; font-stretch: 90%; letter-spacing: -0.02em; }',
