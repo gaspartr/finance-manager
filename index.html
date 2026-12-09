@@ -159,6 +159,9 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   .gg-table.gg-stack .gg-m { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--color-fg-muted); font-weight: 400; }
   .gg-table.gg-stack .gg-m.neg { color: var(--gg-naranja); }
   .gg-table.gg-stack .gg-m-p { white-space: nowrap; }
+  .gg-table.gg-stack .gg-m-p.is-long { white-space: normal; }   /* a long name wraps inside itself */
+  .gg-table.gg-stack td.num .gg-m { white-space: normal; }
+  .gg-table.gg-stack td.num .gg-m-p { white-space: nowrap; }
 }
 .gg-tile .val { white-space: nowrap; }
 @media (max-width: 560px) { .gg-tile .val { font-size: 1.3rem; } .gg-big .val { font-size: 1.7rem; } }
@@ -1384,10 +1387,10 @@ dash.calc('fondo_falta', {
     enc: (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D'),
     fecha: (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : TXT[lang()].noDate,
     // The grey line of details a stacked table shows under the name on a phone (.gg-m in .gg-stack)
-    meta: (parts, cls) => {
+    meta: (parts, cls, sep = ', ') => {
       const s = document.createElement('span'); s.className = 'gg-m' + (cls ? ' ' + cls : '');
-      // each part stays on one line; the line breaks between parts
-      parts.filter((p) => p !== null && p !== undefined && p !== '').forEach((p, i) => { if (i) s.append(', '); const b = document.createElement('span'); b.className = 'gg-m-p'; b.textContent = p; s.appendChild(b); });
+      // short parts stay on one line (the line breaks between parts); a long one (a fund's name) may wrap inside
+      parts.filter((p) => p !== null && p !== undefined && p !== '').forEach((p, i) => { if (i) s.append(sep); const b = document.createElement('span'); b.className = 'gg-m-p' + (String(p).length > 22 ? ' is-long' : ''); b.textContent = p; s.appendChild(b); });
       return s;
     },
     // buy / sell as a word in the page's language
@@ -1971,7 +1974,7 @@ dash.draw('pos-rows', (tb) => {
       const td = document.createElement('td'); td.textContent = t;
       td.className = (cls + (i === 0 || i === 5 ? '' : ' gg-d')).trim();
       if (i === 0 && !total) td.appendChild(gg.meta([r['name'], gg.qty(r['quantity']) + ' × ' + gg.usd(r['price (USD)'])]));
-      if (i === 5) td.appendChild(gg.meta([gg.usd(r['return (USD)']) + ' (' + gg.pct(r['return %']) + ')'], ret < 0 ? 'neg' : ''));
+      if (i === 5) td.appendChild(gg.meta([gg.usd(r['return (USD)']), '(' + gg.pct(r['return %']) + ')'], ret < 0 ? 'neg' : '', ' '));
       tr.appendChild(td);
     });
     return tr;
