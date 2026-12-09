@@ -181,7 +181,9 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 .gg { gap: 24px; }
 .gg-title { font-stretch: 108%; }
 .gg-cap { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--color-fg-2); }
-.gg-head { position: sticky; top: 0; z-index: 40; margin: 0 calc(-32px - env(safe-area-inset-right)) 0 calc(-32px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(32px + env(safe-area-inset-right)) 0 calc(32px + env(safe-area-inset-left)); background: rgba(5,4,4,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--color-border-line); }
+.gg-head { position: sticky; top: 0; z-index: 40; margin: 0 calc(-32px - env(safe-area-inset-right)) 0 calc(-32px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(32px + env(safe-area-inset-right)) 0 calc(32px + env(safe-area-inset-left)); }
+/* The band's fill and bottom line span the whole window; its content stays in the centred column */
+.gg-head::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; background: rgba(5,4,4,.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--color-border-line); pointer-events: none; }
 .gg-topbar { height: 64px; gap: 24px; }
 .gg-topbar .gg-title { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; font-size: 19px; letter-spacing: -0.01em; }
 .gg-mark { width: 32px; height: 32px; display: block; flex: none; }
@@ -203,7 +205,8 @@ html.gg-leyendo .gg-refresh svg { animation: gg-spin .9s linear infinite; }
 }
 @media (max-width: 700px) {
   #dash-root { padding-top: 0; }
-  .gg-head { margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--color-band); }
+  .gg-head { margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
+  .gg-head::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--color-band); }
   .gg-topbar { height: 56px; gap: 10px; }
   .gg-topbar .gg-title { flex: 1; font-size: 16px; }
   .gg-meta { padding: 0 0 10px; }
