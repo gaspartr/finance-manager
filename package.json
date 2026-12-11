@@ -1,0 +1,15 @@
+{
+  "name": "finance-manager-tests",
+  "private": true,
+  "description": "Syntax check and tests for the app's JavaScript (the app itself has no build and no dependencies).",
+  "scripts": {
+    "check": "node scripts/check-js.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "devDependencies": {
+    "jsdom": "^31.2.0"
+  }
+}

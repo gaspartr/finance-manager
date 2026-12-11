@@ -1,0 +1,30 @@
+# Checks the app's JavaScript on every change to it: syntax of each inline <script> of
+# index.html plus entry.js and sw.js (scripts/check-js.mjs), then the jsdom tests (tests/).
+# No secrets: the tests use a fake Google Sheets API with made-up data.
+name: JS tests
+
+on:
+  push:
+    paths: ["index.html", "entry.js", "sw.js", "tests/**", "scripts/**", "package.json", "package-lock.json", ".github/workflows/js-tests.yml"]
+  pull_request:
+    paths: ["index.html", "entry.js", "sw.js", "tests/**", "scripts/**", "package.json", "package-lock.json"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Syntax check (index.html blocks, entry.js, sw.js)
+        run: npm run check
+      - name: Tests
+        run: npm test
