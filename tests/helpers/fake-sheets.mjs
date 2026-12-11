@@ -17,19 +17,49 @@ const ASSETS = ['SPY', 'QQQ', 'BTC'];
 /**
  * opts.rates: {I24, I8, I9} for 📊 dashboard (undefined or '' = empty cell)
  * opts.usedRows: {tx, inv} how many rows already hold data under each log's first row
- * Returns {fetch, calls, batchUpdates()}.
+ * opts.rows: {tx, inv} the logs' real content instead of filler: arrays of cells from column B on
+ * Writes are applied, so a later read sees them. To simulate trouble, set api.intercept to
+ *   async (call, answer, signal) => response   where answer() does what Google normally would.
+ * Returns {fetch, calls, batchUpdates(), row(sheet, n), setRow(sheet, n, cells), intercept}.
  */
 export function fakeSheets(opts = {}) {
   const rates = Object.assign({I24: 1180.5, I8: 1150, I9: 1145}, opts.rates);
   const used = Object.assign({tx: 3, inv: 2}, opts.usedRows);
   const calls = [];
+  const grid = {[TX]: new Map(), [INV]: new Map()};   // sheet -> row number -> cells from column B on
+  const FIRST = {[TX]: 5, [INV]: 32};
+  const col = (letter) => letter.charCodeAt(0) - 66;   // B = 0
+  const blank = (v) => v === undefined || v === null || v === '';
+  function apply(requests) {
+    for (const r of requests) {
+      if (!r.updateCells) continue;
+      const s = r.updateCells.start, sheet = Object.keys(SHEET_IDS).find((k) => SHEET_IDS[k] === s.sheetId), n = s.rowIndex + 1;
+      const cells = grid[sheet].get(n) || [];
+      r.updateCells.rows[0].values.forEach((c, i) => { const v = c.userEnteredValue || {}; cells[s.columnIndex - 1 + i] = 'numberValue' in v ? v.numberValue : v.stringValue === undefined ? '' : v.stringValue; });
+      grid[sheet].set(n, cells);
+    }
+  }
+  // Like Google: no trailing empty cells or rows
+  function read(sheet, c0, r0, c1, r1) {
+    const out = [];
+    for (let n = r0; n <= Math.min(r1, r0 + 5000); n++) {
+      const cells = Array.from(grid[sheet].get(n) || []).map((v) => (blank(v) ? '' : v)).slice(col(c0), col(c1) + 1);
+      while (cells.length && blank(cells[cells.length - 1])) cells.pop();
+      out.push(cells);
+    }
+    while (out.length && !out[out.length - 1].length) out.pop();
+    return out;
+  }
 
   const ok = (body) => Promise.resolve({ok: true, status: 200, json: () => Promise.resolve(body)});
   const filled = (n, width) => Array.from({length: n}, (_, i) => Array.from({length: width}, (_, j) => (j === 0 ? 46000 + i : 'x')));
 
+  (opts.rows && opts.rows.tx || filled(used.tx, 8)).forEach((r, i) => grid[TX].set(FIRST[TX] + i, [...r]));
+  (opts.rows && opts.rows.inv || filled(used.inv, 7)).forEach((r, i) => grid[INV].set(FIRST[INV] + i, [...r]));
+
   function route(path, init) {
     const url = decodeURIComponent(path);
-    if (init && init.method === 'POST' && url.endsWith(':batchUpdate')) return ok({replies: []});
+    if (init && init.method === 'POST' && url.endsWith(':batchUpdate')) { apply(JSON.parse(init.body).requests); return ok({replies: []}); }
     if (url.includes('includeGridData=true')) {
       const dashRows = CATEGORIES.map((r) => ({values: r.slice(0, 5).map((v) => ({formattedValue: v}))}));
       const dashMeta = CATEGORIES.map((r) => ({hiddenByUser: !!(r[5] && r[5].hidden)}));
@@ -47,15 +77,19 @@ export function fakeSheets(opts = {}) {
         return v === undefined || v === '' ? {range: `'${DASH}'!${c}`} : {range: `'${DASH}'!${c}`, values: [[v]]};
       })});
     }
-    if (url.includes(`/values/'${TX}'!B5:I3000`)) return ok({values: filled(used.tx, 8)});
-    if (url.includes(`/values/'${INV}'!B32:H500`)) return ok({values: filled(used.inv, 7)});
+    const m = url.match(/\/values\/'([^']+)'!([A-Z])(\d+):([A-Z])(\d+)/);
+    if (m && grid[m[1]]) return ok({values: read(m[1], m[2], Number(m[3]), m[4], Number(m[5]))});
     return Promise.resolve({ok: false, status: 404, json: () => Promise.resolve({error: {message: 'fake API: no route for ' + url}})});
   }
 
   const fetch = (url, init = {}) => {
     const path = String(url).replace(/^https:\/\/sheets\.googleapis\.com\/v4\/spreadsheets\/[^/?:]+/, '');
-    calls.push({path: decodeURIComponent(path), method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null});
-    return route(path, init);
+    const call = {path: decodeURIComponent(path), method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null};
+    calls.push(call);
+    return api.intercept ? api.intercept(call, () => route(path, init), init.signal) : route(path, init);
   };
-  return {fetch, calls, batchUpdates: () => calls.filter((c) => c.method === 'POST').map((c) => c.body.requests)};
+  const api = {intercept: null, fetch, calls, row: (sheet, n) => Array.from(grid[sheet].get(n) || []), setRow: (sheet, n, cells) => grid[sheet].set(n, [...cells]),
+    rows: (sheet) => [...grid[sheet].entries()].filter(([, c]) => c.some((v) => !blank(v))).map(([n]) => n),
+    batchUpdates: () => calls.filter((c) => c.method === 'POST').map((c) => c.body.requests)};
+  return api;
 }

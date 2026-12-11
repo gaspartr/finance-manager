@@ -24,7 +24,14 @@
       signin: 'Sign in again', error: "Couldn't save: ", noCats: 'No categories found in 📊 dashboard.',
       titleEdit: 'Edit entry', next: 'Next', updated: 'Updated in gestor ✓', edit: 'Edit',
       notFound: "Couldn't find this entry in the log of 📋 transactions (B:I). Refresh the data and try again.",
-      changed: 'This row changed in gestor since you opened it, so nothing was saved. Refresh the data and try again.'},
+      changed: 'This row changed in gestor since you opened it, so nothing was saved. Refresh the data and try again.',
+      ambiguous: 'There is more than one entry like this in the log and they are not identical, so I can\'t tell which one you tapped. Edit it in gestor.',
+      notNumber: 'That is not a number I understand', missing: 'Missing: ', noChanges: 'Nothing to change',
+      farDate: 'Check the date: it is more than a year away from today.', oddRate: 'Check it: unusual next to the last exchange rate read.',
+      slow: 'Google did not answer in time.', maybe: ' It may have been saved anyway: tap Save again and the app checks before writing.',
+      taken: 'another entry took that row at the same time. Tap Save again to use the next one.',
+      full: 'the log is full (last row: {n}). Make room in gestor first.',
+      landed: 'the first try did get saved, in row {n} of {s}. Close this form and check it there.'},
     es: {newFin: '+ Nuevo registro', newInv: '+ Inversión o ahorro', title: 'Nuevo registro', titleInv: 'Inversión o ahorro',
       date: 'Fecha', type: 'Tipo', income: 'Ingreso', expense: 'Gasto', investment: 'Inversión', saving: 'Ahorro',
       category: 'Categoría', amount: 'Monto', payment: 'Medio de pago', paidBy: 'Se cobra por transferencia', savedBy: 'Por transferencia',
@@ -34,26 +41,39 @@
       signin: 'Iniciar sesión de nuevo', error: 'No se pudo guardar: ', noCats: 'No encontré categorías en 📊 dashboard.',
       titleEdit: 'Editar registro', next: 'Siguiente', updated: 'Actualizado en gestor ✓', edit: 'Editar',
       notFound: 'No encontré este registro en la carga de 📋 transactions (B:I). Actualizá los datos y probá de nuevo.',
-      changed: 'Esta fila cambió en gestor desde que la abriste, así que no guardé nada. Actualizá los datos y probá de nuevo.'}
+      changed: 'Esta fila cambió en gestor desde que la abriste, así que no guardé nada. Actualizá los datos y probá de nuevo.',
+      ambiguous: 'Hay más de un registro así en la carga y no son idénticos, así que no sé cuál tocaste. Editalo en gestor.',
+      notNumber: 'No entiendo ese número', missing: 'Falta: ', noChanges: 'No había cambios',
+      farDate: 'Revisá la fecha: está a más de un año de hoy.', oddRate: 'Revisalo: es raro al lado del último tipo de cambio leído.',
+      slow: 'Google no respondió a tiempo.', maybe: ' Puede que igual se haya guardado: tocá Guardar de nuevo y la app lo revisa antes de escribir.',
+      taken: 'otra carga ocupó esa fila al mismo tiempo. Tocá Guardar de nuevo para usar la siguiente.',
+      full: 'la carga está llena (última fila: {n}). Primero hacé lugar en gestor.',
+      landed: 'el primer intento sí se guardó, en la fila {n} de {s}. Cerrá este formulario y revisalo ahí.'}
   };
   const root = () => document.querySelector('.gg');
   const t = (k) => TXT[root() && root().classList.contains('is-es') ? 'es' : 'en'][k];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const serial = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000); };
-  const isoOf = (n) => (typeof n === 'number' ? new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10) : String(n || '').trim());
+  // setUTCFullYear, because Date.UTC reads the year 26 as 1926
+  const serial = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(0).setUTCFullYear(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000); };
+  // A date with a time (46096.75) belongs to its day: cut, don't round (index.html's serialAISO does the same)
+  const isoOf = (n) => (typeof n === 'number' ? new Date(Date.UTC(1899, 11, 30) + Math.floor(n + 1e-6) * 86400000).toISOString().slice(0, 10) : String(n || '').trim());
   // A number as you'd type it here: "12500,5" (parseAmount reads it back the same)
-  const typed = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-AR', {maximumFractionDigits: 6, useGrouping: false}) : '');
+  const typed = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-AR', {maximumFractionDigits: 10, useGrouping: false}) : '');
 
-  // "12.500,50", "12500.5", "1.500" → number. A dot followed by groups of 3 digits is a thousands separator.
-  function parseAmount(s) {
+  // "12.500,50", "12500.5", "1.500" → number. A dot followed by groups of 3 digits is a thousands separator,
+  // unless the number starts with 0 ("0.123") or it's a quantity ("1.234" BTC), where a single dot is decimal.
+  function parseAmount(s, isQty) {
     s = String(s || '').replace(/[ $US]/g, '');
     if (!s) return NaN;
+    if (/^[0-9]{1,3}(,[0-9]{3}){2,}$/.test(s)) s = s.replace(/,/g, '');        // "1,500,000": can only be thousands
     if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/[.]/g, '').replace(',', '.') : s.replace(/,/g, '');
     else if (s.includes(',')) s = s.replace(/[.]/g, '').replace(',', '.');
-    else if (/^[0-9]{1,3}([.][0-9]{3})+$/.test(s)) s = s.replace(/[.]/g, '');
+    else if (/^[1-9][0-9]{0,2}([.][0-9]{3})+$/.test(s) && !(isQty && /^[0-9]+[.][0-9]+$/.test(s))) s = s.replace(/[.]/g, '');
     return /^[0-9]*[.]?[0-9]+$/.test(s) ? Number(s) : NaN;
   }
+
+  const numOf = (f, field) => parseAmount(f[field], field === 'qty');
 
   // How many times each value appears in what the app last read, to order the buttons
   function usage(set, column) {
@@ -68,17 +88,30 @@
     .sort((a, b) => a.n - b.n || a.i - b.i).map((o) => o.x);
 
   /* --- Talking to Google Sheets with the signed-in user's token --- */
+  // A failure marked "uncertain" (no signal, no answer in time, a 5xx) may still have reached Google.
+  const LIMIT = 20000;   // ms per request: room for a slow phone signal, never "Saving…" forever
+  const uncertain = (message) => Object.assign(new Error(message), {uncertain: true});
   async function api(path, opts = {}) {
     const token = window.ggApp.token();
     if (!token) throw {auth: true};
-    const r = await fetch(API + path, Object.assign({}, opts, {headers: Object.assign({Authorization: 'Bearer ' + token}, opts.body ? {'Content-Type': 'application/json'} : {})}));
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 401) throw {auth: true};
-    if (r.status === 403) throw {scope: true, message: j.error && j.error.message};
-    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
-    return j;
+    const ctl = new AbortController();
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => { no(uncertain(t('slow'))); ctl.abort(); }, LIMIT); });
+    const ask = async () => {
+      let r, j;
+      try {
+        r = await fetch(API + path, Object.assign({}, opts, {signal: ctl.signal, headers: Object.assign({Authorization: 'Bearer ' + token}, opts.body ? {'Content-Type': 'application/json'} : {})}));
+      } catch (e) { throw uncertain(e.message || String(e)); }
+      // A good answer cut halfway is a failure: read as "empty" it would point to the first row of the log
+      try { j = await r.json(); } catch (e) { if (r.ok) throw uncertain(e.message || String(e)); j = {}; }
+      if (r.status === 401) throw {auth: true};
+      if (r.status === 403) throw {scope: true, message: j.error && j.error.message};
+      if (!r.ok) { const m = (j.error && j.error.message) || ('HTTP ' + r.status); throw r.status >= 500 ? uncertain(m) : new Error(m); }
+      return j;
+    };
+    try { return await Promise.race([ask(), late]); } finally { clearTimeout(timer); }
   }
-  let lists = null;   // read once per page load
+  let lists = null;   // read once, and again after the refresh button
   async function loadLists() {
     if (lists) return lists;
     const q = '?includeGridData=true&ranges=' + encodeURIComponent("'" + DASH + "'!B16:F55") + '&ranges=' + encodeURIComponent("'" + INV + "'!B16:B26") +
@@ -112,19 +145,22 @@
     return v || null;   // without a rate gestor falls back to today's, and its check flags the row
   }
   // The rate you typed wins; otherwise the Google Finance one
-  const fxToFreeze = async () => (parseAmount(st.fx) > 0 ? parseAmount(st.fx) : rateToday());
+  const fxToFreeze = async (f) => (numOf(f, 'fx') > 0 ? numOf(f, 'fx') : rateToday());
   // First empty row under the last one with anything in it (formulas to the right don't count)
-  async function nextRow(range, firstRow) {
-    const j = await api('/values/' + encodeURIComponent(range));
+  const LOGS = {[TX]: {first: 5, last: 3000, lastCol: 'I', readTo: 'K'}, [INV]: {first: 32, last: 500, lastCol: 'H', readTo: 'L'}};
+  async function nextRow(sheet) {
+    const {first, last: end, lastCol} = LOGS[sheet];
+    const j = await api('/values/' + encodeURIComponent("'" + sheet + "'!B" + first + ':' + lastCol + end));
     const vals = j.values || [];
     let last = -1;
     vals.forEach((r, i) => { if (r.some((c) => c !== '' && c !== null)) last = i; });
-    return firstRow + last + 1;
+    const row = first + last + 1;
+    if (row > end) throw new Error(t('full').replace('{n}', end));   // past the range every entry would land on the same row
+    return row;
   }
   /* --- Finding the log row behind a row of "Latest transactions" ---
      The table reads 📋 transactions L:W, a formula that merges and sorts the log, so it doesn't say
      which row of B:I each line came from. We look it up by its content. */
-  const LOG_FIRST = 5;
   const text = (v) => String(v === null || v === undefined ? '' : v).trim();
   // B..K of one row, as compared before saving (J, the check, is left out: it's a formula)
   const snapshot = (v) => JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 9].map((i) => (v[i] === undefined ? '' : v[i])));
@@ -141,45 +177,94 @@
     const shown = Math.abs(Number(cur === 'USD' ? r['amount USD'] : r['amount ARS']));
     return Number.isFinite(amt) && Number.isFinite(shown) && Math.abs(amt - shown) < 0.01;
   }
+  // Tells near-twins apart. Each clue is used only if some row fits it: the table may not carry all of them.
+  const CLUES = [
+    (r, v) => Number(v[2]) < 0 === Number(text(v[7]) === 'USD' ? r['amount USD'] : r['amount ARS']) < 0,
+    (r, v) => (text(v[3]) === 'income') === (text(r['group']).toLowerCase() === 'income'),
+    (r, v) => typeof v[9] === 'number' && Math.abs(Number(r['amount ARS']) / Number(r['amount USD']) / v[9] - 1) < 0.005,   // the frozen rate
+    (r, v) => text(v[6]) === text(r['notes'])
+  ];
   async function findLogRow(r) {
-    const vals = await readLog("'" + TX + "'!B" + LOG_FIRST + ':K3000');
-    const i = vals.findIndex((v) => matches(r, v));   // identical twins: the first one, same content anyway
-    return i < 0 ? null : {row: LOG_FIRST + i, values: vals[i]};
+    const {first, last, readTo} = LOGS[TX];
+    const vals = await readLog("'" + TX + "'!B" + first + ':' + readTo + last);
+    let found = vals.map((values, i) => ({row: first + i, values})).filter((x) => matches(r, x.values));
+    CLUES.forEach((clue) => { const fit = found.filter((x) => clue(r, x.values)); if (fit.length) found = fit; });
+    if (!found.length) return null;
+    // Identical twins: the first one, editing either gives the same result
+    return found.every((x) => snapshot(x.values) === snapshot(found[0].values)) ? found[0] : {ambiguous: true};
   }
 
   const cellOf = (v) => (typeof v === 'number' ? {userEnteredValue: {numberValue: v}} : v ? {userEnteredValue: {stringValue: String(v)}} : {});
   const rgb = (hex) => ({red: parseInt(hex.slice(1, 3), 16) / 255, green: parseInt(hex.slice(3, 5), 16) / 255, blue: parseInt(hex.slice(5, 7), 16) / 255});
-  // extra: {column index (A = 0): value} for cells outside the contiguous block, e.g. the frozen exchange rate
-  async function writeRow(sheet, row, values, color, extra = {}) {
-    const sheetId = lists.ids[sheet];
+  // cells: {column index (A = 0): value}; only those columns are touched, all in one batchUpdate
+  async function writeCells(ids, sheet, row, cells, color) {
+    const sheetId = ids[sheet];
     const range = (c0, c1) => ({sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: c0, endColumnIndex: c1});
-    const requests = [
-      {updateCells: {start: {sheetId, rowIndex: row - 1, columnIndex: 1}, rows: [{values: values.map(cellOf)}], fields: 'userEnteredValue'}},
-      {repeatCell: {range: range(1, 2), cell: {userEnteredFormat: {numberFormat: {type: 'DATE', pattern: 'dd/mm/yyyy'}}}, fields: 'userEnteredFormat.numberFormat'}}
-    ];
-    Object.keys(extra).forEach((c) => requests.push({updateCells: {start: {sheetId, rowIndex: row - 1, columnIndex: Number(c)}, rows: [{values: [cellOf(extra[c])]}], fields: 'userEnteredValue'}}));
-    if (color) requests.push({repeatCell: {range: range(1, 1 + values.length), cell: {userEnteredFormat: {backgroundColorStyle: {rgbColor: rgb(color)}}}, fields: 'userEnteredFormat.backgroundColorStyle'}});
+    const runs = [];                                    // neighbouring columns travel together
+    Object.keys(cells).map(Number).sort((a, b) => a - b).forEach((c) => {
+      const last = runs[runs.length - 1];
+      if (last && last.start + last.values.length === c) last.values.push(cells[c]); else runs.push({start: c, values: [cells[c]]});
+    });
+    const requests = runs.map((x) => ({updateCells: {start: {sheetId, rowIndex: row - 1, columnIndex: x.start}, rows: [{values: x.values.map(cellOf)}], fields: 'userEnteredValue'}}));
+    if (1 in cells) requests.push({repeatCell: {range: range(1, 2), cell: {userEnteredFormat: {numberFormat: {type: 'DATE', pattern: 'dd/mm/yyyy'}}}, fields: 'userEnteredFormat.numberFormat'}});
+    if (color) requests.push({repeatCell: {range: range(1, 9), cell: {userEnteredFormat: {backgroundColorStyle: {rgbColor: rgb(color)}}}, fields: 'userEnteredFormat.backgroundColorStyle'}});
     await api(':batchUpdate', {method: 'POST', body: JSON.stringify({requests})});
   }
+  const readRow = async (sheet, row) => (await readLog("'" + sheet + "'!B" + row + ':' + LOGS[sheet].readTo + row))[0] || [];
+  // Does the row hold what was sent? (now starts at column B)
+  const holds = (now, cells) => Object.keys(cells).every((c) => {
+    const v = now[c - 1], sent = cells[c];
+    return typeof sent === 'number' ? typeof v === 'number' && Math.abs(v - sent) <= 1e-9 * Math.max(1, Math.abs(sent)) : text(v) === text(sent);
+  });
 
   /* --- The form --- */
   let st = null;          // what has been chosen so far
   let sheetEl = null;
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
     desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', fx: '', busy: false, error: null, needScope: false, step: 0,
-    loading: false, edit: null});   // edit: {row, values} of the log row being edited
+    loading: false,
+    edit: null,        // {row, values, orig} of the log row being edited; orig = the form as it was filled from it
+    pending: null});   // {sheet, row, cells, form}: a write that may or may not have reached gestor
+  const FIELDS = ['kind', 'date', 'desc', 'category', 'amount', 'currency', 'payment', 'side', 'asset', 'qty', 'paid', 'ccl', 'invCur', 'fx'];
+  const fieldsOf = (f) => Object.fromEntries(FIELDS.map((k) => [k, f[k]]));
 
-  function valid() {
-    if (!st.date || !st.kind) return false;
-    const inUsd = st.kind === 'investment' ? st.invCur === 'USD' : st.currency === 'USD';
-    if (inUsd && st.fx.trim() && !(parseAmount(st.fx) > 0)) return false;   // the rate is optional, but if typed it must be a number
-    if (st.kind === 'investment') return !!st.side && !!st.asset && parseAmount(st.qty) > 0 && parseAmount(st.paid) > 0 && (st.invCur === 'USD' || parseAmount(st.ccl) > 0);
-    if (!(parseAmount(st.amount) > 0)) return false;
-    if (st.kind === 'saving') return !!st.category;
-    return !!st.category && (st.kind === 'income' || !!st.payment);
+  // Which fields still keep the entry from being saved, as TXT keys
+  const realDate = (d) => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d);
+  function missing() {
+    const out = [], need = (ok, k) => { if (!ok) out.push(k); };
+    need(realDate(st.date) || (st.edit && st.edit.orig && st.date && st.date === st.edit.orig.date), 'date');   // a text date in gestor can stay as it is
+    need(st.kind, 'type');
+    const trade = st.kind === 'investment', usd = (trade ? st.invCur : st.currency) === 'USD';
+    if (trade) {
+      need(st.side, 'side'); need(st.asset, 'asset'); need(numOf(st, 'qty') > 0, 'qty');
+      need(numOf(st, 'paid') > 0, usd ? 'paidUsd' : 'paid');
+      if (!usd) need(numOf(st, 'ccl') > 0, 'ccl');
+    } else {
+      need(st.category, 'category'); need(numOf(st, 'amount') > 0, 'amount');
+      if (st.kind === 'expense') need(st.payment, 'payment');
+    }
+    if (usd && st.fx.trim()) need(numOf(st, 'fx') > 0, 'fx');   // the rate is optional, but if typed it must be a number
+    return out;
+  }
+  const valid = () => !missing().length;
+  // Odd values: a warning under the field, never a block
+  function lastRate() {
+    try {
+      const c = JSON.parse(localStorage.getItem('gg-cache')).sets.config;
+      const n = c[Object.keys(c).find((k) => k.startsWith('exchange rate'))];
+      return n > 0 ? n : null;
+    } catch (e) { return null; }
+  }
+  function warning(k) {
+    if (k === 'date') return realDate(st.date) && Math.abs(serial(st.date) - serial(today())) > 366 ? t('farDate') : '';
+    const n = numOf(st, k), ref = lastRate();
+    return n > 0 && (ref ? n < ref / 2 || n > ref * 2 : n < 100) ? t('oddRate') : '';
   }
   const opt = (field, value, label, extra = '') => '<button type="button" class="gg-f-opt" data-set="' + field + '" data-value="' + esc(value) + '" aria-pressed="' + (st[field] === value) + '"' + extra + '>' + esc(label) + '</button>';
   const label = (k) => '<p class="gg-f-label">' + esc(t(k)) + '</p>';
+  const numLine = (k) => '<p class="gg-f-note gg-f-hint" data-num="' + k + '"></p>';
+  const warnLine = (k) => '<p class="gg-f-note gg-f-hint gg-f-warn" data-warn="' + k + '"></p>';
+  const fxField = () => label('fx') + '<input class="gg-f-input" inputmode="decimal" data-input="fx" value="' + esc(st.fx) + '">' + numLine('fx') + warnLine('fx');
 
   // The form goes step by step, like a survey: each choice moves on by itself
   function steps() {
@@ -193,7 +278,7 @@
     let h = '<p class="gg-f-progress">' + (st.step + 1) + ' / ' + all.length + '</p>';
     if (step === 'start') {
       h += label(st.mode === 'inv' ? 'notes' : 'desc') + '<input class="gg-f-input" data-input="desc" value="' + esc(st.desc) + '">';
-      h += label('date') + '<input class="gg-f-input" type="date" data-input="date" value="' + esc(st.date) + '">';
+      h += label('date') + '<input class="gg-f-input" type="date" data-input="date" value="' + esc(st.date) + '">' + warnLine('date');
       // Editing keeps the entry in its own sheet: a saving can't turn into a trade
       const kinds = st.edit ? (st.kind === 'saving' ? ['saving'] : ['income', 'expense']) : st.mode === 'inv' ? ['investment', 'saving'] : ['income', 'expense'];
       h += label('type') + '<div class="gg-f-opts">' + kinds.map((k) => opt('kind', k, t(k), ' data-next')).join('') + '</div>';
@@ -205,19 +290,19 @@
     } else if (step === 'asset') {
       h += label('asset') + '<div class="gg-f-opts is-grid">' + leastUsedFirst(lists.assets, usage('operaciones', 'asset')).map((a) => opt('asset', a, a, ' data-next')).join('') + '</div>';
     } else if (step === 'trade') {
-      h += label('qty') + '<input class="gg-f-input" inputmode="decimal" data-input="qty" value="' + esc(st.qty) + '">';
+      h += label('qty') + '<input class="gg-f-input" inputmode="decimal" data-input="qty" value="' + esc(st.qty) + '">' + numLine('qty');
       // Investments are in dollars unless you switch to pesos (then the CCL turns it into dollars)
       h += label('paidIn') + '<div class="gg-lang" role="group" aria-label="Currency">' + ['USD', 'ARS'].map((c) => '<button class="gg-lang-btn" type="button" data-set="invCur" data-value="' + c + '" aria-pressed="' + (st.invCur === c) + '">' + c + '</button>').join('') + '</div>';
-      h += label(st.invCur === 'USD' ? 'paidUsd' : 'paid') + '<input class="gg-f-input" inputmode="decimal" data-input="paid" value="' + esc(st.paid) + '">';
-      if (st.invCur === 'USD') h += label('fx') + '<input class="gg-f-input" inputmode="decimal" data-input="fx" value="' + esc(st.fx) + '">';
+      h += label(st.invCur === 'USD' ? 'paidUsd' : 'paid') + '<input class="gg-f-input" inputmode="decimal" data-input="paid" value="' + esc(st.paid) + '">' + numLine('paid');
+      if (st.invCur === 'USD') h += fxField();
       if (st.invCur === 'ARS') {
-        h += label('ccl') + '<input class="gg-f-input" inputmode="decimal" data-input="ccl" value="' + esc(st.ccl) + '">';
+        h += label('ccl') + '<input class="gg-f-input" inputmode="decimal" data-input="ccl" value="' + esc(st.ccl) + '">' + numLine('ccl') + warnLine('ccl');
         h += '<p class="gg-f-note" data-total></p>';
       }
     } else if (step === 'money') {
-      h += label('amount') + '<input class="gg-f-input is-amount" inputmode="decimal" data-input="amount" placeholder="0" value="' + esc(st.amount) + '">';
+      h += label('amount') + '<input class="gg-f-input is-amount" inputmode="decimal" data-input="amount" placeholder="0" value="' + esc(st.amount) + '">' + numLine('amount');
       h += '<div class="gg-lang gg-f-cur" role="group" aria-label="Currency">' + ['ARS', 'USD'].map((c) => '<button class="gg-lang-btn" type="button" data-set="currency" data-value="' + c + '" aria-pressed="' + (st.currency === c) + '">' + c + '</button>').join('') + '</div>';
-      if (st.currency === 'USD') h += label('fx') + '<input class="gg-f-input" inputmode="decimal" data-input="fx" value="' + esc(st.fx) + '">';
+      if (st.currency === 'USD') h += fxField();
       if (st.kind === 'expense') {
         h += label('payment') + '<div class="gg-f-opts">' + leastUsedFirst(PAYMENTS, usage('movimientos', 'payment method')).map((p) => opt('payment', p, p)).join('') + '</div>';
       } else {
@@ -226,7 +311,7 @@
     }
     if (st.error) h += '<p class="gg-f-err" role="alert">' + esc(st.error) + '</p>';
     if (st.needScope) h += '<button type="button" class="gg-btn gg-f-save" data-act="signin">' + esc(t('signin')) + '</button>';
-    else if (st.step === all.length - 1) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button>';
+    else if (st.step === all.length - 1) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button><p class="gg-f-note gg-f-hint" data-missing></p>';
     // Editing: everything is already chosen, so each step can move on without picking again
     else if (st.edit) h += '<button type="button" class="gg-btn gg-f-save" data-act="next"' + (stepDone(step) ? '' : ' disabled') + '>' + esc(t('next')) + '</button>';
     return h;
@@ -243,11 +328,21 @@
   }
   // Light update while typing (re-rendering would steal the keyboard focus)
   function refresh() {
-    const b = sheetEl && sheetEl.querySelector('[data-act="save"]');
+    if (!sheetEl) return;
+    sheetEl.querySelector('.gg-f-body').inert = st.busy;      // nothing can be changed while it saves
+    const b = sheetEl.querySelector('[data-act="save"]');
     if (b) b.disabled = !valid() || st.busy;
-    const tot = sheetEl && sheetEl.querySelector('[data-total]');
+    const miss = sheetEl.querySelector('[data-missing]'), gaps = missing();
+    if (miss) miss.textContent = gaps.length ? t('missing') + gaps.map((k) => t(k).split(/ [(]|,/)[0]).join(', ') : '';
+    // What the form understood of each number, so "1,500" can't surprise you
+    sheetEl.querySelectorAll('[data-num]').forEach((el) => {
+      const k = el.dataset.num, n = numOf(st, k);
+      el.textContent = !st[k].trim() ? '' : Number.isFinite(n) ? '= ' + typed(n) : t('notNumber');
+    });
+    sheetEl.querySelectorAll('[data-warn]').forEach((el) => { el.textContent = warning(el.dataset.warn); });
+    const tot = sheetEl.querySelector('[data-total]');
     if (tot) {
-      const a = parseAmount(st.paid), c = parseAmount(st.ccl);
+      const a = numOf(st, 'paid'), c = numOf(st, 'ccl');
       tot.textContent = a > 0 && c > 0 ? t('total') + ': US$ ' + (a / c).toFixed(2) : '';
     }
   }
@@ -301,8 +396,9 @@
     const inv = (document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset;
     st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
     openSheet();
-    try { await loadLists(); } catch (e) { failed(e); }
-    render();
+    const mine = st;
+    try { await loadLists(); } catch (e) { if (st !== mine) return; failed(e); }
+    if (st === mine) render();          // unless it was closed while reading
   }
   // r: one row of the movimientos set (📋 transactions L:W), as the tables draw it
   async function edit(r) {
@@ -315,15 +411,16 @@
       const found = await findLogRow(r);
       if (st !== mine) return;                       // closed while reading
       st.loading = false;
-      if (!found) { st.error = t('notFound'); st.edit = null; st.needScope = false; render(); return; }
+      if (!found || found.ambiguous) { st.error = t(found ? 'ambiguous' : 'notFound'); st.edit = null; st.needScope = false; render(); return; }
       const v = found.values;
       const saving = text(v[3]) !== 'income' && lists.saving.some((c) => c.name === text(v[4]));
       Object.assign(st, {
         mode: saving ? 'inv' : 'fin', kind: text(v[3]) === 'income' ? 'income' : saving ? 'saving' : 'expense',
         date: isoOf(v[0]), desc: text(v[1]), amount: typed(Math.abs(Number(v[2]))), category: text(v[4]) || null,
-        payment: text(v[5]) || null, currency: text(v[7]) || 'ARS', fx: typeof v[9] === 'number' ? typed(v[9]) : '',
+        payment: text(v[5]) || null, currency: text(v[7]).toUpperCase() || 'ARS', fx: typeof v[9] === 'number' ? typed(v[9]) : '',
         edit: {row: found.row, values: v}
       });
+      st.edit.orig = fieldsOf(st);
     } catch (e) { if (st !== mine) return; st.loading = false; st.edit = null; failed(e); }
     render();
   }
@@ -340,49 +437,97 @@
     setTimeout(() => el.remove(), 2600);
   }
 
+  // The cells of a new entry. f is the copy of the form taken when Save was tapped.
+  async function newCells(f) {
+    const notes = f.desc.trim();
+    if (f.kind === 'investment') {
+      // F = paid and G = CCL; the sheet works out the dollars (I = F ÷ G).
+      // Paid in USD: CCL is 1 and L keeps the exchange rate (typed, or Google Finance), so the peso figure never moves.
+      const usd = f.invCur === 'USD', rate = usd ? await fxToFreeze(f) : null;
+      return Object.assign({1: serial(f.date), 2: f.asset, 3: f.side, 4: numOf(f, 'qty'), 5: numOf(f, 'paid'), 6: usd ? 1 : numOf(f, 'ccl'), 7: notes}, rate ? {11: rate} : {});
+    }
+    // In USD, K keeps the exchange rate (typed, or Google Finance) so the peso figure never moves
+    const rate = f.currency === 'USD' ? await fxToFreeze(f) : null;
+    const income = f.kind === 'income';                          // a saving is money leaving the account
+    return Object.assign({1: serial(f.date), 2: notes, 3: numOf(f, 'amount') * (income ? 1 : -1), 4: income ? 'income' : 'expense',
+      5: f.category, 6: f.kind === 'expense' ? f.payment : 'transfer', 7: '', 8: f.currency}, rate ? {10: rate} : {});
+  }
+  // Only the cells an edit changes: the rest (formulas, notes, a payment method the form doesn't show) stay as they are
+  async function changedCells(f) {
+    const {values: was, orig} = f.edit, cells = {};
+    const changed = (k) => text(f[k]) !== text(orig[k]);
+    const income = f.kind === 'income';
+    if (changed('date')) cells[1] = serial(f.date);
+    if (changed('desc')) cells[2] = f.desc.trim();
+    if (changed('kind') || numOf(f, 'amount') !== numOf(orig, 'amount')) {
+      // A refund is a positive expense: it keeps its sign unless the type changes
+      const negative = !changed('kind') && Number(was[2]) ? Number(was[2]) < 0 : !income;
+      cells[3] = numOf(f, 'amount') * (negative ? -1 : 1);
+    }
+    if (changed('kind')) cells[4] = income ? 'income' : 'expense';
+    if (changed('category')) cells[5] = f.category;
+    if (f.kind === 'expense' ? changed('payment') : changed('kind')) cells[6] = f.kind === 'expense' ? f.payment : 'transfer';
+    if (changed('currency')) cells[8] = f.currency;
+    // K: the frozen rate. Only when you change it or the currency; cleared if it's no longer in USD
+    if (f.currency === 'USD' ? changed('currency') || changed('fx') : orig.currency === 'USD') cells[10] = f.currency === 'USD' ? (await fxToFreeze(f)) || '' : '';
+    return cells;
+  }
+  // Writes a row and reads it back: "saved" is only said when gestor holds what was sent
+  async function writeAndCheck(form, f, ids, sheet, row, cells, color) {
+    let lost = null, now;
+    form.pending = {sheet, row, cells, form: fieldsOf(f)};
+    try { await writeCells(ids, sheet, row, cells, color); }
+    catch (e) { if (!e.uncertain) { form.pending = null; throw e; } lost = e; }     // refused: surely not written
+    try { now = await readRow(sheet, row); }
+    catch (e) { throw new Error(((lost || e).message || t('slow')) + t('maybe')); }
+    if (holds(now, cells)) return;
+    if (f.edit) { if (lost && snapshot(now) === snapshot(f.edit.values)) throw lost; form.pending = null; throw new Error(t('changed')); }
+    const own = LOGS[sheet].lastCol.charCodeAt(0) - 65;                             // what you type; formulas to the right don't count
+    if (now.slice(0, own).every((v) => text(v) === '')) throw lost || new Error(t('slow'));       // still free: the retry uses this same row
+    form.pending = null;
+    throw new Error(t('taken'));
+  }
+  // → whether anything was written
+  async function store(form, f, all) {
+    const sheet = f.kind === 'investment' ? INV : TX;
+    const color = ((all[f.kind] || []).find((c) => c.name === f.category) || {}).color;
+    const p = form.pending;
+    let mine = null;                     // row of an earlier try that did reach gestor
+    if (p) {
+      const now = await readRow(p.sheet, p.row);
+      if (holds(now, p.cells)) {
+        if (JSON.stringify(p.form) === JSON.stringify(fieldsOf(f))) return true;
+        if (p.sheet !== sheet) throw new Error(t('landed').replace('{n}', p.row).replace('{s}', p.sheet));
+        if (f.edit) f.edit = form.edit = {row: p.row, values: now, orig: p.form}; else mine = p.row;
+      }
+      form.pending = null;
+    }
+    if (f.edit) {
+      // Save over the same row, only if it still holds what the form was filled from
+      const {row, values: was, orig} = f.edit;
+      if (snapshot(await readRow(TX, row)) !== snapshot(was)) throw new Error(t('changed'));
+      const cells = await changedCells(f);
+      if (!Object.keys(cells).length) return false;
+      await writeAndCheck(form, f, all.ids, TX, row, cells, f.category === orig.category ? null : color);
+      return true;
+    }
+    const cells = await newCells(f), rateCol = sheet === INV ? 11 : 10;
+    if (mine && !(rateCol in cells)) cells[rateCol] = '';        // the earlier try may have left a rate there
+    await writeAndCheck(form, f, all.ids, sheet, mine || await nextRow(sheet), cells, color);
+    return true;
+  }
   async function save() {
     if (!valid() || st.busy) return;
-    st.busy = true; st.error = null; refresh();
+    const form = st, f = Object.assign({}, st), all = lists;     // from here on only the copy counts, not the screen
+    form.busy = true; form.error = null; refresh();
     const b = sheetEl.querySelector('[data-act="save"]'); if (b) b.textContent = t('saving_');
     try {
-      if (st.kind === 'investment') {
-        const row = await nextRow("'" + INV + "'!B32:H500", 32);
-        // F = paid and G = CCL; the sheet works out the dollars (I = F ÷ G).
-        // Paid in USD: CCL is 1 and L keeps the exchange rate (typed, or Google Finance), so the peso figure never moves.
-        const usd = st.invCur === 'USD';
-        const rate = usd ? await fxToFreeze() : null;
-        await writeRow(INV, row, [serial(st.date), st.asset, st.side, parseAmount(st.qty), parseAmount(st.paid), usd ? 1 : parseAmount(st.ccl), st.desc.trim()], null,
-          rate ? {11: rate} : {});
-      } else if (st.edit) {
-        // Save over the same row, only if it still holds what the form was filled from
-        const row = st.edit.row, was = st.edit.values;
-        const now = (await readLog("'" + TX + "'!B" + row + ':K' + row))[0] || [];
-        if (snapshot(now) !== snapshot(was)) throw new Error(t('changed'));
-        const amount = parseAmount(st.amount) * (st.kind === 'income' ? 1 : -1);
-        const type = st.kind === 'income' ? 'income' : 'expense';
-        const payment = st.kind === 'expense' ? st.payment : 'transfer';
-        const cat = (lists[st.kind] || []).find((c) => c.name === st.category) || {};
-        // K: the frozen rate when in USD; cleared if it was USD and isn't any more; otherwise left alone
-        const extra = st.currency === 'USD' ? {10: (await fxToFreeze()) || ''} : text(was[7]) === 'USD' ? {10: ''} : {};
-        // H (notes) isn't in the form: it keeps what it had
-        await writeRow(TX, row, [serial(st.date), st.desc.trim(), amount, type, st.category, payment, was[6] === undefined ? '' : was[6], st.currency], cat.color, extra);
-      } else {
-        const row = await nextRow("'" + TX + "'!B5:I3000", 5);
-        const amount = parseAmount(st.amount) * (st.kind === 'income' ? 1 : -1);
-        const type = st.kind === 'income' ? 'income' : 'expense';       // a saving is money leaving the account
-        const payment = st.kind === 'expense' ? st.payment : 'transfer';
-        const cat = (lists[st.kind] || []).find((c) => c.name === st.category) || {};
-        // In USD, K keeps the exchange rate (typed, or Google Finance) so the peso figure never moves
-        const rate = st.currency === 'USD' ? await fxToFreeze() : null;
-        await writeRow(TX, row, [serial(st.date), st.desc.trim(), amount, type, st.category, payment, '', st.currency], cat.color,
-          rate ? {10: rate} : {});
-      }
-      const wasEdit = !!st.edit;
+      const wrote = await store(form, f, all);
       close();
-      toast(t(wasEdit ? 'updated' : 'saved'));
-      window.ggApp.cargar();
+      toast(t(!wrote ? 'noChanges' : f.edit ? 'updated' : 'saved'));
+      if (wrote) window.ggApp.cargar();
     } catch (e) {
-      st.busy = false;
+      form.busy = false;
       failed(e);
       render();
     }
@@ -405,7 +550,8 @@
       // The pencil on a row of "Latest transactions" (Volt and Dusk draw it; the row rides on the button)
       const pen = ev.target.closest('[data-edit-entry]');
       if (pen && !sheetEl) { edit(pen.ggRow); return; }
-      if (!sheetEl) return;
+      if (ev.target.closest('#gg-refresh, [data-refresh]')) lists = null;   // categories and assets may have changed too
+      if (!sheetEl || st.busy) return;                                  // while it saves, nothing closes or changes it
       if (ev.target === sheetEl) { close(); return; }                  // tap outside the sheet
       const b = ev.target.closest('[data-set], [data-act]');
       if (!b || !sheetEl.contains(b)) return;
@@ -428,11 +574,11 @@
     });
     r.addEventListener('input', (ev) => {
       const f = ev.target.dataset && ev.target.dataset.input;
-      if (!sheetEl || !f) return;
+      if (!sheetEl || !f || st.busy) return;
       st[f] = ev.target.value;
       refresh();
     });
-    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sheetEl) close(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sheetEl && !st.busy) close(); });
   }
 
   const css = document.createElement('style');
@@ -460,6 +606,8 @@
     '.gg-f-input[type="date"]::-webkit-date-and-time-value { text-align: left; }',
     '.gg-f-cur { margin-top: 10px; }',
     '.gg-f-note { margin: 14px 0 0; color: var(--color-fg-muted); font-size: 14px; }',
+    '.gg-f-hint { margin-top: 6px; font-size: 13px; } .gg-f-hint:empty { display: none; }',
+    '.gg-f-warn { color: var(--gg-naranja); }',
     '.gg-f-err { margin: 14px 0 0; color: var(--color-bad); font-size: 14px; }',
     '.gg-f-save { display: block; width: 100%; margin-top: 22px; }',
     '.gg-f-save:disabled { opacity: .35; cursor: default; }',

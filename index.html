@@ -1065,7 +1065,7 @@ window.GG_CONFIG = {
   scope: 'https://www.googleapis.com/auth/spreadsheets',
   // Ranges the app reads. If you move a block in gestor, change it here.
   rangos: {
-    movimientos:   "'📋 transactions'!L4:W2000",
+    movimientos:   "'📋 transactions'!L4:W",
     historico:     "'📈 monthly history'!C5:O50",
     config:        "'📊 dashboard'!H8:I15",
     patrimonio:    "'📊 dashboard'!H16:I22",
@@ -1136,7 +1136,7 @@ window.ggApp = (function () {
     ['card balance at month end', 'Deuda de la tarjeta']
   ];
   const dos = (n) => String(n).padStart(2, '0');
-  const serialAISO = (n) => new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10);
+  const serialAISO = (n) => new Date(Date.UTC(1899, 11, 30) + Math.floor(n + 1e-6) * 86400000).toISOString().slice(0, 10);
   // One cell: empty text or "-" → null; numbers and booleans as they are
   const celda = (v) => {
     if (typeof v === 'string') { const s = v.trim(); return s === '' || s === '-' ? null : s; }
@@ -1263,12 +1263,12 @@ window.ggApp = (function () {
     }
     return {sets, errores, leido: ahora()};
   }
-  let leyendo = false;
+  let leyendo = false, otraVez = false;   // otraVez: someone asked for a reload during a read
   async function cargar() {
     const token = tokenGuardado();
     if (!token) { irAGoogle(true); return; }
-    if (leyendo) return;
-    leyendo = true;
+    if (leyendo) { otraVez = true; return; }
+    leyendo = true; otraVez = false;
     document.documentElement.classList.add('gg-leyendo');
     try {
       const d = await leerGestor(token);
@@ -1283,6 +1283,7 @@ window.ggApp = (function () {
       leyendo = false;
       document.documentElement.classList.remove('gg-leyendo');
     }
+    if (otraVez) cargar();
   }
   function salir() {
     const panel = document.getElementById('gg-ajustes-panel');

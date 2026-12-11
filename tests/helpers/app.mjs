@@ -28,6 +28,12 @@ export function loadApp(apiOpts) {
     }
   });
   const w = dom.window, doc = w.document;
+  // The form's time limits (long timers) fire when a test says so, not after real seconds
+  const slow = new Map(), realSet = w.setTimeout.bind(w), realClear = w.clearTimeout.bind(w);
+  let slowId = 1e9;
+  w.setTimeout = (fn, ms, ...a) => { if (ms < 5000) return realSet(fn, ms, ...a); slow.set(++slowId, {fn, ms}); return slowId; };
+  w.clearTimeout = (id) => { if (!slow.delete(id)) realClear(id); };
+  if (apiOpts && apiOpts.cache) w.localStorage.setItem('gg-cache', JSON.stringify(apiOpts.cache));
   w.eval(ENTRY);
 
   // Lets the pending promises (fake fetches) run
@@ -51,6 +57,20 @@ export function loadApp(apiOpts) {
       el.dispatchEvent(new w.Event('input', {bubbles: true}));
       await settle();
     },
+    // The pencil on a row of "Latest transactions": r is that row as the table reads it (L:W)
+    async edit(r) {
+      const b = doc.createElement('button');
+      b.setAttribute('data-edit-entry', ''); b.ggRow = r;
+      q('.gg').appendChild(b); b.click(); b.remove();
+      await settle();
+    },
+    async act(name) { q(`[data-act="${name}"]`).click(); await settle(); },
+    async timeUp() { const t = [...slow.values()]; slow.clear(); t.forEach((x) => x.fn()); await settle(); return t.map((x) => x.ms); },
+    settle,
+    text: (sel) => (doc.querySelector(sel) || {}).textContent || '',
+    value: (field) => q(`[data-input="${field}"]`).value,
+    canSave: () => !q('[data-act="save"]').disabled,
+    toast: () => (doc.querySelector('.gg-toast') || {}).textContent || null,
     async save() {
       const b = q('[data-act="save"]');
       if (b.disabled) throw new Error('Save is disabled: the form is not complete');

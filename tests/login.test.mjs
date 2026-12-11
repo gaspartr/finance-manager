@@ -69,3 +69,25 @@ test('each trip to Google uses a new random UUID as state', () => {
   for (const s of seen) assert.match(s, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.notEqual(seen[0], seen[1]);
 });
+
+test('a reload asked for during a read runs when that read ends, once', async () => {
+  comeBack('#access_token=MINE&state=abc', 'abc');
+  const w = dom.window, answers = [];
+  w.fetch = () => new Promise((r) => answers.push(r));
+  const answer = () => answers.shift()({ok: true, status: 200, json: async () => ({valueRanges: []})});
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  w.ggApp = null; w.localStorage.setItem('gg-token', JSON.stringify({token: 'MINE', exp: Date.now() + 3e6, scope: 'fake-scope'}));
+  w.eval(block.code);
+  w.ggApp.cargar(); w.ggApp.cargar(); w.ggApp.cargar();
+  await settle(); assert.equal(answers.length, 1);
+  answer(); await settle(); assert.equal(answers.length, 1, 'the one asked for meanwhile');
+  answer(); await settle(); assert.equal(answers.length, 0);
+});
+
+test('a date with a time keeps its day, and the transactions are read to the end', () => {
+  const src = block.code.match(/const serialAISO = (.*);/)[1];
+  const iso = new Function('return ' + src)();
+  assert.equal(iso(46096.75), '2026-03-15'); assert.equal(iso(46096), '2026-03-15');
+  const config = inlineScripts(html).find((b) => b.code.includes('window.GG_CONFIG')).code;
+  assert.match(config, /transactions'!L4:W"/);
+});
