@@ -1,13 +1,16 @@
 # Checks the app's JavaScript on every change to it: syntax of each inline <script> of
 # index.html plus entry.js and sw.js (scripts/check-js.mjs), then the jsdom tests (tests/).
+# Runs on branches and pull requests; on main, pages.yml calls it before publishing.
 # No secrets: the tests use a fake Google Sheets API with made-up data.
 name: JS tests
 
 on:
+  workflow_call: {}
   push:
-    paths: ["index.html", "entry.js", "sw.js", "tests/**", "scripts/**", "package.json", "package-lock.json", ".github/workflows/js-tests.yml"]
+    branches-ignore: [main]
+    paths: ["index.html", "entry.js", "sw.js", "vendor/**", "tests/**", "scripts/**", "package.json", "package-lock.json", ".gitignore", ".gitattributes", ".github/workflows/js-tests.yml"]
   pull_request:
-    paths: ["index.html", "entry.js", "sw.js", "tests/**", "scripts/**", "package.json", "package-lock.json"]
+    paths: ["index.html", "entry.js", "sw.js", "vendor/**", "tests/**", "scripts/**", "package.json", "package-lock.json", ".gitignore", ".gitattributes"]
   workflow_dispatch: {}
 
 permissions:
