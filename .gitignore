@@ -1,8 +1,18 @@
-# Never commit credentials
-key.json
+# Never commit credentials. Google names its keys <project>-<id>.json, so every .json
+# is ignored; a new one that does belong in the repo needs its own "!" line here.
+*.json
+!package.json
+!package-lock.json
 *.json.key
-service-account*.json
+*.pem
+*.p12
 .env
+.env.*
+
+# Local notes and tool settings
+CLAUDE.local.md
+.claude/settings.local.json
+.impeccable/
 
 # Python
 __pycache__/

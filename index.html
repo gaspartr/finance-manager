@@ -34,7 +34,7 @@ window.ggEstetica = function (e) {
 };
 try { window.ggEstetica(window.localStorage.getItem('gg-estetica')); } catch (e) { /* no storage: default look */ }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="vendor/d3-7.9.0.min.js"></script>
 <style>
 /* Solo modo oscuro: estos colores pisan los del tema del lector */
 :root { color-scheme: dark; }
@@ -1201,7 +1201,7 @@ window.ggApp = (function () {
     const intentos = JSON.parse(LS.get('gg-intentos') || '[]').filter((t) => Date.now() - t < 60000);
     if (silencioso && intentos.length >= 2) { mostrarLogin(); return; }
     intentos.push(Date.now()); LS.set('gg-intentos', JSON.stringify(intentos));
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const state = crypto.randomUUID();
     LS.set('gg-state', state);
     const p = new URLSearchParams({
       client_id: C.clientId, redirect_uri: redirectUri(), response_type: 'token',
@@ -1216,9 +1216,11 @@ window.ggApp = (function () {
     if (!p.has('access_token') && !p.has('error')) return null;
     history.replaceState(null, '', location.pathname + location.search);
     const esperado = LS.get('gg-state'); LS.del('gg-state');
-    if (p.get('state') !== esperado) return {error: 'state_mismatch'};
+    // No saved state means this device did not start the sign-in: refuse it too
+    if (!esperado || p.get('state') !== esperado) return {error: 'state_mismatch'};
     if (p.has('error')) return {error: p.get('error')};
-    LS.set('gg-token', JSON.stringify({token: p.get('access_token'), exp: Date.now() + Number(p.get('expires_in') || 3600) * 1000, scope: C.scope}));
+    const segundos = Math.min(Number(p.get('expires_in')) || 3600, 3600);   // Google's tokens last an hour at most
+    LS.set('gg-token', JSON.stringify({token: p.get('access_token'), exp: Date.now() + segundos * 1000, scope: C.scope}));
     LS.set('gg-entro', '1');
     LS.del('gg-intentos');
     return {token: p.get('access_token')};

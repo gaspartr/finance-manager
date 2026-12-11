@@ -1,0 +1,2 @@
+# Third-party files, byte for byte as published: no line-ending changes (tests/repo.test.mjs checks the hash)
+vendor/** -text
