@@ -561,6 +561,48 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 :is(.dk, .dk-login) .alloc .t { position: relative; height: 8px; border-radius: 2px; background: var(--p-surface); }
 :is(.dk, .dk-login) .alloc .t span { position: absolute; inset: 0 auto 0 0; background: var(--pc); border-radius: 2px; }
 :is(.dk, .dk-login) .alloc .t i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--p-ink); }
+
+/* ---------- Portfolio composition donut (Investments) ----------
+   Volt and Dusk draw the same markup (ggAlloc.render); each theme only sets the --gg-alloc-* tokens,
+   so switching looks recolours it without a redraw. Slice colours go in class order: S&P 500, Nasdaq-100,
+   Stocks, Crypto, USD cash. */
+.gg { --gg-alloc-1: var(--gg-naranja); --gg-alloc-2: var(--c-savings); --gg-alloc-3: var(--c-personal); --gg-alloc-4: var(--c-income); --gg-alloc-5: var(--c-left);
+  --gg-alloc-track: var(--color-sunk); --gg-alloc-ink: var(--color-fg); --gg-alloc-muted: var(--color-fg-muted); --gg-alloc-num: var(--gg-font); --gg-alloc-num-w: 700; }
+:is(.dk, .dk-login) { --gg-alloc-1: #ff8a2a; --gg-alloc-2: #a8e6b8; --gg-alloc-3: #c9b6ff; --gg-alloc-4: #f6a8c0; --gg-alloc-5: #8f877d;
+  --gg-alloc-track: #2a1f16; --gg-alloc-ink: #f8f1e8; --gg-alloc-muted: #b5a797; --gg-alloc-num: var(--font-mono); --gg-alloc-num-w: 400; }
+.gg-alloc { container-type: inline-size; margin-top: 14px; }
+.gg-alloc-in { display: grid; justify-items: center; gap: 18px; }
+.gg-alloc-svg { display: block; width: min(100%, 280px); height: auto; overflow: visible; }
+.gg-alloc-svg .seg { fill: none; stroke-width: 28; }
+.gg-alloc-svg .trk { fill: none; stroke: var(--gg-alloc-track); stroke-width: 28; }
+.gg-alloc-svg .lbl { fill: var(--gg-alloc-muted); font: 500 12px var(--gg-font); letter-spacing: .06em; text-transform: uppercase; }
+.gg-alloc-svg .val { fill: var(--gg-alloc-ink); font-family: var(--gg-alloc-num); font-weight: var(--gg-alloc-num-w); font-size: 26px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.gg-alloc-side { width: 100%; min-width: 0; }
+.gg-alloc-leg { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 2px; }
+.gg-alloc-leg li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; min-height: 30px; font-size: 14px; color: var(--gg-alloc-ink); }
+.gg-alloc-leg .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.gg-alloc-leg .pc { font-family: var(--gg-alloc-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gg-alloc-leg .pc b { font-weight: 600; }
+.gg-alloc-leg .pc span, .gg-alloc-leg li.is-zero, .gg-alloc-leg li.is-zero .pc b { color: var(--gg-alloc-muted); font-weight: 400; }
+.gg-alloc-key { margin: 6px 0 0; font-size: 12px; color: var(--gg-alloc-muted); text-align: right; }
+/* Room enough (Volt's card on a computer): donut and legend side by side, the donut still the larger half */
+@container (min-width: 460px) {
+  .gg-alloc-in { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 28px; }
+  .gg-alloc-svg { width: 100%; max-width: 280px; }
+}
+:is(.dk, .dk-login) .gg-alloc-leg .sw { border-radius: 2px; }
+:is(.dk, .dk-login) .gg-alloc-leg .pc { font-size: 12.5px; }
+:is(.dk, .dk-login) .gg-alloc-leg .pc b { font-weight: 500; }
+:is(.dk, .dk-login) .gg-alloc-svg .lbl { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; font-weight: 400; }
+/* Dusk: same warm panel as "Portfolio over time", with the glow coming from behind the donut (bottom left)
+   so the two warm cards read as a pair, not a copy. On a computer it sits right of Latest trades, so the
+   two warm cards go corner to corner; on a phone the order stays as in the page. */
+:is(.dk, .dk-login) .dark.dk-alloc-panel { background: radial-gradient(90% 80% at 18% 72%, rgba(255,138,42,.26), transparent 62%), var(--p-inv-bg); }
+:is(.dk, .dk-login) .dark.dk-alloc-panel::before { -webkit-mask-image: linear-gradient(300deg, transparent 35%, #000 90%); mask-image: linear-gradient(300deg, transparent 35%, #000 90%); }
+@media (min-width: 701px) {
+  :is(.dk, .dk-login) .dk-alloc-panel { order: 1; }
+  :is(.dk, .dk-login) .dk-aportes-panel { order: 2; }
+}
 :is(.dk, .dk-login) .empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 36px 16px; margin-top: 14px; border-radius: var(--r); background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.03) 8px 9px); box-shadow: inset 0 0 0 1px var(--line); }
 :is(.dk, .dk-login) .empty strong { font-weight: 600; }
 :is(.dk, .dk-login) .empty p { color: var(--p-muted); font-size: 13.5px; max-width: 40ch; }
@@ -771,8 +813,8 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
 
     <div class="gg-cols">
       <article class="gg-card" id="card-asignacion">
-        <h3><span class="t-en" lang="en">Current weight vs. target</span><span class="t-es" lang="es">Peso actual vs. objetivo</span></h3>
-        <p class="gg-note"><span class="t-en" lang="en">The bar is each class's weight in your portfolio; the line, the target from your retirement plan.</span><span class="t-es" lang="es">La barra es el peso de cada clase en tu cartera; la línea, el objetivo del plan de retiro.</span></p>
+        <h3><span class="t-en" lang="en">Composition vs. target</span><span class="t-es" lang="es">Composición vs. objetivo</span></h3>
+        <p class="gg-note"><span class="t-en" lang="en">How your portfolio is split by asset class; next to each class, its share and the target from your retirement plan.</span><span class="t-es" lang="es">Cómo se reparte tu cartera por clase; al lado de cada una, su peso y el objetivo del plan de retiro.</span></p>
         <div class="gg-chart" data-draw="clases-chart" data-source="clases"></div>
       </article>
 
@@ -960,9 +1002,9 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
             <p class="small"><span class="t-en" lang="en">Core goal at 65: US$ 2 million.</span><span class="t-es" lang="es">Meta del núcleo a los 65: US$ 2 millones.</span></p>
             <div class="meter" data-draw="dk-nucleo-meter"></div>
           </section>
-          <section class="panel s5">
-            <h2><span class="t-en" lang="en">Current weight vs. target</span><span class="t-es" lang="es">Peso actual vs. objetivo</span></h2><p class="sub"><span class="t-en" lang="en">Bar is the weight; the white mark is the plan’s target.</span><span class="t-es" lang="es">La barra es el peso; la marca blanca, el objetivo del plan.</span></p>
-            <div class="alloc" data-draw="dk-alloc"></div>
+          <section class="panel s5 dark dk-alloc-panel">
+            <h2><span class="t-en" lang="en">Composition vs. target</span><span class="t-es" lang="es">Composición vs. objetivo</span></h2><p class="sub"><span class="t-en" lang="en">Share of each class, next to the plan’s target.</span><span class="t-es" lang="es">El peso de cada clase, al lado del objetivo del plan.</span></p>
+            <div data-draw="dk-alloc"></div>
           </section>
           <section class="panel s7">
             <div class="ph"><h2><span class="t-en" lang="en">Latest trades</span><span class="t-es" lang="es">Últimas operaciones</span></h2><span class="chip" data-draw="dk-ops-chip">—</span></div>
@@ -972,7 +1014,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
             </table>
             <div class="empty" data-draw="dk-ops-empty" hidden></div>
           </section>
-          <section class="panel s12">
+          <section class="panel s12 dk-aportes-panel">
             <div class="ph dk-aportes-h"><h2><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h2>
               <label><span class="dk-vh"><span class="t-en" lang="en">Month</span><span class="t-es" lang="es">Mes</span></span><select class="select" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes"></select></label></div>
             <div data-draw="dk-aportes"></div>
@@ -1375,6 +1417,7 @@ dash.calc('fondo_falta', {
       tasa: 'Savings & investing rate', catAria: 'Transactions by category in ', anioAria: 'Income, expenses, savings and investing by month',
       movEmpty: 'No transactions yet. Add them in the transactions tab of gestor (date, description, amount, category, payment method and currency) or with the shortcut.',
       noClases: 'No asset classes yet.', clasesAria: 'Current weight of each asset class against its target',
+      allocEmpty: 'No portfolio data', allocAria: 'Portfolio by asset class: ', allocKey: 'share / target', allocTarget: 'target ',
       peso: 'Current weight: ', objetivo: 'Target: ', valor: 'Value: ', total: 'Total',
       posEmpty: 'No positions yet. Add your buys to the trades table in investments.',
       aportesAria: 'Dollars invested each month, with the monthly contribution as a reference',
@@ -1392,6 +1435,7 @@ dash.calc('fondo_falta', {
       tasa: 'Tasa de ahorro e inversión', catAria: 'Movimientos por categoría en ', anioAria: 'Ingresos, gastos, ahorro e inversión de cada mes',
       movEmpty: 'Todavía no cargaste movimientos. Anotalos en la pestaña transactions de gestor (fecha, descripción, monto, categoría, medio de pago y moneda) o con el atajo.',
       noClases: 'Sin clases cargadas.', clasesAria: 'Peso actual de cada clase contra su objetivo',
+      allocEmpty: 'Sin datos de cartera', allocAria: 'Cartera por clase: ', allocKey: 'peso / objetivo', allocTarget: 'objetivo ',
       peso: 'Peso actual: ', objetivo: 'Objetivo: ', valor: 'Valor: ', total: 'Total',
       posEmpty: 'Todavía no tenés posiciones. Cargá tus compras en la tabla trades de investments.',
       aportesAria: 'Dólares invertidos por mes, con el aporte mensual como referencia',
@@ -1415,6 +1459,12 @@ dash.calc('fondo_falta', {
     pct: (v) => num(v) === null ? '—' : nf().p.format(num(v)),
     qty: (v) => num(v) === null ? '—' : nf().q.format(num(v)),
     fmt: (f, v) => f === 'usd' ? gg.usd(v) : f === 'pct' ? gg.pct(v) : gg.ars(v),
+    /* Words and number style for the composition donut (ggAlloc.render), in the chosen language */
+    allocOpts: (center, empty, money) => {
+      const T = TXT[lang()], p = (k) => k + (lang() === 'es' ? ' %' : '%');
+      return {center, centerLabel: T.total, pct: p, tiny: '<' + p(1), key: T.allocKey, empty, money,
+        aria: (a) => T.allocAria + a.slices.map((x) => x.name + ' ' + p(x.pct) + ' (' + T.allocTarget + p(x.targetPct) + ')').join(', ')};
+    },
     /* Short pesos for chart labels: $700k / $ 700 mil */
     corto: (v) => {
       const n = num(v); if (n === null) return '—';
@@ -1870,6 +1920,72 @@ dash.draw('mov-empty', (p) => {
 });
 </script>
 <script>
+/* ---------- Portfolio composition (pure: no page, no gestor) ----------
+   allocation(rows) takes the asset-class block (💼 investments B5:H12, one object per row) and returns
+   {total, empty, slices: [{name, value, share, pct, target, targetPct}]} for the donut.
+   - Only rows with a numeric target count: the "total" row and FIMA (target "rest") stay out.
+   - A negative, empty or text value counts as 0. Nothing to show (or nothing read) → empty: true.
+   - pct is the share rounded to whole percents by largest remainder, so the legend adds up to 100.
+   Tested in tests/allocation.test.mjs. */
+window.ggAlloc = (function () {
+  const toNum = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (typeof v !== 'string' || !v.trim()) return null;
+    const pc = /%\s*$/.test(v);
+    const n = Number(v.replace(/[%\s]/g, '').replace(',', '.'));
+    return Number.isFinite(n) ? (pc ? n / 100 : n) : null;
+  };
+  function allocation(rows) {
+    const classes = (Array.isArray(rows) ? rows : []).filter((r) => r && r['asset class'] &&
+      String(r['asset class']).trim().toLowerCase() !== 'total' && toNum(r['target']) !== null);
+    const slices = classes.map((r) => {
+      const v = toNum(r['value (USD)']);
+      return {name: String(r['asset class']), value: v > 0 ? v : 0, target: toNum(r['target'])};
+    });
+    const total = slices.reduce((s, x) => s + x.value, 0);
+    slices.forEach((x) => { x.share = total > 0 ? x.value / total : 0; x.targetPct = Math.round(x.target * 100); });
+    // Largest remainder: floor every share, then hand the missing points to the biggest remainders
+    const floors = slices.map((x) => Math.floor(x.share * 100));
+    let missing = total > 0 ? 100 - floors.reduce((s, n) => s + n, 0) : 0;
+    slices.map((x, i) => ({i, rest: x.share * 100 - floors[i]})).sort((a, b) => b.rest - a.rest || a.i - b.i)
+      .forEach((o) => { if (missing > 0 && slices[o.i].share > 0) { floors[o.i] += 1; missing -= 1; } });
+    slices.forEach((x, i) => { x.pct = floors[i]; });
+    return {total, empty: !(total > 0), slices};
+  }
+
+  /* Draws a donut and its legend into host (both looks call it; colours are the --gg-alloc-* tokens).
+     o: {center: "US$ 1.000", centerLabel: "Total", pct: (n) => "60 %", tiny: "<1 %", key: "real / target", money: (v) => "US$ 600" (hover),
+         aria: (a) => text for screen readers, empty: node shown when there is nothing to draw} */
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function render(host, a, o) {
+    if (a.empty) { host.replaceChildren(o.empty); return; }
+    const R = 80, C = 2 * Math.PI * R;
+    const shown = a.slices.filter((x) => x.share > 0);
+    const gap = shown.length > 1 ? 2.5 : 0;      // a thin cut between slices, in the card's own colour
+    let at = 0, segs = '';
+    a.slices.forEach((x, i) => {
+      if (!(x.share > 0)) return;
+      const len = x.share * C;
+      segs += '<circle class="seg" cx="100" cy="100" r="' + R + '" style="stroke:var(--gg-alloc-' + (i % 5 + 1) + ')" stroke-dasharray="' +
+        Math.max(len - gap, 0.75).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 100 100)"><title>' + esc(x.name + ' · ' + o.pct(x.pct) + (o.money ? ' · ' + o.money(x.value) : '')) + '</title></circle>';
+      at += len;
+    });
+    // The total shrinks to fit the hole (about 120 of the 132 units inside the ring)
+    const size = Math.min(26, Math.floor(120 / (Math.max(1, String(o.center).length) * 0.62)));
+    const pctOf = (x) => (x.share > 0 && x.pct === 0 ? o.tiny : o.pct(x.pct));
+    host.innerHTML = '<div class="gg-alloc"><div class="gg-alloc-in">' +
+      '<svg class="gg-alloc-svg" viewBox="0 0 200 200" role="img" aria-label="' + esc(o.aria(a)) + '">' + segs +
+      '<text class="lbl" x="100" y="86" text-anchor="middle">' + esc(o.centerLabel) + '</text>' +
+      '<text class="val" x="100" y="' + (110 + Math.round(size / 3)) + '" text-anchor="middle" style="font-size:' + size + 'px">' + esc(o.center) + '</text></svg>' +
+      '<div class="gg-alloc-side"><ul class="gg-alloc-leg">' + a.slices.map((x, i) =>
+        '<li' + (x.share > 0 ? '' : ' class="is-zero"') + (o.money ? ' title="' + esc(o.money(x.value)) + '"' : '') + '><span class="sw" style="--c:var(--gg-alloc-' + (i % 5 + 1) + ')" aria-hidden="true"></span>' +
+        '<span>' + esc(x.name) + '</span><span class="pc"><b>' + esc(pctOf(x)) + '</b><span> / ' + esc(o.pct(x.targetPct)) + '</span></span></li>').join('') +
+      '</ul><p class="gg-alloc-key">' + esc(o.key) + '</p></div></div></div>';
+  }
+  return {allocation, render};
+})();
+</script>
+<script>
 /* ---------- Investments tab ---------- */
 dash.draw('crecimiento-chart', (el) => {
   const c = dash.data('crecimiento');
@@ -1949,30 +2065,11 @@ dash.draw('crecimiento-chart', (el) => {
 dash.draw('clases-chart', (el) => {
   const c = dash.data('clases');
   if (c.status !== 'ok') { el.replaceChildren(gg.estado(c.status)); return; }
-  const filas = c.data.filter((r) => r['asset class'] && String(r['asset class']).toLowerCase() !== 'total' && gg.num(r['target']) !== null);
-  if (!filas.length) { el.replaceChildren(gg.vacio(gg.t('noClases'))); return; }
-  const W = Math.max(280, el.clientWidth || 500), rowH = 34;
-  const H = filas.length * rowH + 6;
-  const labelW = Math.min(120, Math.round(W * 0.3));
-  const maxV = Math.max(0.01, d3.max(filas, (r) => Math.max(gg.num(r['current weight']) || 0, gg.num(r['target']) || 0)));
-  const x = d3.scaleLinear().domain([0, maxV]).range([labelW, W - 92]);
-  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
-    .attr('role', 'img').attr('aria-label', gg.t('clasesAria'));
-  el.replaceChildren(svg.node());
-  const tip = gg.tip(el);
-  filas.forEach((r, i) => {
-    const act = gg.num(r['current weight']) || 0, obj = gg.num(r['target']) || 0;
-    const sobre = act > obj + 0.02;
-    const g = svg.append('g').attr('transform', 'translate(0,' + (i * rowH + 3) + ')');
-    g.append('text').attr('class', 'lbl').attr('x', 0).attr('y', 19).text(r['asset class']);
-    g.append('rect').attr('x', labelW).attr('y', 9).attr('width', x(maxV) - labelW).attr('height', 12).attr('rx', 2).style('fill', 'var(--cds-chart-grid)');
-    g.append('rect').attr('x', labelW).attr('y', 9).attr('width', Math.max(act > 0 ? 2 : 0, x(act) - labelW)).attr('height', 12).attr('rx', 2).style('fill', sobre ? gg.color.inversion : 'var(--c-savings)');
-    g.append('line').attr('x1', x(obj)).attr('x2', x(obj)).attr('y1', 4).attr('y2', 26).style('stroke', 'var(--color-fg)').style('stroke-width', 3);
-    g.append('text').attr('class', sobre ? 'lbl' : 'lbl-muted').attr('x', W - 88).attr('y', 19).text(gg.pct(act) + ' / ' + gg.pct(obj));
-    g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
-      .on('pointermove', (ev) => tip.mostrar(ev, r['asset class'], [gg.t('peso') + gg.pct(act), gg.t('objetivo') + gg.pct(obj), gg.t('valor') + gg.usd(r['value (USD)'])]))
-      .on('pointerleave', tip.ocultar);
-  });
+  const a = ggAlloc.allocation(c.data);
+  // The centre shows the same portfolio value as the "Portfolio value" tile (investments J6:K11)
+  const t = dash.data('cartera_total');
+  const vivo = t.status === 'ok' ? gg.num((t.data.find((r) => r['Concepto'] === 'value (USD)') || {})['Valor']) : null;
+  ggAlloc.render(el, a, gg.allocOpts(gg.usd0(vivo !== null ? vivo : a.total), gg.vacio(gg.t('allocEmpty')), gg.usd0));
 });
 
 dash.draw('aporte-rows', (tb) => {
@@ -2409,18 +2506,10 @@ dash.draw('ops-empty', (p) => {
   dash.draw('dk-alloc', (d) => {
     const c = dash.data('clases');
     if (c.status !== 'ok') { d.replaceChildren(estado(c.status)); return; }
-    const filas = c.data.filter((r) => r['asset class'] && String(r['asset class']).toLowerCase() !== 'total' && n(r['target']) !== null);
-    if (!filas.length) { d.replaceChildren(el('p', 'small', gg.t('noClases'))); return; }
-    d.replaceChildren(...filas.map((r) => {
-      const a = n(r['current weight']) || 0, o = n(r['target']) || 0;
-      const box = el('div'), top = el('div', 'top');
-      top.append(el('span', '', r['asset class']), el('span', '', AR0.format(a * 100) + ' / ' + AR0.format(o * 100) + '%'));
-      const t = el('div', 't'), s = el('span'), i = el('i');
-      s.style.width = Math.min(100, a * 100).toFixed(1) + '%'; i.style.left = Math.min(100, o * 100).toFixed(1) + '%';
-      t.append(s, i); box.append(top, t);
-      box.title = gg.t('peso') + f.pct(a) + ' · ' + gg.t('objetivo') + f.pct(o);
-      return box;
-    }));
+    const a = ggAlloc.allocation(c.data);
+    const t = dash.data('cartera_total');
+    const vivo = t.status === 'ok' ? n(par(t.data, 'value (USD)')) : null;
+    ggAlloc.render(d, a, gg.allocOpts(f.usd(vivo !== null ? vivo : a.total), vacio(gg.t('allocEmpty')), f.usd));
   });
 
   const ops = () => { const o = dash.data('operaciones'); return o.status === 'ok' ? o.data.filter((r) => r['asset']) : null; };
