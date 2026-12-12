@@ -803,7 +803,7 @@
     '.gg-f-err { margin: 14px 0 0; color: var(--color-bad); font-size: 14px; }',
     '.gg-f-save { display: block; width: 100%; margin-top: 22px; }',
     '.gg-f-save:disabled { opacity: .35; cursor: default; }',
-    '.gg-pen { appearance: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -10px -6px -10px 0; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg-muted); cursor: pointer; vertical-align: middle; }',
+    '.gg-pen { appearance: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -14px -10px -14px 0; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg-muted); cursor: pointer; vertical-align: middle; }',
     '.gg-pen:hover, .gg-pen:focus-visible { color: var(--gg-naranja); background: rgba(255,115,0,.12); }',
     '.gg-pen:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
     '.dk .gg-pen { color: var(--p-muted); border-radius: 0; }',
