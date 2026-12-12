@@ -23,6 +23,8 @@
       desc: 'Description (optional)', notes: 'Notes (optional)', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', asset: 'Asset',
       qty: 'Quantity', paidIn: 'Paid in', paidUsd: 'Paid in dollars, fee included (US$; for a sale, what you received)', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', fx: 'Exchange rate (optional · blank = Google Finance)', total: 'In dollars', save: 'Save', saving_: 'Saving…',
       close: 'Close', loading: 'Loading gestor…', saved: 'Saved in gestor ✓', scope: 'The app needs permission to write in gestor. Sign in again to allow it.',
+      expired: 'Your session expired. Sign in again: what you typed stays here.', offline: 'No connection. Try again when you have signal.',
+      readError: "Couldn't read gestor: ", retry: 'Try again',
       signin: 'Sign in again', error: "Couldn't save: ", noCats: 'No categories found in 📊 dashboard.',
       titleEdit: 'Edit entry', next: 'Next', updated: 'Updated in gestor ✓', edit: 'Edit',
       notFound: "Couldn't find this entry in the log of 📋 transactions (B:I). Refresh the data and try again.",
@@ -43,6 +45,8 @@
       desc: 'Descripción (opcional)', notes: 'Notas (opcional)', side: 'Compra o venta', buy: 'Compra', sell: 'Venta', asset: 'Activo',
       qty: 'Cantidad', paidIn: 'Pagado en', paidUsd: 'Pagado en dólares, con comisión (US$; en una venta, lo que cobraste)', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', fx: 'Tipo de cambio (opcional · vacío = Google Finance)', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
       close: 'Cerrar', loading: 'Leyendo gestor…', saved: 'Guardado en gestor ✓', scope: 'La app necesita permiso para escribir en gestor. Volvé a iniciar sesión para darlo.',
+      expired: 'Se venció la sesión. Volvé a entrar: lo que escribiste queda acá.', offline: 'Sin conexión. Probá de nuevo cuando tengas señal.',
+      readError: 'No se pudo leer gestor: ', retry: 'Reintentar',
       signin: 'Iniciar sesión de nuevo', error: 'No se pudo guardar: ', noCats: 'No encontré categorías en 📊 dashboard.',
       titleEdit: 'Editar registro', next: 'Siguiente', updated: 'Actualizado en gestor ✓', edit: 'Editar',
       notFound: 'No encontré este registro en la carga de 📋 transactions (B:I). Actualizá los datos y probá de nuevo.',
@@ -236,6 +240,7 @@
     asking: false,     // the "Delete this entry?" screen is up
     erasing: false,    // a delete was sent: from then on, finding the row empty means it worked
     edit: null,        // {row, values, orig} of the log row being edited; orig = the form as it was filled from it
+    noDraft: false,    // an edit that could not be opened: nothing worth keeping
     pending: null});   // {sheet, row, cells, form}: a write that may or may not have reached gestor
   const FIELDS = ['kind', 'date', 'desc', 'category', 'amount', 'currency', 'payment', 'side', 'asset', 'qty', 'paid', 'ccl', 'invCur', 'fx'];
   const fieldsOf = (f) => Object.fromEntries(FIELDS.map((k) => [k, f[k]]));
@@ -285,7 +290,11 @@
   }
   const stepDone = (step) => (step === 'start' ? !!st.date && !!st.kind : step === 'category' ? !!st.category : true);
   function body() {
-    if (!lists || st.loading) return '<p class="gg-f-note">' + esc(st.error || t('loading')) + '</p>';
+    if (!lists || st.loading) {
+      const act = st.needScope ? 'signin' : st.error && !st.noDraft ? 'retry' : null;
+      return '<p class="gg-f-note" role="status">' + esc(st.error || t('loading')) + '</p>' +
+        (act ? '<button type="button" class="gg-btn gg-f-save" data-act="' + act + '">' + esc(t(act)) + '</button>' : '');
+    }
     if (st.asking) return askBody();
     const all = steps(), step = all[st.step];
     let h = '<p class="gg-f-progress">' + (st.step + 1) + ' / ' + all.length + '</p>';
@@ -354,9 +363,23 @@
     sheetEl.querySelector('.gg-f-body').innerHTML = body();
     refresh();
   }
+  /* The draft: the whole form in sessionStorage, so it survives going to Google and back. It carries the row
+     being edited and the unconfirmed save too: without them, saving again could write the entry twice. */
+  const DRAFT = 'gg-borrador';
+  function keepDraft() {
+    if (!st || st.loading || st.noDraft) return;
+    try { sessionStorage.setItem(DRAFT, JSON.stringify(Object.assign({}, st, {busy: false, error: null, needScope: false, asking: false}))); } catch (e) { /* no storage */ }
+  }
+  function dropDraft() { try { sessionStorage.removeItem(DRAFT); } catch (e) { /* no storage */ } }
+  function readDraft() {
+    try { const d = JSON.parse(sessionStorage.getItem(DRAFT)); if (d && (d.mode === 'fin' || d.mode === 'inv')) return d; } catch (e) { /* damaged */ }
+    dropDraft();
+    return null;
+  }
   // Light update while typing (re-rendering would steal the keyboard focus)
   function refresh() {
     if (!sheetEl) return;
+    keepDraft();
     sheetEl.querySelector('.gg-f-body').inert = st.busy;      // nothing can be changed while it saves
     const b = sheetEl.querySelector('[data-act="save"]');
     if (b) b.disabled = !valid() || st.busy;
@@ -420,14 +443,29 @@
     }
     locked = null;
   }
-  const failed = (e, what = 'error') => { st.needScope = !!(e.scope || e.auth); st.error = st.needScope ? t('scope') : t(what) + (e.message || e); };
+  const failed = (e, what = 'error') => { st.needScope = !!(e.scope || e.auth); st.error = e.auth ? t('expired') : e.scope ? t('scope') : t(what) + (e.message || e); };
   async function open() {
     const inv = (document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset;
     st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
-    openSheet();
+    await start();
+  }
+  async function start() {
+    if (!sheetEl) openSheet(); else render();
     const mine = st;
-    try { await loadLists(); } catch (e) { if (st !== mine) return; failed(e); }
+    try { await loadLists(); } catch (e) { if (st !== mine) return; failed(e, 'readError'); }
     if (st === mine) render();          // unless it was closed while reading
+  }
+  // Opens the form as it was left when the session ended or the page reloaded
+  async function recover() {
+    if (sheetEl) return;
+    const d = readDraft();
+    if (!d) return;
+    st = Object.assign(fresh(d.mode), d);
+    await start();
+  }
+  async function signIn() {
+    const mine = st;
+    if (await window.ggApp.entrar() === false && st === mine) { st.error = t('offline'); render(); }
   }
   // r: one row of the movimientos set (📋 transactions L:W), as the tables draw it
   async function edit(r) {
@@ -440,7 +478,7 @@
       const found = await findLogRow(r);
       if (st !== mine) return;                       // closed while reading
       st.loading = false;
-      if (!found || found.ambiguous) { st.error = t(found ? 'ambiguous' : 'notFound'); st.edit = null; st.needScope = false; render(); return; }
+      if (!found || found.ambiguous) { st.error = t(found ? 'ambiguous' : 'notFound'); st.edit = null; st.noDraft = true; st.needScope = false; render(); return; }
       const v = found.values;
       const saving = text(v[3]) !== 'income' && lists.saving.some((c) => c.name === text(v[4]));
       Object.assign(st, {
@@ -450,12 +488,13 @@
         edit: {row: found.row, values: v}
       });
       st.edit.orig = fieldsOf(st);
-    } catch (e) { if (st !== mine) return; st.loading = false; st.edit = null; failed(e); }
+    } catch (e) { if (st !== mine) return; st.loading = false; st.edit = null; st.noDraft = true; failed(e, 'readError'); }
     render();
   }
   function close() {
     if (sheetEl) sheetEl.remove();
     sheetEl = null; st = null;
+    dropDraft();
     document.documentElement.classList.remove('gg-sheet-open');
     unlockPage();
   }
@@ -505,6 +544,7 @@
   async function writeAndCheck(form, f, ids, sheet, row, cells, color) {
     let lost = null, now;
     form.pending = {sheet, row, cells, form: fieldsOf(f)};
+    keepDraft();                                                                    // before sending: the page may die halfway
     try { await writeCells(ids, sheet, row, cells, color); }
     catch (e) { if (!e.uncertain) { form.pending = null; throw e; } lost = e; }     // refused: surely not written
     try { now = await readRow(sheet, row); }
@@ -575,6 +615,7 @@
     if (![values, saved].some((v) => snapshot(v) === snapshot(now))) throw new Error(t('delChanged'));
     let lost = null, after;
     form.erasing = true;
+    keepDraft();
     try { await writeCells(ids, TX, row, BLANK, NO_COLOR); }
     catch (e) { if (!e.uncertain) { form.erasing = false; throw e; } lost = e; }   // refused: surely not deleted
     try { after = await readRow(TX, row); }
@@ -628,7 +669,8 @@
       else if (b.dataset.act === 'del') ask(true);
       else if (b.dataset.act === 'keep') ask(false);
       else if (b.dataset.act === 'erase') remove();
-      else if (b.dataset.act === 'signin') window.ggApp.entrar();
+      else if (b.dataset.act === 'signin') signIn();
+      else if (b.dataset.act === 'retry') { st.error = null; start(); }
       else if (b.dataset.act === 'next') { if (stepDone(steps()[st.step])) { st.step = Math.min(st.step + 1, steps().length - 1); st.error = null; render(); } }
       else if (b.dataset.act === 'back') { st.step = Math.max(0, st.step - 1); st.error = null; render(); }
       else {
@@ -713,5 +755,6 @@
     b.innerHTML = PEN;
     return b;
   }
-  window.ggEntry = {edit, pencil};
+  // For the sign-in code: is a form open, bring the draft back, drop it all (sign-out)
+  window.ggEntry = {edit, pencil, abierto: () => !!sheetEl, recuperar: recover, descartar: () => { lists = null; close(); }};
 })();

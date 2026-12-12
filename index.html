@@ -177,6 +177,12 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .gg-login .gg-sub { max-width: 38ch; margin: 0; }
 .gg-btn { appearance: none; border: 0; border-radius: 999px; background: var(--gg-naranja); color: #151413; font: inherit; font-size: 15px; font-weight: 700; padding: 12px 24px; cursor: pointer; }
 .gg-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+/* Chrome would scroll down by the height of a notice that appears at the top, hiding it behind the header */
+html { overflow-anchor: none; }
+/* Text-only buttons: "Reconnect" inside a notice, "Delete this device's data" on the sign-in screen */
+.gg-link { appearance: none; border: 0; background: none; padding: 10px 4px; min-height: 44px; width: fit-content; color: var(--color-fg); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gg-link[hidden] { display: none; }
+.gg-link:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }
 .gg-meta a { cursor: pointer; }
 html.gg-leyendo .gg-meta [data-draw="leido"] { opacity: .5; }
 .gg-dl { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--cds-gap-md); margin: 0; }
@@ -713,6 +719,8 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
     <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save with the orange button, or edit or delete with the pencil.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás con el botón naranja, o editás o borrás con el lápiz.</span></p>
     <button class="gg-btn" type="button" id="gg-entrar"><span class="t-en" lang="en">Sign in with Google</span><span class="t-es" lang="es">Entrar con Google</span></button>
     <p class="gg-note" id="gg-login-msg" hidden><span class="t-en" lang="en">Google didn’t let the app in. Try again; if it keeps happening, check the Google Cloud client.</span><span class="t-es" lang="es">Google no dejó entrar a la app. Probá de nuevo; si se repite, revisá el cliente en Google Cloud.</span></p>
+    <p class="gg-note" data-login-senal role="status" hidden><span class="t-en" lang="en">No connection. Try again when you have signal.</span><span class="t-es" lang="es">Sin conexión. Probá de nuevo cuando tengas señal.</span></p>
+    <button class="gg-link" type="button" data-borrar hidden><span class="t-en" lang="en">Delete this device’s data</span><span class="t-es" lang="es">Borrar datos de este dispositivo</span></button>
   </section>
 
   <header class="gg-head">
@@ -902,6 +910,8 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
       <p><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás.</span></p>
       <button class="btn btn--solid" type="button" data-entrar><span class="gl" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.2a11 11 0 0 0 0 9.9l3.6-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg></span><span class="t-en" lang="en">Sign in with Google</span><span class="t-es" lang="es">Entrar con Google</span></button>
       <p class="small" data-login-msg hidden><span class="t-en" lang="en">Google didn’t let the app in. Try again; if it keeps happening, check the Google Cloud client.</span><span class="t-es" lang="es">Google no dejó entrar a la app. Probá de nuevo; si se repite, revisá el cliente en Google Cloud.</span></p>
+      <p class="small" data-login-senal role="status" hidden><span class="t-en" lang="en">No connection. Try again when you have signal.</span><span class="t-es" lang="es">Sin conexión. Probá de nuevo cuando tengas señal.</span></p>
+      <button class="gg-link" type="button" data-borrar hidden><span class="t-en" lang="en">Delete this device’s data</span><span class="t-es" lang="es">Borrar datos de este dispositivo</span></button>
     </section>
   </div>
 
@@ -1116,6 +1126,8 @@ window.GG_CONFIG = {
       // Dusk bars grow only on the first load: after that, tab switches and refreshes show them already full
       if (!quieto) quieto = setTimeout(() => document.querySelectorAll('.dk').forEach((e) => e.classList.add('dk-quieto')), 1800);
     },
+    // Says what went wrong and leaves the numbers on screen: e = {aviso: 'senal' | 'google' | 'vencida' | 'conexion', detalle}
+    avisar(e) { const {aviso, detalle, ...rangos} = errores; errores = Object.assign(rangos, e); cargando = false; todo(); },
     todo: todo
   };
   let espera = null;
@@ -1201,10 +1213,45 @@ window.ggApp = (function () {
   const tokenGuardado = () => {
     try { const t = JSON.parse(LS.get('gg-token')); return t && t.exp > Date.now() + 60000 && t.scope === C.scope ? t.token : null; } catch (e) { return null; }
   };
+  // What this device last saw. A cache that can't be read is deleted: it would break every start
+  function leerCache() {
+    const s = LS.get('gg-cache');
+    if (s === null) return null;
+    try { const c = JSON.parse(s); if (c && c.sets && typeof c.sets === 'object') return c; } catch (e) { /* damaged */ }
+    LS.del('gg-cache');
+    return null;
+  }
+  let sesion = 0;          // grows on sign-out: whatever started before it is dropped when it ends
+  let conectando = false;
+  const formAbierto = () => !!(window.ggEntry && window.ggEntry.abierto());
+  // Does Google answer? navigator.onLine says yes on a wifi without internet, so ask for real
+  async function hayGoogle() {
+    const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 4000);
+    try {
+      await fetch('https://accounts.google.com/generate_204', {mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal});
+      return true;
+    } catch (e) { return false; } finally { clearTimeout(reloj); }
+  }
+  // Leaves for Google only if it answers; never by itself (silencioso) over an open form.
+  // → false when there is no signal
+  async function conectar(silencioso) {
+    if (silencioso && formAbierto()) { mostrarGuardado({aviso: 'vencida'}); return true; }
+    if (conectando) return true;
+    conectando = true;
+    const mia = sesion;
+    try {
+      const hay = await hayGoogle();
+      if (mia !== sesion) return true;
+      if (!hay) { mostrarGuardado({aviso: 'senal'}); return false; }
+      if (silencioso && formAbierto()) mostrarGuardado({aviso: 'vencida'}); else irAGoogle(silencioso);
+      return true;
+    } finally { conectando = false; }
+  }
   function irAGoogle(silencioso) {
     // Never loop: at most 2 silent tries per minute
-    const intentos = JSON.parse(LS.get('gg-intentos') || '[]').filter((t) => Date.now() - t < 60000);
-    if (silencioso && intentos.length >= 2) { mostrarLogin(); return; }
+    let intentos = [];
+    try { intentos = JSON.parse(LS.get('gg-intentos') || '[]').filter((t) => Date.now() - t < 60000); } catch (e) { /* damaged: start over */ }
+    if (silencioso && intentos.length >= 2) { mostrarGuardado({aviso: 'vencida'}); return; }
     intentos.push(Date.now()); LS.set('gg-intentos', JSON.stringify(intentos));
     const state = crypto.randomUUID();
     LS.set('gg-state', state);
@@ -1231,22 +1278,42 @@ window.ggApp = (function () {
     return {token: p.get('access_token')};
   }
   const raiz = () => document.querySelector('.gg');
+  const PIDE_ENTRAR = ['login_required', 'interaction_required', 'consent_required'];   // Google needs a tap, nothing is wrong
   function mostrarLogin(error) {
     raiz().classList.add('is-out');
-    // Volt and Dusk each have their own sign-in screen, each with this message
-    const ocultar = !error || error === 'login_required' || error === 'interaction_required' || error === 'consent_required';
+    // Volt and Dusk each have their own sign-in screen, each with these messages
+    const ocultar = !error || error === 'senal' || PIDE_ENTRAR.includes(error);
     document.querySelectorAll('#gg-login-msg, [data-login-msg]').forEach((msg) => { msg.hidden = ocultar; });
+    document.querySelectorAll('[data-login-senal]').forEach((msg) => { msg.hidden = error !== 'senal'; });
+    const hayDatos = LS.get('gg-cache') !== null || LS.get('gg-entro') !== null;
+    document.querySelectorAll('[data-borrar]').forEach((b) => { b.hidden = !hayDatos; });
+  }
+  // Keeps the last numbers on screen (or brings the saved ones) and says why they are not new.
+  // With nothing to show and no session, the sign-in screen
+  function mostrarGuardado(e) {
+    const conSesion = !!tokenGuardado();
+    if (raiz().classList.contains('is-out')) { mostrarLogin(e.aviso === 'senal' ? 'senal' : undefined); return; }
+    if (!dash.leido) {
+      const cache = leerCache();
+      if (cache) dash.cargar(cache);
+      else if (!conSesion && !formAbierto()) { dash.todo(); mostrarLogin(e.aviso); return; }
+    }
+    dash.avisar(e);
+    if (!conSesion && window.ggEntry) window.ggEntry.recuperar();
   }
   function mostrarApp() { raiz().classList.remove('is-out'); }
 
   /* --- Reading gestor --- */
+  // A request that never got an answer, told apart from an error in the code
+  const pedir = (url, o) => fetch(url, o).catch(() => { throw {sinSenal: true}; });
   async function leerGestor(token) {
     const ids = Object.keys(C.rangos);
     const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(C.spreadsheetId);
     const opts = 'valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER';
     const headers = {Authorization: 'Bearer ' + token};
     const sets = {}, errores = {};
-    const r = await fetch(base + '/values:batchGet?' + ids.map((id) => 'ranges=' + encodeURIComponent(C.rangos[id])).join('&') + '&' + opts, {headers});
+    let pasajero = false;
+    const r = await pedir(base + '/values:batchGet?' + ids.map((id) => 'ranges=' + encodeURIComponent(C.rangos[id])).join('&') + '&' + opts, {headers});
     if (r.status === 401) throw {auth: true};
     if (r.ok) {
       const j = await r.json();
@@ -1258,48 +1325,73 @@ window.ggApp = (function () {
       if (r.status === 403) throw new Error(primero || 'Google Sheets refused the request (403)');
       await Promise.all(ids.map(async (id) => {
         try {
-          const r1 = await fetch(base + '/values/' + encodeURIComponent(C.rangos[id]) + '?' + opts, {headers});
+          const r1 = await pedir(base + '/values/' + encodeURIComponent(C.rangos[id]) + '?' + opts, {headers});
           if (r1.status === 401) throw {auth: true};
-          const j1 = await r1.json();
+          if (r1.status === 429 || r1.status >= 500) throw {pasajero: true};
+          const j1 = await r1.json().catch(() => { throw {pasajero: true}; });   // an answer cut halfway
           if (!r1.ok) throw new Error((j1.error && j1.error.message) || ('HTTP ' + r1.status));
           sets[id] = forma(id, j1.values);
-        } catch (e) { if (e && e.auth) throw e; errores[id] = e.message || String(e); }
+        } catch (e) {
+          if (e && e.auth) throw e;
+          // Google is failing or the signal dropped: not this range's fault
+          if (e && (e.pasajero || e.sinSenal)) pasajero = true; else errores[id] = e.message || String(e);
+        }
       }));
     }
-    return {sets, errores, leido: ahora()};
+    return {sets, errores, leido: ahora(), pasajero};
   }
   let leyendo = false, otraVez = false;   // otraVez: someone asked for a reload during a read
   async function cargar() {
     const token = tokenGuardado();
-    if (!token) { irAGoogle(true); return; }
+    if (!token) { conectar(true); return; }
     if (leyendo) { otraVez = true; return; }
     leyendo = true; otraVez = false;
+    const mia = sesion;
     document.documentElement.classList.add('gg-leyendo');
     try {
-      const d = await leerGestor(token);
+      const {pasajero, ...d} = await leerGestor(token);
+      if (mia !== sesion) return;          // signed out meanwhile: save and show nothing
+      if (pasajero) {
+        // All the last numbers rather than some new and some old; with none saved, the ones that did arrive
+        if (!dash.leido && !leerCache() && Object.keys(d.sets).length) dash.cargar(d);
+        mostrarGuardado({aviso: 'google'});
+        return;
+      }
       if (!Object.keys(d.errores).length) LS.set('gg-cache', JSON.stringify(d));
       dash.cargar(d);
     } catch (e) {
-      if (e && e.auth) { LS.del('gg-token'); irAGoogle(true); return; }
+      if (mia !== sesion) return;
+      if (e && e.auth) { LS.del('gg-token'); conectar(true); return; }
       // No connection or the API refused: keep what this device last saw and say so
-      const cache = JSON.parse(LS.get('gg-cache') || 'null');
-      dash.cargar({sets: cache ? cache.sets : {}, errores: {conexion: (e && e.message) || String(e)}, leido: cache ? cache.leido : null});
+      mostrarGuardado(e && e.sinSenal ? {aviso: 'senal'} : {aviso: 'conexion', detalle: (e && e.message) || String(e)});
     } finally {
       leyendo = false;
       document.documentElement.classList.remove('gg-leyendo');
+      if (otraVez && mia === sesion) setTimeout(cargar);
     }
-    if (otraVez) cargar();
   }
   function salir() {
     const panel = document.getElementById('gg-ajustes-panel');
     if (panel && panel.open) panel.close();
     const token = tokenGuardado();
     if (token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(token), {method: 'POST', mode: 'no-cors'}).catch(() => {});
-    ['gg-token', 'gg-entro', 'gg-cache', 'gg-intentos'].forEach(LS.del);
+    ['gg-token', 'gg-cache', 'gg-intentos', 'gg-state', 'gg-entro'].forEach(LS.del);   // gg-entro last: it tells the other tabs
+    olvidar();
+  }
+  // Takes everything off this tab: the numbers, the form and any read still on its way
+  function olvidar() {
+    sesion++;
+    if (window.ggEntry) window.ggEntry.descartar();
+    dash.cargar({});
     mostrarLogin();
   }
   function iniciar() {
-    document.querySelectorAll('#gg-entrar, [data-entrar]').forEach((b) => b.addEventListener('click', () => irAGoogle(false)));
+    document.querySelectorAll('#gg-entrar, [data-entrar]').forEach((b) => b.addEventListener('click', () => conectar(false)));
+    document.querySelectorAll('[data-borrar]').forEach((b) => b.addEventListener('click', salir));
+    // The notice is redrawn all the time, so its button is heard from the page
+    document.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('[data-reconectar]')) conectar(false); });
+    // Signed out in another tab (key null = everything deleted): this one too
+    window.addEventListener('storage', (ev) => { if ((ev.key === 'gg-entro' || ev.key === null) && !LS.get('gg-entro')) olvidar(); });
     document.querySelectorAll('#gg-refresh, [data-refresh]').forEach((b) => b.addEventListener('click', (ev) => { ev.preventDefault(); cargar(); }));
     document.getElementById('gg-salir').addEventListener('click', (ev) => { ev.preventDefault(); salir(); });
     document.addEventListener('visibilitychange', () => {
@@ -1307,19 +1399,27 @@ window.ggApp = (function () {
       if (document.visibilityState === 'visible' && !raiz().classList.contains('is-out') && dash.leido) cargar();
     });
     const h = leerHash();
-    if (h && h.error) { dash.todo(); mostrarLogin(h.error); return; }
+    const cache = leerCache();
+    if (h && h.error) {
+      if (cache && PIDE_ENTRAR.includes(h.error)) { mostrarApp(); mostrarGuardado({aviso: 'vencida'}); return; }
+      dash.todo(); mostrarLogin(h.error); return;
+    }
     if (tokenGuardado()) {
       mostrarApp();
-      const cache = JSON.parse(LS.get('gg-cache') || 'null');
       if (cache) dash.cargar(cache); else dash.todo();
+      if (window.ggEntry) window.ggEntry.recuperar();     // what you were typing when the session ended
       cargar();
       return;
     }
-    if (LS.get('gg-entro') === '1') { irAGoogle(true); return; }
+    if (LS.get('gg-entro') === '1') {
+      if (cache) dash.cargar(cache); else dash.todo();    // the saved numbers first, then the session
+      conectar(true);
+      return;
+    }
     dash.todo();
     mostrarLogin();
   }
-  return {iniciar, cargar, token: tokenGuardado, entrar: () => irAGoogle(false)};
+  return {iniciar, cargar, token: tokenGuardado, entrar: () => conectar(false)};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
@@ -1702,18 +1802,36 @@ dash.draw('leido', (el) => {
   el.textContent = gg.lang() === 'es' ? 'Datos al ' + l.fecha + ', ' + l.hora : 'Data as of ' + l.hora + ', ' + l.fecha;
 });
 
+// Days between the last photo in portfolio history and the last read (not today: an old cache without
+// signal says nothing about the photos). 0 if it can't be told
+function diasSinFoto() {
+  const h = dash.data('historial'), l = dash.leido;
+  if (h.status !== 'ok' || !l) return 0;
+  const ultima = h.data.filter((r) => typeof r['value (USD)'] === 'number').map((r) => String(r['date'])).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop();
+  return ultima ? Math.round((Date.parse(l.fecha.split('/').reverse().join('-')) - Date.parse(ultima)) / 86400000) : 0;
+}
 dash.draw('alerta', (p) => {
-  const e = dash.errores || {};
-  if (e.conexion) {
+  const e = dash.errores || {}, es = gg.lang() === 'es';
+  if (e.aviso) {
+    const que = {
+      senal: es ? 'Sin conexión.' : 'No connection.',
+      google: es ? 'Google no responde bien en este momento.' : 'Google isn’t answering well right now.',
+      vencida: es ? 'Se venció la sesión.' : 'Your session expired.',
+      conexion: (es ? 'No se pudo leer gestor' : 'Couldn’t read gestor') + ' (' + e.detalle + ').'
+    }[e.aviso];
     p.hidden = false;
-    p.textContent = (gg.lang() === 'es'
-      ? 'No se pudo leer gestor ahora; ves lo último que guardó este dispositivo. '
-      : 'Couldn’t read gestor right now; you’re seeing what this device saved last time. ') + '(' + e.conexion + ')';
+    p.textContent = que + (dash.leido ? (es ? ' Ves los últimos datos leídos. ' : ' You’re seeing the last data read. ') : ' ');
+    if (!ggApp.token()) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'gg-link'; b.dataset.reconectar = ''; b.textContent = es ? 'Reconectar' : 'Reconnect';
+      p.append(b);
+    }
     return;
   }
-  const ids = Object.keys(e);
-  p.hidden = !ids.length;
-  if (!ids.length) { p.textContent = ''; return; }
+  const ids = Object.keys(e), dias = ids.length ? 0 : diasSinFoto();
+  p.hidden = !ids.length && dias < 2;
+  if (p.hidden) { p.textContent = ''; return; }
+  if (!ids.length) { p.textContent = es ? 'Última foto del portafolio: hace ' + dias + ' días.' : 'Last portfolio photo: ' + dias + ' days ago.'; return; }
   const detalle = ids.map((i) => i + ': ' + e[i]).join(' · ');
   p.textContent = (gg.lang() === 'es'
     ? 'No se pudo leer parte de gestor. Revisá que las pestañas y los rangos no se hayan movido. '

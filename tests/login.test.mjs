@@ -62,10 +62,11 @@ test('a token never counts as valid for more than 3600 s', () => {
   assert.ok(left > 3590 && left <= 3600, `${left} s left`);
 });
 
-test('each trip to Google uses a new random UUID as state', () => {
+test('each trip to Google uses a new random UUID as state', async () => {
   comeBack('', null);
   const w = dom.window, seen = [];
-  for (let i = 0; i < 2; i++) { w.ggApp.entrar(); seen.push(w.localStorage.getItem('gg-state')); }
+  w.fetch = async () => ({});                 // Google answers: there is signal
+  for (let i = 0; i < 2; i++) { await w.ggApp.entrar(); seen.push(w.localStorage.getItem('gg-state')); }
   for (const s of seen) assert.match(s, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.notEqual(seen[0], seen[1]);
 });
