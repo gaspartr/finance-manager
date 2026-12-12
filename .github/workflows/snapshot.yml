@@ -1,64 +1,51 @@
 # Saves the day's portfolio snapshot in gestor, then rewrites the analytics tab (Python, see analytics/).
 name: Portfolio snapshot
+run-name: Portfolio snapshot (${{ inputs.auto && 'clock' || 'by hand' }})
 
 on:
   # Started by the Apps Script clock in gestor (reloj.gs), which sends auto=true at
-  # 07, 12, 18 and 23 h Buenos Aires plus a backup a few minutes later. GitHub's own
+  # 07, 12, 18 and 23 h Buenos Aires plus a backup about half an hour later. Every run
+  # saves: the snapshot overwrites the same day's row, so running twice does no harm. GitHub's own
   # schedule never fired for this repository, so there is no cron here.
-  # The "Run workflow" button also works (auto=false, always runs).
+  # The "Run workflow" button also works (auto=false).
   workflow_dispatch:
     inputs:
       auto:
-        description: "Started by the Apps Script clock (skip if a run already succeeded in the last 30 minutes)"
+        description: "Started by the Apps Script clock (only changes the name of the run)"
         type: boolean
         default: false
 
 permissions:
   contents: read
-  actions: read            # to look at earlier runs
 
+# One at a time: two runs never write together
 concurrency:
   group: snapshot
   cancel-in-progress: false
 
 jobs:
-  # Skips an automatic run when another run already succeeded in the last 30 minutes.
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      skip: ${{ steps.recent.outputs.skip }}
-    steps:
-      - id: recent
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "${{ inputs.auto }}" != "true" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          done=$(gh api "repos/${{ github.repository }}/actions/workflows/snapshot.yml/runs?status=success&per_page=10" --jq '[.workflow_runs[] | select((now - (.created_at | fromdateiso8601)) < 1800)] | length')
-          echo "Successful runs in the last 30 minutes: $done"
-          if [ "$done" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
-
   snapshot:
-    needs: check
-    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
         working-directory: analytics
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: analytics/requirements.txt
 
       - name: Install
-        run: pip install -r requirements.txt
+        run: 'pip install --require-hashes --only-binary :all: -r requirements.txt'
 
-      # The logs of a public repository are public: the script prints no amounts.
+      # The logs of a public repository are public: the script prints no amounts, and errors show
+      # only their type. Prices still loading: 3 retries, one per minute, then the run fails.
       - name: Save today's snapshot
         env:
           GESTOR_SPREADSHEET_ID: ${{ secrets.GESTOR_SPREADSHEET_ID }}

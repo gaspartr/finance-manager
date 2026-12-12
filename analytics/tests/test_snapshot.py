@@ -97,7 +97,7 @@ def test_take_snapshot_writes_one_row():
 
 
 def test_take_snapshot_writes_nothing_when_skipped():
-    gateway = FakeGateway({config.TOTALS_RANGE: [["value (USD)", "#N/A"]], config.FX_RANGE: FX})
+    gateway = FakeGateway({config.TOTALS_RANGE: [["value (USD)", "#N/A"], ["net invested (USD)", 1400.0]], config.FX_RANGE: FX})
     assert take_snapshot(gateway, DAY) is None
     assert gateway.writes == []
 

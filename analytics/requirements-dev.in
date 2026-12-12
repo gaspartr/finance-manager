@@ -1,0 +1,4 @@
+# For development and the test workflow (see requirements.in to regenerate requirements-dev.txt)
+-r requirements.in
+-c requirements.txt
+pytest>=9.0.3,<10

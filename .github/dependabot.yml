@@ -1,0 +1,22 @@
+# Weekly pull requests with new versions, once they have been out for 7 days (a bad release is
+# usually caught sooner). Security fixes don't wait. Merge one only if its tests are green.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /analytics
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

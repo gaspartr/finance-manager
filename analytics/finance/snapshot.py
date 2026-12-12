@@ -18,6 +18,8 @@ from . import config
 from .sheets import Grid, SheetsGateway
 
 SHEETS_EPOCH = date(1899, 12, 30)  # day 0 for Google Sheets dates
+VALUE_LABEL = "value (USD)"
+INVESTED_LABEL = "net invested (USD)"
 
 
 def to_serial(day: date) -> int:
@@ -52,6 +54,10 @@ def parse_pairs(grid: Grid) -> dict[str, Any]:
     return pairs
 
 
+class MissingLabel(RuntimeError):
+    """A total isn't in gestor under the name we look for: waiting won't fix it. Its message is safe to print."""
+
+
 @dataclass(frozen=True)
 class Snapshot:
     """One day of the portfolio."""
@@ -77,11 +83,15 @@ def build_snapshot(totals: Grid, fx: Grid, day: date) -> Snapshot | None:
     """Read the portfolio totals; None if the values aren't numbers yet.
 
     That happens while GOOGLEFINANCE is still loading (#N/A, "Loading..."): better
-    to skip a night than to save a wrong value.
+    to save nothing than to save a wrong value. A label that isn't there at all is
+    another problem (it was renamed, or the block moved), so it raises MissingLabel.
     """
     pairs = parse_pairs(totals)
-    value = _number(pairs.get("value (USD)"))
-    invested = _number(pairs.get("net invested (USD)"))
+    missing = [label for label in (VALUE_LABEL, INVESTED_LABEL) if label not in pairs]
+    if missing:
+        raise MissingLabel("missing in " + config.TOTALS_RANGE + ": " + ", ".join(f"'{label}'" for label in missing))
+    value = _number(pairs[VALUE_LABEL])
+    invested = _number(pairs[INVESTED_LABEL])
     if value is None or invested is None:
         return None
     fx_rate = _number(fx[0][0]) if fx and fx[0] else None
@@ -105,7 +115,7 @@ def target_row(dates: Grid, day: date, first_row: int = config.FIRST_DATA_ROW) -
 
 
 def take_snapshot(gateway: SheetsGateway, day: date) -> int | None:
-    """Read gestor, write today's row and return its number (None if skipped)."""
+    """Read gestor, write today's row and return its number (None if prices aren't ready)."""
     totals, fx, dates = gateway.read([config.TOTALS_RANGE, config.FX_RANGE, config.HISTORY_DATES_RANGE])
     snapshot = build_snapshot(totals, fx, day)
     if snapshot is None:

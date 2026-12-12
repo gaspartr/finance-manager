@@ -1,17 +1,43 @@
 """Command line: `python -m finance snapshot` and `python -m finance analytics`.
 
 The repository is public, and so are the GitHub Actions logs: these commands
-never print amounts, only what they did.
+never print amounts, only what they did. An error shows its type, not its text:
+libraries may put the spreadsheet id or cell contents in it.
+
+Exit code 0 means it was done; anything else turns the run red.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+import time
+from datetime import date
 
 from . import config
-from .sheets import GspreadGateway
-from .snapshot import take_snapshot, today_in_gestor
+from .sheets import GspreadGateway, SheetsGateway
+from .snapshot import MissingLabel, take_snapshot, today_in_gestor
+
+PRICE_RETRIES = 3       # after the first try
+PRICE_WAIT_SECONDS = 60
+
+
+def describe(exc: Exception) -> str:
+    """An error for a public log: its type and, if Google answered, the HTTP code."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return type(exc).__name__ + (f" (HTTP {status})" if status else "")
+
+
+def snapshot_when_ready(gateway: SheetsGateway, day: date) -> int | None:
+    """Save the snapshot, waiting for prices that are still loading. None if they never load."""
+    for attempt in range(PRICE_RETRIES + 1):
+        if attempt:
+            print(f"Prices still loading: retry {attempt} of {PRICE_RETRIES} in {PRICE_WAIT_SECONDS} s.", flush=True)
+            time.sleep(PRICE_WAIT_SECONDS)
+        row = take_snapshot(gateway, day)
+        if row is not None:
+            return row
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,19 +52,30 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as exc:
         print(f"Can't start: {exc}", file=sys.stderr)
         return 2
-    gateway = GspreadGateway(settings.spreadsheet_id, settings.service_account_info)
 
+    try:
+        return run(args.command, GspreadGateway(settings.spreadsheet_id, settings.service_account_info))
+    except MissingLabel as exc:  # our own message: names a label, never a value
+        print(f"Error: {exc}. Was it renamed or moved in gestor?", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001 - whatever it is, the public log gets only its type
+        print(f"Error: {args.command} failed with {describe(exc)}.", file=sys.stderr)
+    return 1
+
+
+def run(command: str, gateway: SheetsGateway) -> int:
+    """Do one command and return the exit code."""
     day = today_in_gestor()
 
-    if args.command == "snapshot":
-        row = take_snapshot(gateway, day)
+    if command == "snapshot":
+        row = snapshot_when_ready(gateway, day)
         if row is None:
-            print(f"Skipped {day:%d/%m/%Y}: the portfolio value isn't a number yet (prices still loading).")
-        else:
-            print(f"Snapshot for {day:%d/%m/%Y} saved in row {row} of '{config.SNAPSHOT_SHEET}'.")
+            print(f"Error: the portfolio value for {day:%d/%m/%Y} isn't a number (prices still loading); "
+                  "nothing was saved.", file=sys.stderr)
+            return 1
+        print(f"Snapshot for {day:%d/%m/%Y} saved in row {row} of '{config.SNAPSHOT_SHEET}'.")
         return 0
 
-    if args.command == "analytics":
+    if command == "analytics":
         from .analytics import update_analytics  # here, so the snapshot never depends on pandas
         counts = update_analytics(gateway, day)
         print(f"'{config.ANALYTICS_SHEET}' updated from {counts['snapshots']} snapshots: "

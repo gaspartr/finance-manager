@@ -45,7 +45,7 @@ Design choices:
 - **I/O kept at the edge.** `snapshot.py` works with plain lists and gets the spreadsheet
   through a small `SheetsGateway` protocol, so the tests swap in a fake and run in milliseconds.
 - **Idempotent.** Running twice on the same day overwrites that day's row instead of adding one.
-- **Fails safe.** If prices are still loading (`#N/A`), it skips the run rather than saving a wrong value.
+- **Fails safe.** If prices are still loading (`#N/A`), it retries for three minutes and then fails in red, rather than saving a wrong value.
 - **Time zone aware.** "Today" is today in Buenos Aires, not on the server.
 - **Two returns.** Time-weighted (how good the investments are) and money-weighted (how my money did, like XIRR); per-year figures only after a full year.
 
@@ -53,7 +53,7 @@ Run it locally:
 
 ```bash
 cd analytics
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.in     # on Windows or Mac; the .txt files are the exact Linux versions CI installs
 python -m pytest                      # tests
 export GESTOR_SPREADSHEET_ID=...      # the spreadsheet id
 export GOOGLE_SERVICE_ACCOUNT_JSON="$(cat key.json)"
