@@ -36,6 +36,9 @@
       taken: 'another entry took that row at the same time. Tap Save again to use the next one.',
       full: 'the log is full (last row: {n}). Make room in gestor first.',
       landed: 'the first try did get saved, in row {n} of {s}. Close this form and check it there.',
+      back: 'Back', cur: 'Currency', stepOf: 'Step {n} of {m}', most: 'most used',
+      leaveAsk: 'Discard this entry?', leaveEdit: 'Discard the changes?', leaveNote: 'What you typed has not been saved.', stay: 'Keep editing', leave: 'Discard',
+      pay: {},         // gestor's own words are already English
       del: 'Delete', delAsk: 'Delete this entry?', delNote: 'Its row in gestor is left empty.', keep: 'Cancel', deleting: 'Deleting…', deleted: 'Deleted from gestor ✓',
       delError: "Couldn't delete: ", delMaybe: ' It may have been deleted anyway: tap Delete again and the app checks first.',
       delChanged: 'this row changed in gestor since you opened it. Refresh the data and try again.'},
@@ -58,6 +61,10 @@
       taken: 'otra carga ocupó esa fila al mismo tiempo. Tocá Guardar de nuevo para usar la siguiente.',
       full: 'la carga está llena (última fila: {n}). Primero hacé lugar en gestor.',
       landed: 'el primer intento sí se guardó, en la fila {n} de {s}. Cerrá este formulario y revisalo ahí.',
+      back: 'Atrás', cur: 'Moneda', stepOf: 'Paso {n} de {m}', most: 'más usado',
+      leaveAsk: '¿Descartar este registro?', leaveEdit: '¿Descartar los cambios?', leaveNote: 'Lo que escribiste no se guardó.', stay: 'Seguir editando', leave: 'Descartar',
+      // Only what you read: gestor keeps the English value
+      pay: {cash: 'Efectivo', transfer: 'Transferencia', 'debit card': 'Tarjeta de débito', 'credit card': 'Tarjeta de crédito'},
       del: 'Borrar', delAsk: '¿Borrar este registro?', delNote: 'Su fila en gestor queda vacía.', keep: 'Cancelar', deleting: 'Borrando…', deleted: 'Borrado de gestor ✓',
       delError: 'No se pudo borrar: ', delMaybe: ' Puede que igual se haya borrado: tocá Borrar de nuevo y la app lo revisa antes.',
       delChanged: 'esta fila cambió en gestor desde que la abriste. Actualizá los datos y probá de nuevo.'}
@@ -237,6 +244,7 @@
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
     desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', fx: '', busy: false, error: null, needScope: false, step: 0,
     loading: false,
+    leaving: false,    // the "Discard this entry?" screen is up
     asking: false,     // the "Delete this entry?" screen is up
     erasing: false,    // a delete was sent: from then on, finding the row empty means it worked
     edit: null,        // {row, values, orig} of the log row being edited; orig = the form as it was filled from it
@@ -277,11 +285,22 @@
     const n = numOf(st, k), ref = lastRate();
     return n > 0 && (ref ? n < ref / 2 || n > ref * 2 : n < 100) ? t('oddRate') : '';
   }
-  const opt = (field, value, label, extra = '') => '<button type="button" class="gg-f-opt" data-set="' + field + '" data-value="' + esc(value) + '" aria-pressed="' + (st[field] === value) + '"' + extra + '>' + esc(label) + '</button>';
-  const label = (k) => '<p class="gg-f-label">' + esc(t(k)) + '</p>';
-  const numLine = (k) => '<p class="gg-f-note gg-f-hint" data-num="' + k + '"></p>';
-  const warnLine = (k) => '<p class="gg-f-note gg-f-hint gg-f-warn" data-warn="' + k + '"></p>';
-  const fxField = () => label('fx') + '<input class="gg-f-input" inputmode="decimal" data-input="fx" value="' + esc(st.fx) + '">' + numLine('fx') + warnLine('fx');
+  const opt = (field, value, label, extra = '', most = false) => '<button type="button" class="gg-f-opt" data-set="' + field + '" data-value="' + esc(value) + '" aria-pressed="' + (st[field] === value) + '"' + extra + '>' + esc(label) + (most ? '<span class="gg-f-most">' + esc(t('most')) + '</span>' : '') + '</button>';
+  // Every field: its label, the input, and the lines under it that explain it (read along with it)
+  const LINES = {num: 'gg-f-hint', warn: 'gg-f-hint gg-f-warn'};
+  const line = (kind, k) => '<p class="gg-f-note ' + LINES[kind] + '" id="gg-f-' + kind + '-' + k + '" data-' + kind + '="' + k + '"></p>';
+  const label = (k, text) => '<label class="gg-f-label" for="gg-f-' + k + '">' + esc(t(text || k)) + '</label>';
+  const input = (k, lines = [], attrs = ' inputmode="decimal"', cls = '') => '<input class="gg-f-input' + cls + '" id="gg-f-' + k + '" data-input="' + k + '"' + attrs +
+    (lines.length ? ' aria-describedby="' + lines.map((l) => 'gg-f-' + l + '-' + k).join(' ') + '"' : '') + ' value="' + esc(st[k]) + '">';
+  const field = (k, text, lines = [], attrs) => label(k, text) + input(k, lines, attrs) + lines.map((l) => line(l, k)).join('');
+  // A set of buttons to choose from, named by the text above it
+  const group = (k, html, cls = '') => '<p class="gg-f-label" id="gg-f-g-' + k + '">' + esc(t(k)) + '</p><div class="gg-f-opts' + cls + '" role="group" aria-labelledby="gg-f-g-' + k + '">' + html + '</div>';
+  const currencies = (f, list) => list.map((c) => '<button class="gg-lang-btn" type="button" data-set="' + f + '" data-value="' + c + '" aria-pressed="' + (st[f] === c) + '">' + c + '</button>').join('');
+  // Options from least to most used; the last one is marked when it clearly wins
+  function ranked(f, items, counts, extra, key = (x) => x, text = key) {
+    const list = leastUsedFirst(items, counts, key), n = (i) => (list[i] === undefined ? 0 : counts[key(list[i])] || 0), last = list.length - 1;
+    return list.map((x, i) => opt(f, key(x), text(x), extra, i === last && n(last) > n(last - 1))).join('');
+  }
 
   // The form goes step by step, like a survey: each choice moves on by itself
   function steps() {
@@ -290,54 +309,74 @@
   }
   const stepDone = (step) => (step === 'start' ? !!st.date && !!st.kind : step === 'category' ? !!st.category : true);
   function body() {
-    if (!lists || st.loading) {
-      const act = st.needScope ? 'signin' : st.error && !st.noDraft ? 'retry' : null;
-      return '<p class="gg-f-note" role="status">' + esc(st.error || t('loading')) + '</p>' +
+    if (!lists || st.loading || st.noDraft) {
+      const act = st.needScope ? 'signin' : st.noDraft ? 'close' : st.error ? 'retry' : null;
+      return '<p class="gg-f-note" role="status" tabindex="-1">' + esc(st.error || t('loading')) + '</p>' +
         (act ? '<button type="button" class="gg-btn gg-f-save" data-act="' + act + '">' + esc(t(act)) + '</button>' : '');
     }
+    if (st.leaving) return leaveBody();
     if (st.asking) return askBody();
     const all = steps(), step = all[st.step];
-    let h = '<p class="gg-f-progress">' + (st.step + 1) + ' / ' + all.length + '</p>';
+    let h = '<div class="gg-f-segs" aria-hidden="true">' + all.map((_, i) => '<span' + (i <= st.step ? ' class="is-on"' : '') + '></span>').join('') + '</div>' +
+      '<p class="gg-f-progress"><span class="gg-sr">' + esc(t('stepOf').replace('{n}', st.step + 1).replace('{m}', all.length)) + '</span><span class="gg-f-count" aria-hidden="true">' + (st.step + 1) + ' / ' + all.length + '</span><span class="gg-f-path">' + esc(path(all)) + '</span></p>';
     if (step === 'start') {
-      h += label(st.mode === 'inv' ? 'notes' : 'desc') + '<input class="gg-f-input" data-input="desc" value="' + esc(st.desc) + '">';
-      h += label('date') + '<input class="gg-f-input" type="date" data-input="date" value="' + esc(st.date) + '">' + warnLine('date');
+      h += field('desc', st.mode === 'inv' ? 'notes' : 'desc', [], '');
+      h += field('date', 'date', ['warn'], ' type="date"');
       // Editing keeps the entry in its own sheet: a saving can't turn into a trade
       const kinds = st.edit ? (st.kind === 'saving' ? ['saving'] : ['income', 'expense']) : st.mode === 'inv' ? ['investment', 'saving'] : ['income', 'expense'];
-      h += label('type') + '<div class="gg-f-opts">' + kinds.map((k) => opt('kind', k, t(k), ' data-next')).join('') + '</div>';
+      h += group('type', kinds.map((k) => opt('kind', k, t(k), ' data-next')).join(''));
     } else if (step === 'category') {
-      const cats = leastUsedFirst(lists[st.kind], usage('movimientos', 'category'), (c) => c.name);
-      h += label('category') + (cats.length ? '<div class="gg-f-opts">' + cats.map((c) => opt('category', c.name, c.name, ' data-next')).join('') + '</div>' : '<p class="gg-f-note">' + esc(t('noCats')) + '</p>');
+      const cats = lists[st.kind];
+      h += cats.length ? group('category', ranked('category', cats, usage('movimientos', 'category'), ' data-next', (c) => c.name)) : '<p class="gg-f-note">' + esc(t('noCats')) + '</p>';
     } else if (step === 'side') {
-      h += label('side') + '<div class="gg-f-opts">' + opt('side', 'buy', t('buy'), ' data-next') + opt('side', 'sell', t('sell'), ' data-next') + '</div>';
+      h += group('side', opt('side', 'buy', t('buy'), ' data-next') + opt('side', 'sell', t('sell'), ' data-next'));
     } else if (step === 'asset') {
-      h += label('asset') + '<div class="gg-f-opts is-grid">' + leastUsedFirst(lists.assets, usage('operaciones', 'asset')).map((a) => opt('asset', a, a, ' data-next')).join('') + '</div>';
+      h += group('asset', ranked('asset', lists.assets, usage('operaciones', 'asset'), ' data-next'), ' is-grid');
     } else if (step === 'trade') {
-      h += label('qty') + '<input class="gg-f-input" inputmode="decimal" data-input="qty" value="' + esc(st.qty) + '">' + numLine('qty');
+      h += field('qty', 'qty', ['num']);
       // Investments are in dollars unless you switch to pesos (then the CCL turns it into dollars)
-      h += label('paidIn') + '<div class="gg-lang" role="group" aria-label="Currency">' + ['USD', 'ARS'].map((c) => '<button class="gg-lang-btn" type="button" data-set="invCur" data-value="' + c + '" aria-pressed="' + (st.invCur === c) + '">' + c + '</button>').join('') + '</div>';
-      h += label(st.invCur === 'USD' ? 'paidUsd' : 'paid') + '<input class="gg-f-input" inputmode="decimal" data-input="paid" value="' + esc(st.paid) + '">' + numLine('paid');
-      if (st.invCur === 'USD') h += fxField();
-      if (st.invCur === 'ARS') {
-        h += label('ccl') + '<input class="gg-f-input" inputmode="decimal" data-input="ccl" value="' + esc(st.ccl) + '">' + numLine('ccl') + warnLine('ccl');
-        h += '<p class="gg-f-note" data-total></p>';
-      }
+      h += '<p class="gg-f-label" id="gg-f-g-paidIn">' + esc(t('paidIn')) + '</p><div class="gg-lang gg-f-cur" role="group" aria-labelledby="gg-f-g-paidIn">' + currencies('invCur', ['USD', 'ARS']) + '</div>';
+      h += field('paid', st.invCur === 'USD' ? 'paidUsd' : 'paid', ['num']);
+      if (st.invCur === 'USD') h += field('fx', 'fx', ['num', 'warn']);
+      else h += field('ccl', 'ccl', ['num', 'warn']) + '<p class="gg-f-note" data-total></p>';
     } else if (step === 'money') {
-      h += label('amount') + '<input class="gg-f-input is-amount" inputmode="decimal" data-input="amount" placeholder="0" value="' + esc(st.amount) + '">' + numLine('amount');
-      h += '<div class="gg-lang gg-f-cur" role="group" aria-label="Currency">' + ['ARS', 'USD'].map((c) => '<button class="gg-lang-btn" type="button" data-set="currency" data-value="' + c + '" aria-pressed="' + (st.currency === c) + '">' + c + '</button>').join('') + '</div>';
-      if (st.currency === 'USD') h += fxField();
-      if (st.kind === 'expense') {
-        h += label('payment') + '<div class="gg-f-opts">' + leastUsedFirst(PAYMENTS, usage('movimientos', 'payment method')).map((p) => opt('payment', p, p)).join('') + '</div>';
-      } else {
-        h += '<p class="gg-f-note">' + esc(t(st.kind === 'income' ? 'paidBy' : 'savedBy')) + '</p>';
-      }
+      // Dusk puts the currency beside the amount; Volt, under it
+      h += label('amount') + '<div class="gg-f-amt">' + input('amount', ['num'], ' inputmode="decimal" placeholder="0"', ' is-amount') + line('num', 'amount') +
+        '<span class="gg-sr" id="gg-f-g-cur">' + esc(t('cur')) + '</span><div class="gg-lang gg-f-cur" role="group" aria-labelledby="gg-f-g-cur">' + currencies('currency', ['ARS', 'USD']) + '</div></div>';
+      if (st.currency === 'USD') h += field('fx', 'fx', ['num', 'warn']);
+      if (st.kind === 'expense') h += group('payment', ranked('payment', PAYMENTS, usage('movimientos', 'payment method'), '', undefined, (p) => t('pay')[p] || p));
+      else h += '<p class="gg-f-note">' + esc(t(st.kind === 'income' ? 'paidBy' : 'savedBy')) + '</p>';
     }
-    if (st.error) h += '<p class="gg-f-err" role="alert">' + esc(st.error) + '</p>';
+    if (st.error) h += '<p class="gg-f-err" role="alert" tabindex="-1">' + esc(st.error) + '</p>';
     if (st.needScope) h += '<button type="button" class="gg-btn gg-f-save" data-act="signin">' + esc(t('signin')) + '</button>';
-    else if (st.step === all.length - 1) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button><p class="gg-f-note gg-f-hint" data-missing></p>';
+    else if (st.step === all.length - 1) h += '<button type="button" class="gg-btn gg-f-save" data-act="save"' + (valid() && !st.busy ? '' : ' disabled') + '>' + esc(t(st.busy ? 'saving_' : 'save')) + '</button><p class="gg-f-note gg-f-hint" role="status" data-missing></p>';
     // Editing: everything is already chosen, so each step can move on without picking again
     else if (st.edit) h += '<button type="button" class="gg-btn gg-f-save" data-act="next"' + (stepDone(step) ? '' : ' disabled') + '>' + esc(t('next')) + '</button>';
     return h;
   }
+  // What was chosen in the steps already done: " · expense › food"
+  function path(all) {
+    const done = (s) => all.indexOf(s) > -1 && all.indexOf(s) < st.step;
+    const trade = [done('side') && st.side && t(st.side), done('asset') && st.asset].filter(Boolean);
+    const p = (trade.length ? trade : [done('start') && st.kind && t(st.kind), done('category') && st.category]).filter(Boolean);
+    return p.length ? ' · ' + p.map((x, i) => (x === st.category || x === st.asset ? x : x.toLowerCase())).join(' › ') : '';
+  }
+  const leaveBody = () => '<p class="gg-f-note">' + esc(t('leaveNote')) + '</p>' +
+    '<button type="button" class="gg-btn gg-f-save is-bad" data-act="leave">' + esc(t('leave')) + '</button>' +
+    '<button type="button" class="gg-f-opt gg-f-keep" data-act="stay">' + esc(t('stay')) + '</button>';
+  // Is there anything to lose? The type alone isn't: it's one tap
+  function dirty() {
+    if (st.noDraft || st.loading) return false;
+    const was = (st.edit && st.edit.orig) || fresh(st.mode), skip = st.edit ? [] : ['kind'];
+    if (!st.edit && st.kind === 'saving' && lists && lists.saving.length === 1) skip.push('category');   // filled by the app
+    return FIELDS.some((k) => !skip.includes(k) && text(st[k]) !== text(was[k]));
+  }
+  // ✕, Escape, a tap outside and Android's back all come here
+  function tryClose() {
+    if (!st || st.busy) return;
+    if (st.leaving) leaving(false); else if (dirty()) leaving(true); else close();
+  }
+  function leaving(on) { st.leaving = on; render(); if (on) sheetEl.querySelector('[data-act="stay"]').focus(); else if (st.asking) sheetEl.querySelector('[data-act="keep"]').focus(); else focusStep(); }
   // "Delete this entry?": the entry as gestor has it, not what may have been typed over it
   function askBody() {
     const v = st.edit.values, cur = text(v[7]) || 'ARS', n = Number(v[2]);
@@ -352,23 +391,38 @@
   }
   function render() {
     if (!sheetEl) return;
-    sheetEl.querySelector('.gg-f-title').textContent = t(st.asking ? 'delAsk' : st.edit ? 'titleEdit' : st.mode === 'inv' ? 'titleInv' : 'title');
-    sheetEl.querySelector('.gg-f-close').setAttribute('aria-label', t('close'));
-    sheetEl.querySelector('.gg-f-back').hidden = !lists || st.loading || st.asking || st.step === 0;
+    const on = document.activeElement, chosen = sheetEl.contains(on) && on.dataset.set ? on.dataset : null;
+    sheetEl.querySelector('.gg-f-title').textContent = t(st.leaving ? (st.edit ? 'leaveEdit' : 'leaveAsk') : st.asking ? 'delAsk' : st.edit || st.noDraft ? 'titleEdit' : st.mode === 'inv' ? 'titleInv' : 'title');
+    const x = sheetEl.querySelector('.gg-f-close'), back = sheetEl.querySelector('.gg-f-back');
+    x.setAttribute('aria-label', t('close')); x.hidden = st.leaving;
+    back.setAttribute('aria-label', t('back')); back.hidden = !lists || st.loading || st.noDraft || st.asking || st.leaving || st.step === 0;
     const bin = sheetEl.querySelector('.gg-f-del');             // only over an entry that was found in the log
-    bin.hidden = !(st.edit && st.edit.values) || st.asking;
+    bin.hidden = !(st.edit && st.edit.values) || st.asking || st.leaving;
     bin.setAttribute('aria-label', t('del')); bin.title = t('del');
     // Saving needs no category choice when gestor has only one saving category
     if (st.kind === 'saving' && lists && lists.saving.length === 1 && !st.category) { st.category = lists.saving[0].name; }
     sheetEl.querySelector('.gg-f-body').innerHTML = body();
     refresh();
+    const again = chosen && [...sheetEl.querySelectorAll('[data-set]')].find((b) => b.dataset.set === chosen.set && b.dataset.value === chosen.value);   // drawn again: the focus stays on the option just chosen
+    if (again) again.focus({preventScroll: true});
+  }
+  // Where the focus goes after a step, or after something failed: to the message if there is one, else to the first control
+  const touch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  function focusStep() {
+    if (!sheetEl) return;
+    const b = sheetEl.querySelector('.gg-f-body');
+    const el = st.error ? b.querySelector('.gg-f-err, [role="status"]')
+      // The first field is optional: on a phone it would only bring up the keyboard over the form
+      : st.step === 0 && touch() ? sheetEl.querySelector('.gg-f-title')
+      : b.querySelector('input, button');
+    (el || sheetEl.querySelector('.gg-f-title')).focus();
   }
   /* The draft: the whole form in sessionStorage, so it survives going to Google and back. It carries the row
      being edited and the unconfirmed save too: without them, saving again could write the entry twice. */
   const DRAFT = 'gg-borrador';
   function keepDraft() {
     if (!st || st.loading || st.noDraft) return;
-    try { sessionStorage.setItem(DRAFT, JSON.stringify(Object.assign({}, st, {busy: false, error: null, needScope: false, asking: false}))); } catch (e) { /* no storage */ }
+    try { sessionStorage.setItem(DRAFT, JSON.stringify(Object.assign({}, st, {busy: false, error: null, needScope: false, asking: false, leaving: false}))); } catch (e) { /* no storage */ }
   }
   function dropDraft() { try { sessionStorage.removeItem(DRAFT); } catch (e) { /* no storage */ } }
   function readDraft() {
@@ -383,6 +437,8 @@
     sheetEl.querySelector('.gg-f-body').inert = st.busy;      // nothing can be changed while it saves
     const b = sheetEl.querySelector('[data-act="save"]');
     if (b) b.disabled = !valid() || st.busy;
+    const amt = sheetEl.querySelector('.is-amount');
+    if (amt) amt.style.setProperty('--gg-len', Math.max(1, amt.value.length));       // Dusk shrinks a long amount to fit
     const miss = sheetEl.querySelector('[data-missing]'), gaps = missing();
     if (miss) miss.textContent = gaps.length ? t('missing') + gaps.map((k) => t(k).split(/ [(]|,/)[0]).join(', ') : '';
     // What the form understood of each number, so "1,500" can't surprise you
@@ -399,13 +455,24 @@
   }
 
   const BIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>';
+  const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+  const CROSS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  let opener = null;      // the button that opened the form: it gets the focus back
+  // A <dialog>: showModal() leaves the page behind out of reach for Tab and the screen reader
   function openSheet() {
-    sheetEl = document.createElement('div');
+    opener = document.activeElement;
+    sheetEl = document.createElement('dialog');
     sheetEl.className = 'gg-sheet-bg';
-    sheetEl.innerHTML = '<div class="gg-sheet" role="dialog" aria-modal="true" aria-labelledby="gg-f-title"><div class="gg-f-head"><button type="button" class="gg-f-back" data-act="back" aria-label="Back" hidden>‹</button><h2 class="gg-f-title" id="gg-f-title"></h2><button type="button" class="gg-f-del" data-act="del" hidden>' + BIN + '</button><button type="button" class="gg-f-close" data-act="close">✕</button></div><div class="gg-f-body"></div></div>';
+    sheetEl.innerHTML = '<div class="gg-sheet"><div class="gg-f-head"><button type="button" class="gg-f-back" data-act="back" hidden>' + CHEVRON + '</button><h2 class="gg-f-title" id="gg-f-title" tabindex="-1"></h2><button type="button" class="gg-f-del" data-act="del" hidden>' + BIN + '</button><button type="button" class="gg-f-close" data-act="close">' + CROSS + '</button></div><div class="gg-f-body"></div></div>';
+    sheetEl.setAttribute('aria-labelledby', 'gg-f-title');
     root().appendChild(sheetEl);
+    const el = sheetEl;
+    el.addEventListener('cancel', (ev) => { ev.preventDefault(); tryClose(); });        // Android's back
+    // The browser may close it without asking (a second back in a row): bring it up again if there is something to lose
+    el.addEventListener('close', () => { if (sheetEl !== el) return; el.showModal(); if (!st.leaving) tryClose(); });
     document.documentElement.classList.add('gg-sheet-open');
     lockPage();
+    el.showModal();
     render();
   }
 
@@ -445,6 +512,7 @@
   }
   const failed = (e, what = 'error') => { st.needScope = !!(e.scope || e.auth); st.error = e.auth ? t('expired') : e.scope ? t('scope') : t(what) + (e.message || e); };
   async function open() {
+    if (sheetEl) return;
     const inv = (document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset;
     st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
     await start();
@@ -453,7 +521,7 @@
     if (!sheetEl) openSheet(); else render();
     const mine = st;
     try { await loadLists(); } catch (e) { if (st !== mine) return; failed(e, 'readError'); }
-    if (st === mine) render();          // unless it was closed while reading
+    if (st === mine) { render(); focusStep(); }          // unless it was closed while reading
   }
   // Opens the form as it was left when the session ended or the page reloaded
   async function recover() {
@@ -465,7 +533,7 @@
   }
   async function signIn() {
     const mine = st;
-    if (await window.ggApp.entrar() === false && st === mine) { st.error = t('offline'); render(); }
+    if (await window.ggApp.entrar() === false && st === mine) { st.error = t('offline'); render(); focusStep(); }
   }
   // r: one row of the movimientos set (📋 transactions L:W), as the tables draw it
   async function edit(r) {
@@ -478,7 +546,7 @@
       const found = await findLogRow(r);
       if (st !== mine) return;                       // closed while reading
       st.loading = false;
-      if (!found || found.ambiguous) { st.error = t(found ? 'ambiguous' : 'notFound'); st.edit = null; st.noDraft = true; st.needScope = false; render(); return; }
+      if (!found || found.ambiguous) { st.error = t(found ? 'ambiguous' : 'notFound'); st.edit = null; st.noDraft = true; st.needScope = false; render(); focusStep(); return; }
       const v = found.values;
       const saving = text(v[3]) !== 'income' && lists.saving.some((c) => c.name === text(v[4]));
       Object.assign(st, {
@@ -489,14 +557,16 @@
       });
       st.edit.orig = fieldsOf(st);
     } catch (e) { if (st !== mine) return; st.loading = false; st.edit = null; st.noDraft = true; failed(e, 'readError'); }
-    render();
+    render(); focusStep();
   }
   function close() {
-    if (sheetEl) sheetEl.remove();
-    sheetEl = null; st = null;
+    const el = sheetEl, from = opener;
+    sheetEl = null; st = null; opener = null;
     dropDraft();
     document.documentElement.classList.remove('gg-sheet-open');
+    if (el) { el.close(); el.remove(); }
     unlockPage();
+    if (el && from && from.isConnected && from !== document.body) from.focus({preventScroll: true});
   }
   function toast(msg) {
     const el = document.createElement('div');
@@ -598,7 +668,7 @@
     } catch (e) {
       form.busy = false;
       failed(e);
-      render();
+      render(); focusStep();
     }
   }
 
@@ -634,7 +704,7 @@
     } catch (e) {
       form.busy = false;
       failed(e, 'delError');
-      render();
+      render(); focusStep();
     }
   }
   function ask(on) {
@@ -661,18 +731,20 @@
       if (pen && !sheetEl) { edit(pen.ggRow); return; }
       if (ev.target.closest('#gg-refresh, [data-refresh]')) lists = null;   // categories and assets may have changed too
       if (!sheetEl || st.busy) return;                                  // while it saves, nothing closes or changes it
-      if (ev.target === sheetEl) { close(); return; }                  // tap outside the sheet
+      if (ev.target === sheetEl) { tryClose(); return; }               // tap outside the sheet
       const b = ev.target.closest('[data-set], [data-act]');
       if (!b || !sheetEl.contains(b)) return;
-      if (b.dataset.act === 'close') close();
+      if (b.dataset.act === 'close') tryClose();
+      else if (b.dataset.act === 'stay') leaving(false);
+      else if (b.dataset.act === 'leave') close();
       else if (b.dataset.act === 'save') save();
       else if (b.dataset.act === 'del') ask(true);
       else if (b.dataset.act === 'keep') ask(false);
       else if (b.dataset.act === 'erase') remove();
       else if (b.dataset.act === 'signin') signIn();
       else if (b.dataset.act === 'retry') { st.error = null; start(); }
-      else if (b.dataset.act === 'next') { if (stepDone(steps()[st.step])) { st.step = Math.min(st.step + 1, steps().length - 1); st.error = null; render(); } }
-      else if (b.dataset.act === 'back') { st.step = Math.max(0, st.step - 1); st.error = null; render(); }
+      else if (b.dataset.act === 'next') { if (stepDone(steps()[st.step])) { st.step = Math.min(st.step + 1, steps().length - 1); st.error = null; render(); focusStep(); } }
+      else if (b.dataset.act === 'back') { st.step = Math.max(0, st.step - 1); st.error = null; render(); focusStep(); }
       else {
         const f = b.dataset.set;
         st[f] = b.dataset.value;
@@ -680,9 +752,7 @@
         st.error = null;
         if (b.hasAttribute('data-next')) st.step = Math.min(st.step + 1, steps().length - 1);
         render();
-        // On the amount step, open the keyboard right away
-        const first = b.hasAttribute('data-next') && sheetEl.querySelector('[data-input="amount"], [data-input="qty"]');
-        if (first) first.focus();
+        if (b.hasAttribute('data-next')) focusStep();      // on the amount step this opens the keyboard right away
       }
     });
     r.addEventListener('input', (ev) => {
@@ -691,30 +761,31 @@
       st[f] = ev.target.value;
       refresh();
     });
-    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sheetEl && !st.busy) close(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sheetEl) { ev.preventDefault(); tryClose(); } });
   }
 
   const css = document.createElement('style');
   css.textContent = [
     '.gg-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50; appearance: none; border: 0; border-radius: 999px; background: var(--gg-naranja); color: var(--gg-on-naranja); font: inherit; font-size: 15px; font-weight: 700; padding: 14px 20px; box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }',
     '.gg.is-out .gg-fab, .gg-sheet-open .gg-fab { display: none; }',
-    '.gg-sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.7); display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; padding-top: max(12px, env(safe-area-inset-top)); overscroll-behavior: contain; touch-action: none; }',
+    '.gg-sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.7); display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; margin: 0; border: 0; padding: max(12px, env(safe-area-inset-top)) 0 0; width: 100%; max-width: none; height: 100%; max-height: none; overflow: hidden; color: inherit; overscroll-behavior: contain; touch-action: none; }',
     // max-height: 100% of the backdrop, which follows the visible area: above the keyboard, under the status bar
     '.gg-sheet { box-sizing: border-box; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }',
     '@media (min-width: 700px) { .gg-sheet-bg { align-items: center; } .gg-sheet { border-radius: 20px; } }',
+    '.gg-sheet-bg::backdrop { background: none; }',
     '.gg-f-head { display: flex; align-items: center; gap: 10px; }',
-    '.gg-f-title { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }',
-    '.gg-f-back { appearance: none; border: 0; background: var(--color-sunk); color: var(--color-fg); width: 36px; height: 36px; border-radius: 999px; font-size: 24px; line-height: 1; cursor: pointer; }',
+    '.gg-f-title:focus, .gg-f-err:focus, .gg-f-note:focus { outline: none; } .gg-f-title { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }',
+    '.gg-f-back, .gg-f-close { appearance: none; display: grid; place-items: center; flex: none; padding: 0; border: 0; background: var(--color-sunk); color: var(--color-fg); width: 44px; height: 44px; border-radius: 999px; cursor: pointer; } .gg-f-back[hidden], .gg-f-close[hidden] { display: none; }',
     '.gg-f-progress { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--gg-naranja); }',
-    '.gg-f-close { appearance: none; border: 0; background: var(--color-sunk); color: var(--color-fg); width: 36px; height: 36px; border-radius: 999px; font-size: 16px; cursor: pointer; }',
-    '.gg-f-del { appearance: none; display: grid; place-items: center; padding: 0; border: 0; background: var(--color-sunk); color: var(--color-bad); width: 36px; height: 36px; border-radius: 999px; cursor: pointer; } .gg-f-del[hidden] { display: none; }',
-    '.gg-f-del:focus-visible, .gg-f-keep:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
+    '.gg-f-segs, .gg-f-path, .gg-f-most { display: none; }',     // only Dusk shows them (index.html)
+    '.gg-f-del { appearance: none; display: grid; place-items: center; padding: 0; border: 0; background: var(--color-sunk); color: var(--color-bad); width: 44px; height: 44px; border-radius: 999px; cursor: pointer; } .gg-f-del[hidden] { display: none; }',
+    '.gg-f-del:focus-visible, .gg-f-back:focus-visible, .gg-f-close:focus-visible, .gg-f-opt:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
     '.gg-f-entry { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--color-sunk); overflow-wrap: anywhere; }',
     '.gg-f-entry p { margin: 0; } .gg-f-entry .gg-f-note { margin-top: 4px; } .gg-f-entry-name { font-size: 16px; font-weight: 700; }',
     '.gg-f-entry .gg-f-entry-amount { margin-top: 10px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }',
     '.gg-btn.gg-f-save.is-bad, .gg-btn.gg-f-save.is-bad:hover { background: var(--color-bad); color: #151413; }',
     '.gg-f-opt.gg-f-keep { display: block; width: 100%; margin-top: 10px; text-align: center; }',
-    '.gg-f-label { margin: 18px 0 8px; font-size: 14px; font-weight: 600; color: var(--color-fg-2); }',
+    '.gg-f-label { display: block; margin: 18px 0 8px; font-size: 14px; font-weight: 600; color: var(--color-fg-2); }',
     '.gg-f-opts { display: flex; flex-direction: column; gap: 8px; }',
     '.gg-f-opts.is-grid { display: grid; grid-template-columns: 1fr 1fr; }',
     '.gg-f-opt { appearance: none; text-align: left; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 14px; padding: 14px 16px; font: inherit; font-size: 16px; cursor: pointer; }',
@@ -724,7 +795,8 @@
     '.gg-f-input.is-amount { font-size: 34px; font-weight: 700; font-stretch: 90%; letter-spacing: -0.02em; }',
     '.gg-f-input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 50px; text-align: left; }',
     '.gg-f-input[type="date"]::-webkit-date-and-time-value { text-align: left; }',
-    '.gg-f-cur { margin-top: 10px; }',
+    '.gg-f-cur { margin-top: 10px; } .gg-f-label + .gg-f-cur { margin-top: 0; }',
+    '.gg-f-cur .gg-lang-btn { position: relative; } .gg-f-cur .gg-lang-btn::after { content: ""; position: absolute; inset: -8px 0; }',     // 44 px to the finger
     '.gg-f-note { margin: 14px 0 0; color: var(--color-fg-muted); font-size: 14px; }',
     '.gg-f-hint { margin-top: 6px; font-size: 13px; } .gg-f-hint:empty { display: none; }',
     '.gg-f-warn { color: var(--gg-naranja); }',

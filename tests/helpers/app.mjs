@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {JSDOM} from 'jsdom';
 import {fakeSheets} from './fake-sheets.mjs';
+import {dialogs} from './dialog.mjs';
 
 const ENTRY = readFileSync(fileURLToPath(new URL('../../entry.js', import.meta.url)), 'utf8');
 
@@ -34,6 +35,8 @@ export function loadApp(apiOpts) {
   w.setTimeout = (fn, ms, ...a) => { if (ms < 5000) return realSet(fn, ms, ...a); slow.set(++slowId, {fn, ms}); return slowId; };
   w.clearTimeout = (id) => { if (!slow.delete(id)) realClear(id); };
   if (apiOpts && apiOpts.cache) w.localStorage.setItem('gg-cache', JSON.stringify(apiOpts.cache));
+  dialogs(w);
+  if (apiOpts && apiOpts.touch) w.matchMedia = (q) => ({matches: q.includes('coarse')});
   w.eval(ENTRY);
 
   // Lets the pending promises (fake fetches) run
@@ -50,7 +53,7 @@ export function loadApp(apiOpts) {
       await settle();
     },
     async openForm() { q('.gg-fab').click(); await settle(); },
-    async pick(field, value) { q(`[data-set="${field}"][data-value="${value}"]`).click(); await settle(); },
+    async pick(field, value) { const b = q(`[data-set="${field}"][data-value="${value}"]`); b.focus(); b.click(); await settle(); },
     async type(field, value) {
       const el = q(`[data-input="${field}"]`);
       el.value = value;
@@ -77,6 +80,10 @@ export function loadApp(apiOpts) {
       b.click();
       await settle();
     },
+    async press(key) { const ev = new w.KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}); (doc.activeElement || doc.body).dispatchEvent(ev); await settle(); return ev; },
+    async outside() { q('.gg-sheet-bg').click(); await settle(); },
+    focus: () => doc.activeElement,
+    title: () => doc.querySelector('.gg-f-title').textContent,
     formOpen: () => !!doc.querySelector('.gg-sheet'),
     error: () => (doc.querySelector('.gg-f-err') || {}).textContent || null,
     close: () => w.close()

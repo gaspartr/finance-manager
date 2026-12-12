@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {JSDOM, VirtualConsole} from 'jsdom';
 import {inlineScripts} from '../../scripts/check-js.mjs';
+import {dialogs} from './dialog.mjs';
 
 const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 const html = read('index.html'), entry = read('entry.js'), d3 = read('vendor/d3-7.9.0.min.js');
@@ -28,7 +29,7 @@ export function loadPage({net = {}, local = {}, session = {}, hash = ''} = {}) {
   });
   const w = dom.window;
   w.matchMedia = w.matchMedia || (() => ({matches: false, addEventListener() {}, addListener() {}}));
-  w.scrollTo = () => {};
+  w.scrollTo = () => {}; dialogs(w);
   w.fetch = async (url) => {
     calls.push(String(url));
     if (net.hold) await net.hold;

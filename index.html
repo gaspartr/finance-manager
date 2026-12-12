@@ -685,21 +685,35 @@ html[data-estetica="dusk"] .gg-sheet-bg { background: rgba(0,0,0,.66); }
 html[data-estetica="dusk"] .gg-sheet { background: #141416; border: 0; border-radius: 14px 14px 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 1px #36343a, 0 30px 80px -20px rgba(0,0,0,.9); font-family: "Schibsted Grotesk", system-ui, sans-serif; }
 @media (min-width: 700px) { html[data-estetica="dusk"] .gg-sheet { border-radius: 6px; max-width: 480px; } }
 html[data-estetica="dusk"] .gg-f-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
-html[data-estetica="dusk"] .gg-f-back, html[data-estetica="dusk"] .gg-f-close { width: 40px; height: 40px; border-radius: 4px; background: #1d1c1f; }
-html[data-estetica="dusk"] .gg-f-del { width: 40px; height: 40px; border-radius: 4px; background: #1d1c1f; }
+html[data-estetica="dusk"] .gg-f-back, html[data-estetica="dusk"] .gg-f-close { border-radius: 4px; background: #1d1c1f; }
+html[data-estetica="dusk"] .gg-f-del { border-radius: 4px; background: #1d1c1f; }
 html[data-estetica="dusk"] .gg-f-entry { border-radius: 4px; background: #1d1c1f; }
 html[data-estetica="dusk"] .gg-f-entry-name { font-weight: 600; }
 html[data-estetica="dusk"] .gg-f-entry .gg-f-entry-amount { font: 400 24px "JetBrains Mono", ui-monospace, monospace; letter-spacing: -0.03em; }
 html[data-estetica="dusk"] .gg-f-save.gg-btn.is-bad, html[data-estetica="dusk"] .gg-f-save.gg-btn.is-bad:hover { background: #ff9e94; color: #1a0d02; }
-html[data-estetica="dusk"] .gg-f-progress { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #a29d94; margin-top: 14px; padding-top: 12px; border-top: 3px solid #ff8a2a; }
+html[data-estetica="dusk"] .gg-f-progress { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #a29d94; margin-top: 8px; overflow-wrap: anywhere; }
+html[data-estetica="dusk"] .gg-f-count { word-spacing: -.6em; }
+html[data-estetica="dusk"] .gg-f-path { display: inline; }
+html[data-estetica="dusk"] .gg-f-segs { display: flex; gap: 4px; margin-top: 16px; }
+html[data-estetica="dusk"] .gg-f-segs span { flex: 1; height: 3px; border-radius: 2px; background: #2b2a2e; }
+html[data-estetica="dusk"] .gg-f-segs .is-on { background: #ff8a2a; }
 html[data-estetica="dusk"] .gg-f-label { font-size: 13px; font-weight: 500; color: #a29d94; margin: 18px 0 8px; }
 html[data-estetica="dusk"] .gg-f-opts { gap: 6px; }
-html[data-estetica="dusk"] .gg-f-opt { border: 0; border-radius: 4px; background: #1d1c1f; min-height: 48px; padding: 0 14px; font-size: 15px; transition: background-color .15s cubic-bezier(.2,.8,.2,1); }
+html[data-estetica="dusk"] .gg-f-opt { border: 0; border-radius: 4px; background: #1d1c1f; min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; transition: background-color .15s cubic-bezier(.2,.8,.2,1); }
 html[data-estetica="dusk"] .gg-f-opt:hover { background: #26252a; }
 html[data-estetica="dusk"] .gg-f-opt[aria-pressed="true"] { border: 0; background: rgba(255,138,42,.14); box-shadow: inset 0 0 0 1.5px #ff8a2a; font-weight: 400; }
+html[data-estetica="dusk"] .gg-f-opt.gg-f-keep { justify-content: center; }
+html[data-estetica="dusk"] .gg-f-most { display: inline; flex: none; font: 400 11px "JetBrains Mono", ui-monospace, monospace; color: #a29d94; }
+html[data-estetica="dusk"] .gg-f-opt[aria-pressed="true"] .gg-f-most { color: #ff8a2a; }
+/* The amount with ARS/USD beside it, over one line; what the form understood goes under the line */
+html[data-estetica="dusk"] .gg-f-amt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+html[data-estetica="dusk"] .gg-f-amt::after { content: ""; grid-area: 2 / 1 / 3 / -1; height: 2px; background: #ff8a2a; }
+html[data-estetica="dusk"] .gg-f-amt .gg-f-input { grid-area: 1 / 1; }
+html[data-estetica="dusk"] .gg-f-amt .gg-f-cur { grid-area: 1 / 2; margin: 0; }
+html[data-estetica="dusk"] .gg-f-amt .gg-f-hint { grid-area: 3 / 1 / 4 / -1; }
 html[data-estetica="dusk"] .gg-f-input { height: 48px; padding: 0 14px; border-radius: 4px; border: 1px solid #36343a; background: #141416; font: 400 16px "JetBrains Mono", ui-monospace, monospace; }
 html[data-estetica="dusk"] .gg-f-input:focus { outline: 2px solid #ff8a2a; outline-offset: -1px; }
-html[data-estetica="dusk"] .gg-f-input.is-amount { height: auto; padding: 0 0 6px; border: 0; border-bottom: 2px solid #ff8a2a; border-radius: 0; background: none; font-size: 44px; font-weight: 400; letter-spacing: -0.05em; line-height: 1.1; font-stretch: 100%; }
+html[data-estetica="dusk"] .gg-f-input.is-amount { height: 56px; padding: 0 0 6px; border: 0; border-radius: 0; background: none; font-size: clamp(20px, calc(400px / var(--gg-len, 1)), 44px); font-weight: 400; letter-spacing: -0.05em; line-height: 1.1; font-stretch: 100%; }
 html[data-estetica="dusk"] .gg-f-input.is-amount:focus { outline: 0; }
 html[data-estetica="dusk"] .gg-f-cur.gg-lang { display: inline-flex; padding: 2px; border-radius: 4px; background: #1d1c1f; border: 0; }
 html[data-estetica="dusk"] .gg-f-cur .gg-lang-btn { height: 30px; min-width: 44px; border-radius: 3px; font-size: 12px; font-weight: 600; color: #a29d94; background: none; }

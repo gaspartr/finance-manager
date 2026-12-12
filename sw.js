@@ -2,7 +2,7 @@
 // Keeps the app's own files so it opens fast and without signal. Never touches Google
 // (sign-in or Sheets): your data is always read live.
 const PREFIJO = 'finance-manager-';
-const CACHE = PREFIJO + 'v22';
+const CACHE = PREFIJO + 'v23';
 const ARCHIVOS = ['./', './index.html', './entry.js', './vendor/d3-7.9.0.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 // cache: 'reload' skips the browser's HTTP cache, so a new version never precaches old files
