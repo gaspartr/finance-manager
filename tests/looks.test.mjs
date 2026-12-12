@@ -124,3 +124,24 @@ test('Dusk: Portfolio over time says its first and last date, minimum and maximu
   await start(); const t = text('[data-draw="dk-area"]');
   assert.match(t, /min US\$ 900/i); assert.match(t, /max US\$ 1\.500/i); assert.equal(all('[data-draw="dk-area"] .dk-eje time').length, 2);
 });
+
+const CLASES = [['asset class', 'value (USD)', 'target', 'buy this month (USD)', 'shortfall (USD)'],
+  ['S&P 500', 900, 0.6, 30, 120], ['Nasdaq-100', 600, 0.4, 0, 0], ['total', 1500, 1, 30, 120], ['FIMA · rest of the salary', '', '', 70, '']];
+const conClases = {edit: (b) => { b.clases = CLASES; }};
+test('Dusk says what to buy this month, with the same numbers as Volt', async () => {
+  await start({sheet: conClases});
+  const volt = all('[data-draw="aporte-rows"] tr').map((r) => [r.children[1].textContent, r.children[2].textContent]);
+  const dusk = all('[data-draw="dk-compra"] tr').map((r) => [r.children[2].textContent, r.children[1].textContent]);
+  assert.equal(dusk.length, 4); assert.deepEqual(dusk, volt);
+  assert.match(dusk[0][0], /30/); assert.match(dusk[0][1], /120/);
+});
+test('the class detail and the phone line read well, also in Spanish', async () => {
+  await start({sheet: conClases, local: es}); const r = all('[data-draw="dk-compra"] tr');
+  assert.match(r[0].querySelector('.m').textContent, /^Falta al objetivo: .*120/);
+  assert.equal(r[3].querySelector('b').textContent, 'FIMA'); assert.equal(r[3].querySelector('small').textContent, 'rest of the salary');
+  assert.equal(r[3].querySelector('.m'), null);
+});
+test('without the classes table the Dusk card hides its header and says why', async () => {
+  await start({sheet: {edit: (b) => { b.clases = CLASES.slice(0, 1); }}});
+  const d = p.$('[data-draw="dk-compra-empty"]'); assert.equal(d.hidden, false); assert.equal(d.previousElementSibling.hidden, true); assert.notEqual(d.textContent, '');
+});

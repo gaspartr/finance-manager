@@ -444,6 +444,9 @@ html[data-estetica="dusk"] .gg, html[data-estetica="dusk"] .gg:not(.is-out) { di
 .dk .ico { color: var(--p-ink); }
 .dk .tbl b { font-weight: 600; }
 .dk .tbl .chip { height: 22px; }
+.dk .dk-compra-panel .tbl td:first-child { white-space: normal; }
+.dk .dk-compra-panel .tbl small { display: block; color: var(--p-muted); font-size: 12px; }
+.dk .dk-compra-panel .tbl :is(th, td).r:is(.r, .d) { padding-right: 0; padding-left: 12px; }
 .dk .cols > div.is-sel { box-shadow: 0 0 0 4px rgba(255,138,42,.07); background: rgba(255,138,42,.07); border-radius: 2px 2px 0 0; }
 .dk .cols.one span { max-width: 28px; margin: 0 auto; }
 .dk .cols.one { position: relative; }
@@ -625,7 +628,7 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 :is(.dk, .dk-login) .dark.dk-alloc-panel::before { -webkit-mask-image: linear-gradient(300deg, transparent 35%, #000 90%); mask-image: linear-gradient(300deg, transparent 35%, #000 90%); }
 @media (min-width: 701px) {
   :is(.dk, .dk-login) .dk-alloc-panel { order: 1; }
-  :is(.dk, .dk-login) .dk-aportes-panel { order: 2; }
+  :is(.dk, .dk-login) :is(.dk-compra-panel, .dk-aportes-panel) { order: 2; }
 }
 :is(.dk, .dk-login) .empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 36px 16px; margin-top: 14px; border-radius: var(--r); background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.03) 8px 9px); box-shadow: inset 0 0 0 1px var(--line); }
 :is(.dk, .dk-login) .empty strong { font-weight: 600; }
@@ -1057,6 +1060,14 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
             <h2><span class="t-en" lang="en">Composition vs. target</span><span class="t-es" lang="es">Composición vs. objetivo</span></h2><p class="sub"><span class="t-en" lang="en">Share of each class, next to the plan’s target.</span><span class="t-es" lang="es">El peso de cada clase, al lado del objetivo del plan.</span></p>
             <div data-draw="dk-alloc"></div>
           </section>
+          <section class="panel s5 dk-compra-panel">
+            <h2><span class="t-en" lang="en">This month</span><span class="t-es" lang="es">Este mes</span></h2><p class="sub"><span class="t-en" lang="en">What to buy of each class with this month’s contribution (<span data-draw="res" data-k="monthly investment contribution (USD)" data-fmt="usd" data-source="config">—</span>).</span><span class="t-es" lang="es">Cuánto comprar de cada clase con el aporte del mes (<span data-draw="res" data-k="monthly investment contribution (USD)" data-fmt="usd" data-source="config">—</span>).</span></p>
+            <table class="tbl">
+              <thead><tr><th><span class="t-en" lang="en">Class</span><span class="t-es" lang="es">Clase</span></th><th class="r"><span class="t-en" lang="en">Short of target</span><span class="t-es" lang="es">Falta al objetivo</span></th><th class="r"><span class="t-en" lang="en">Buy (USD)</span><span class="t-es" lang="es">Comprar (USD)</span></th></tr></thead>
+              <tbody data-draw="dk-compra"></tbody>
+            </table>
+            <div class="empty" data-draw="dk-compra-empty" hidden></div>
+          </section>
           <section class="panel s7">
             <div class="ph"><h2><span class="t-en" lang="en">Latest trades</span><span class="t-es" lang="es">Últimas operaciones</span></h2><span class="chip" data-draw="dk-ops-chip">—</span></div>
             <table class="tbl">
@@ -1065,7 +1076,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
             </table>
             <div class="empty" data-draw="dk-ops-empty" hidden></div>
           </section>
-          <section class="panel s12 dk-aportes-panel">
+          <section class="panel s7 dk-aportes-panel">
             <div class="ph dk-aportes-h"><h2><span class="t-en" lang="en">Invested per month</span><span class="t-es" lang="es">Invertido por mes</span></h2>
               <label><span class="dk-vh"><span class="t-en" lang="en">Month</span><span class="t-es" lang="es">Mes</span></span><select class="select" data-draw="mes-select" aria-label="Month" data-aria-en="Month" data-aria-es="Mes"></select></label></div>
             <div data-draw="dk-aportes"></div>
@@ -2750,6 +2761,29 @@ dash.draw('ops-empty', (p) => {
     const t = dash.data('cartera_total');
     const vivo = t.status === 'ok' ? n(par(t.data, 'value (USD)')) : null;
     ggAlloc.render(d, a, gg.allocOpts(f.usd(vivo !== null ? vivo : a.total), vacio(gg.t('allocEmpty')), f.usd));
+  });
+
+  // What to buy this month, class by class: the same numbers as Volt's card
+  const compras = () => { const c = dash.data('clases'); return c.status === 'ok' ? c.data.filter((r) => r['asset class']) : null; };
+  dash.draw('dk-compra', (tb) => {
+    tb.replaceChildren(...(compras() || []).map((r) => {
+      const total = String(r['asset class']).toLowerCase() === 'total', fima = n(r['target']) === null;
+      // "FIMA · rest of the salary": the detail goes on a second, smaller line
+      const [nombre, ...resto] = (total ? gg.t('total') : String(r['asset class'])).split(' · ');
+      const falta = fima ? '' : gg.usd(r['shortfall (USD)']);
+      const tr = el('tr'), td0 = el('td');
+      td0.append(el('b', '', nombre));
+      if (resto.length) td0.append(el('small', '', resto.join(' · ')));
+      if (falta) td0.append(el('span', 'm', (es() ? 'Falta al objetivo: ' : 'Short of target: ') + falta.replace(/ /g, '\u00a0')));
+      const compra = el('td', 'r num'); compra.append(el(total ? 'b' : 'span', '', gg.usd(r['buy this month (USD)'])));
+      tr.append(td0, el('td', 'd r num', falta), compra);
+      return tr;
+    }));
+  });
+  dash.draw('dk-compra-empty', (d) => {
+    const c = compras(), hay = !!(c && c.length);
+    d.hidden = hay; d.previousElementSibling.hidden = !hay;
+    if (!hay) d.replaceChildren(estado(c ? 'empty' : dash.data('clases').status));
   });
 
   const ops = () => { const o = dash.data('operaciones'); return o.status === 'ok' ? o.data.filter((r) => r['asset']) : null; };
