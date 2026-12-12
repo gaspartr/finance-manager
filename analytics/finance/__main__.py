@@ -16,7 +16,7 @@ from datetime import date
 
 from . import config
 from .sheets import GspreadGateway, SheetsGateway
-from .snapshot import MissingLabel, take_snapshot, today_in_gestor
+from .snapshot import ImpossibleValue, MissingLabel, Saved, SnapshotError, take_snapshot, today_in_gestor
 
 PRICE_RETRIES = 3       # after the first try
 PRICE_WAIT_SECONDS = 60
@@ -28,15 +28,23 @@ def describe(exc: Exception) -> str:
     return type(exc).__name__ + (f" (HTTP {status})" if status else "")
 
 
-def snapshot_when_ready(gateway: SheetsGateway, day: date) -> int | None:
-    """Save the snapshot, waiting for prices that are still loading. None if they never load."""
+def snapshot_when_ready(gateway: SheetsGateway, day: date) -> Saved | None:
+    """Save the snapshot, waiting for prices that are still loading. None if they never load.
+
+    An impossible value waits too: a formula may be showing a 0 while a price loads.
+    """
     for attempt in range(PRICE_RETRIES + 1):
         if attempt:
             print(f"Prices still loading: retry {attempt} of {PRICE_RETRIES} in {PRICE_WAIT_SECONDS} s.", flush=True)
             time.sleep(PRICE_WAIT_SECONDS)
-        row = take_snapshot(gateway, day)
-        if row is not None:
-            return row
+        try:
+            saved = take_snapshot(gateway, day)
+        except ImpossibleValue:
+            if attempt == PRICE_RETRIES:
+                raise
+            continue
+        if saved is not None:
+            return saved
     return None
 
 
@@ -57,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         return run(args.command, GspreadGateway(settings.spreadsheet_id, settings.service_account_info))
     except MissingLabel as exc:  # our own message: names a label, never a value
         print(f"Error: {exc}. Was it renamed or moved in gestor?", file=sys.stderr)
+    except SnapshotError as exc:
+        print(f"Error: {exc}; nothing was saved.", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - whatever it is, the public log gets only its type
         print(f"Error: {args.command} failed with {describe(exc)}.", file=sys.stderr)
     return 1
@@ -67,12 +77,14 @@ def run(command: str, gateway: SheetsGateway) -> int:
     day = today_in_gestor()
 
     if command == "snapshot":
-        row = snapshot_when_ready(gateway, day)
-        if row is None:
+        saved = snapshot_when_ready(gateway, day)
+        if saved is None:
             print(f"Error: the portfolio value for {day:%d/%m/%Y} isn't a number (prices still loading); "
                   "nothing was saved.", file=sys.stderr)
             return 1
-        print(f"Snapshot for {day:%d/%m/%Y} saved in row {row} of '{config.SNAPSHOT_SHEET}'.")
+        print(f"Snapshot for {day:%d/%m/%Y} saved in row {saved.row} of '{config.SNAPSHOT_SHEET}'.")
+        if saved.jump:
+            print(f"Check that row: '{config.ANALYTICS_SHEET}' says why.")
         return 0
 
     if command == "analytics":

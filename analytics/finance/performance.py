@@ -21,16 +21,28 @@ from datetime import date
 
 import pandas as pd
 
+from . import config
 from .sheets import Grid
-from .snapshot import SHEETS_EPOCH
+from .snapshot import SHEETS_EPOCH, to_serial
 
 DAYS_PER_YEAR = 365
 
 
-def history_frame(grid: Grid) -> pd.DataFrame:
+def _date_is_possible(serials: pd.Series, today: date | None) -> pd.Series:
+    return (serials >= 1) & (serials < to_serial(today or date(9999, 12, 30)) + 1)
+
+
+def bad_dates(grid: Grid, today: date) -> int:
+    """How many rows have a date after today, or one that can't exist."""
+    serials = pd.to_numeric(pd.Series([row[0] for row in grid if row], dtype=object), errors="coerce").dropna()
+    return int((~_date_is_possible(serials, today)).sum())
+
+
+def history_frame(grid: Grid, today: date | None = None) -> pd.DataFrame:
     """The snapshot rows as a table indexed by date, with columns `value` and `invested`.
 
-    Rows whose cells aren't numbers (empty, text, #N/A) are dropped. If a date
+    Rows whose cells aren't numbers (empty, text, #N/A) are dropped, and so are dates
+    after `today`: one would freeze the summary on that day. If a date
     appears twice, the last row wins.
     """
     rows = [row[:3] for row in grid if len(row) >= 3]
@@ -38,6 +50,7 @@ def history_frame(grid: Grid) -> pd.DataFrame:
     # to_numeric(errors="coerce") turns anything that isn't a number into NaN,
     # and dropna() removes those rows in one go.
     df = df.apply(pd.to_numeric, errors="coerce").dropna()
+    df = df[_date_is_possible(df["serial"], today)]
     df["date"] = pd.Timestamp(SHEETS_EPOCH) + pd.to_timedelta(df["serial"].astype(int), unit="D")
     df = df.drop_duplicates("date", keep="last").set_index("date").sort_index()
     return df[["value", "invested"]].astype(float)
@@ -50,12 +63,22 @@ def with_returns(history: pd.DataFrame) -> pd.DataFrame:
 
     New money is treated as arriving just before today's snapshot, so it earns
     nothing in its first period. With nightly snapshots the error is tiny.
+
+    A buy typed wrong and fixed the next day looks like money in and out that the value
+    never followed: two absurd returns that don't cancel. Those periods are `excluded`
+    (`ret` is NaN; `move` keeps the number for the note). A smaller but still big one is
+    a `jump`: it counts, and gets a note.
     """
     df = history.copy()
     df["flow"] = df["invested"].diff().fillna(0.0)
     previous = df["value"].shift(1)
     # where(previous > 0) leaves NaN when there was nothing to grow (an empty portfolio).
-    df["ret"] = (df["value"] - df["flow"]) / previous.where(previous > 0) - 1
+    df["move"] = (df["value"] - df["flow"]) / previous.where(previous > 0) - 1
+    days = df.index.to_series().diff().dt.days
+    size = df["move"].abs()
+    df["excluded"] = (df["move"] <= -1) | ((size > config.IMPOSSIBLE_MOVE) & (days <= config.IMPOSSIBLE_MOVE_DAYS))
+    df["jump"] = (size > config.BIG_MOVE + 1e-9) & ~df["excluded"]
+    df["ret"] = df["move"].where(~df["excluded"])
     return df
 
 
@@ -96,11 +119,15 @@ def solve_daily_rate(flows: list[tuple[date, float]]) -> float | None:
     def present_value(rate: float) -> float:
         return sum(amount * (1 + rate) ** -(day - start).days for day, amount in flows)
 
-    # Search between "lost 99.9 %" and "multiplied by 1000" over the whole period;
-    # these limits also keep the powers far from overflowing.
-    low, high = 0.001 ** (1 / span) - 1, 1000 ** (1 / span) - 1
-    pv_low, pv_high = present_value(low), present_value(high)
-    if pv_low * pv_high > 0:
+    # Search between "lost 99.9 %" and "multiplied by 1000" over the whole period, and if the
+    # rate isn't there, up to a millionth of a millionth and its opposite. These limits also
+    # keep the powers far from overflowing.
+    for limit in (1e3, 1e6, 1e9, 1e12):
+        low, high = (1 / limit) ** (1 / span) - 1, limit ** (1 / span) - 1
+        pv_low = present_value(low)
+        if pv_low * present_value(high) <= 0:
+            break
+    else:              # no break: the sign never changed, so there is no rate, or there are two
         return None
     for _ in range(200):
         middle = (low + high) / 2
@@ -165,7 +192,7 @@ def summarize(df: pd.DataFrame) -> Summary:
         market=market,
         twr=twr,
         mwr=mwr,
-        twr_per_year=annualize(twr, days) if full_year and twr is not None else None,
+        twr_per_year=annualize(twr, days) if full_year and twr is not None and twr > -1 else None,
         mwr_per_year=(1 + daily) ** DAYS_PER_YEAR - 1 if full_year and daily is not None else None,
         max_drawdown=max_drawdown(df),
     )

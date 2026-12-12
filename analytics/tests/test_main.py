@@ -19,16 +19,24 @@ class FakeGateway:
 
     def __init__(self, *totals) -> None:
         self.totals, self.reads, self.writes = list(totals), 0, []
+        self.history, self.blocks = [], {}
 
     def read(self, ranges):
         answer = self.totals[min(self.reads, len(self.totals) - 1)]
         self.reads += 1
         if isinstance(answer, Exception):
             raise answer
-        return [answer if r == config.TOTALS_RANGE else [] for r in ranges]
+        known = {config.TOTALS_RANGE: answer, config.HISTORY_RANGE: self.history}
+        return [known.get(r, []) for r in ranges]
 
     def write_row(self, sheet, row, first_col, values):
         self.writes.append(values)
+
+    def write_blocks(self, sheet, blocks):
+        self.blocks = blocks
+
+    def set_number_formats(self, sheet, formats):
+        pass
 
 
 @pytest.fixture
@@ -97,3 +105,42 @@ def test_a_failure_while_connecting_is_filtered(run, monkeypatch, capsys):
     monkeypatch.setattr(cli, "GspreadGateway", broken)
     assert cli.main(["snapshot"]) == 1
     assert "777" not in capsys.readouterr().err
+
+
+ZERO = [["value (USD)", 0], ["net invested (USD)", 1400.0]]
+
+
+def test_a_zero_waits_like_a_missing_price_and_then_ends_in_red(run, capsys):
+    gateway = FakeGateway(ZERO)
+    assert run(gateway) == (1, [60, 60, 60])
+    assert gateway.writes == []
+    assert "nothing was saved" in capsys.readouterr().err
+
+
+def test_a_zero_that_recovers_is_saved(run):
+    gateway = FakeGateway(ZERO, READY)
+    assert run(gateway) == (0, [60])
+    assert len(gateway.writes) == 1
+
+
+def test_a_big_move_is_mentioned_without_numbers(run, capsys):
+    gateway = FakeGateway(READY)
+    gateway.history = [[46000, 3000.0, 1400.0]]
+    assert run(gateway)[0] == 0
+    out = capsys.readouterr().out
+    assert "Check" in out and "3000" not in out and "1500" not in out and "%" not in out
+
+
+def test_analytics_runs_from_the_command_line(run, capsys):
+    gateway = FakeGateway(READY)
+    gateway.history = [[46000, 1000.0, 1000.0], [46001, 1010.0, 1000.0]]
+    assert run(gateway, "analytics")[0] == 0
+    assert gateway.blocks and "2 snapshots" in capsys.readouterr().out
+
+
+def test_bad_settings_end_with_code_2(monkeypatch, capsys):
+    def missing():
+        raise RuntimeError("Missing environment variables: X")
+    monkeypatch.setattr(cli.config, "load_settings", missing)
+    assert cli.main(["snapshot"]) == 2
+    assert "Missing" in capsys.readouterr().err

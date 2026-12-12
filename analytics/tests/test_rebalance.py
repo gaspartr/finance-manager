@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from finance.rebalance import AssetClass, horizon, parse_classes, plan_contribution, tolerance
+from finance.rebalance import AssetClass, BadClasses, NotReady, horizon, parse_classes, plan_contribution, tolerance
 
 # Made-up portfolio in the shape of 💼 investments B6:D12 (no real amounts in this public repo).
 CLASSES_GRID = [
@@ -62,3 +62,30 @@ def test_without_contributions_an_off_target_portfolio_never_gets_there():
 
 def test_no_classes():
     assert horizon([], 200).empty
+
+
+TOTAL = ["total", 1, 1000]
+
+
+@pytest.mark.parametrize("rows, reason", [
+    ([["S&P", "60%", 600], ["Crypto", 0.4, 400], TOTAL], "target"),
+    ([["S&P", 60, 600], ["Crypto", 40, 400], TOTAL], "add up"),
+    ([["S&P", 0.8, 600], ["Crypto", 0.4, 400], TOTAL], "add up"),
+    ([["S&P", 0.6, 600], ["S&P", 0.2, 200], ["Crypto", 0.2, 200], TOTAL], "twice"),
+    ([["S&P", 0.6, 600], ["Crypto", 0.4, 400], ["Total general", 1, 1000]], "total"),
+    ([[f"class {i}", 0.125, 100] for i in range(7)], "total"),     # an 8th class falls outside the range
+])
+def test_a_table_that_makes_no_sense_says_why(rows, reason):
+    with pytest.raises(BadClasses, match=reason):
+        parse_classes(rows)
+
+
+@pytest.mark.parametrize("bad", ["#N/A", "Loading...", "#DIV/0!"])
+def test_a_missing_price_is_not_a_zero(bad):
+    with pytest.raises(NotReady):
+        parse_classes([["S&P", 0.6, 600], ["Crypto", 0.4, bad], ["total", 1, bad]])
+
+
+def test_a_class_with_no_money_yet_is_a_zero_and_targets_may_be_rounded():
+    classes = parse_classes([["A", 0.333, 1], ["B", 0.333, ""], ["C", 0.333], ["total", 1, 1]])
+    assert [c.value for c in classes] == [1, 0, 0]

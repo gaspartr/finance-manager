@@ -42,6 +42,12 @@ TWR chains the period returns: `r = (value today − new money) / value yesterda
 New money is assumed to arrive just before the snapshot, so it earns nothing
 that first night. With daily snapshots the error is negligible.
 
+The weak spot: a trade typed wrong and fixed the next day is money in and out that
+the value never followed. A portfolio of 1000 with a buy of 100 typed as 1000 gives
+−90 % and then +82 %, which don't cancel. So a period beyond ±50 % in a week or less
+is left out and noted, and one beyond ±10 % counts but gets a note. Smaller mistakes
+look just like the market: see [fixing the history](fixing-the-history.md).
+
 ## 4. The XIRR solver
 
 MWR is the rate that makes the present value of all cash flows zero, the same
@@ -89,7 +95,7 @@ take?", not "what will happen".
   and returns plain lists or DataFrames, so the tests run in milliseconds with a
   fake spreadsheet (`SheetsGateway` is a `typing.Protocol`: any object with the
   same methods works).
-- **Recompute everything, every night.** The analytics tab is cleared and
+- **Recompute everything, every night.** The analytics tab is replaced in one request and
   rewritten from scratch. The data is tiny, and it means a corrected old
   snapshot or a new target can't leave stale numbers behind (idempotent).
 - **Public logs.** The repository is public, so are the Actions logs. Commands

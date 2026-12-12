@@ -38,6 +38,7 @@ analytics/
     __main__.py     command line: python -m finance snapshot | analytics
   tests/            pytest, with a fake spreadsheet (the XIRR solver is checked against Excel's example)
 docs/design-notes.md  why it's built this way: TWR vs MWR, the solver, the 5/25 rule, trade-offs
+docs/fixing-the-history.md  how to correct a bad night, and what each red run means
 ```
 
 Design choices:

@@ -16,19 +16,18 @@ SNAPSHOT_SHEET = "📸 portfolio history"
 FIRST_DATA_ROW = 6                       # row 5 holds the column headers
 TOTALS_RANGE = "'💼 investments'!J6:K11"  # label / value pairs: value (USD), net invested (USD)...
 FX_RANGE = "'📊 dashboard'!I8"            # BNA exchange rate (ARS per USD)
-HISTORY_DATES_RANGE = f"'{SNAPSHOT_SHEET}'!B{FIRST_DATA_ROW}:B2000"
-HISTORY_RANGE = f"'{SNAPSHOT_SHEET}'!B{FIRST_DATA_ROW}:D2000"  # date | value (USD) | net invested (USD)
+HISTORY_LAST_ROW = 2000                  # one row a day: full in 2032. Then raise it here and add rows to the tab
+HISTORY_RANGE = f"'{SNAPSHOT_SHEET}'!B{FIRST_DATA_ROW}:D{HISTORY_LAST_ROW}"  # date | value (USD) | net invested (USD)
 CLASSES_RANGE = "'💼 investments'!B6:D12"       # asset class | target | value (USD), until "total"
 CONTRIBUTION_RANGE = "'📊 dashboard'!I11"         # monthly investment contribution (USD)
 
 # --- The tab Python writes (portfolio analytics). Its number formats expect this layout. ---
 ANALYTICS_SHEET = "🧮 portfolio analytics"
-SUMMARY_CELL = "B6"       # label | value, one metric per row
-MONTHLY_CELL = "E6"       # one row per month
-REBALANCE_CELL = "L6"     # one row per asset class
-UPDATED_CELL = "B4"       # "updated dd/mm/yyyy"
-ANALYTICS_CLEAR = [f"'{ANALYTICS_SHEET}'!B4", f"'{ANALYTICS_SHEET}'!B6:C30",
-                   f"'{ANALYTICS_SHEET}'!E6:J400", f"'{ANALYTICS_SHEET}'!L6:Q30"]
+# Each block is written whole, blanks included, so old rows disappear without clearing first.
+UPDATED_CELL = "B4"            # "updated dd/mm/yyyy"
+SUMMARY_CELLS = "B6:C30"       # label | value, one metric per row; from B18, notes about nights to check
+MONTHLY_CELLS = "E6:J400"      # one row per month
+REBALANCE_CELLS = "L6:Q30"     # one row per asset class
 # Number formats, re-applied on every run: writing text into a number cell (e.g. "after 1 year
 # of data") wipes its format, so the cell would show 0.12 instead of +12.0 % once a number comes back.
 USD = "\"US$ \"#,##0.00;\"-US$ \"#,##0.00"
@@ -49,6 +48,12 @@ ANALYTICS_FORMATS = [  # (range, Sheets number format type, pattern)
 # "5/25 rule": on target within 5 percentage points or 25 % of the target, whichever is smaller.
 REBALANCE_BAND_ABSOLUTE = 0.05
 REBALANCE_BAND_RELATIVE = 0.25
+
+# --- Nights that look wrong (return between two snapshots, new money already taken out) ---
+BIG_MOVE = 0.10          # counted, but mentioned: since 1957 the S&P 500 fell this much in a day only in 1987 and 2020
+BIG_MOVE_NOTE_DAYS = 30  # how long it stays mentioned
+IMPOSSIBLE_MOVE = 0.50   # left out of the returns: almost surely a typing mistake...
+IMPOSSIBLE_MOVE_DAYS = 7  # ...unless many days went by between the two snapshots
 
 # gestor's own time zone: "today" means today in Buenos Aires, not on the server.
 TIMEZONE = "America/Argentina/Buenos_Aires"

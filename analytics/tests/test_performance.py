@@ -8,6 +8,7 @@ from datetime import date
 import pytest
 
 from finance.performance import (
+    bad_dates,
     history_frame,
     max_drawdown,
     monthly_table,
@@ -122,3 +123,61 @@ def test_monthly_table_splits_new_money_from_market_result():
 def test_first_month_with_a_single_snapshot_has_no_return():
     table = monthly_table(frame(HISTORY[:1]))
     assert math.isnan(table.iloc[0]["twr"])
+
+
+def nights(*rows, start=date(2026, 12, 1)):
+    """One (value, net invested) per night."""
+    return [[to_serial(start) + i, value, invested] for i, (value, invested) in enumerate(rows)]
+
+
+@pytest.mark.parametrize("typed", [1000, 2000])
+def test_a_mistyped_buy_fixed_the_next_day_does_not_touch_the_returns(typed):
+    # Portfolio of 1000; a buy of 100 typed as `typed` one night and fixed the next.
+    df = frame(nights((1000, 1000), (1100, 1000 + typed), (1100, 1100), (1100, 1100)))
+    s = summarize(df)
+    assert s.twr == pytest.approx(0) and s.max_drawdown == pytest.approx(0)
+    assert df["excluded"].tolist() == [False, True, True, False]
+    assert monthly_table(df)["twr"].iloc[0] == pytest.approx(0)
+
+
+def test_a_night_at_zero_in_an_old_history_is_left_out():
+    s = summarize(frame(nights((1000, 1000), (1010, 1000), (0, 1000), (1030, 1000))))
+    assert s.twr == pytest.approx(0.01)
+
+
+def test_a_big_move_counts_but_is_marked():
+    df = frame(nights((1000, 1000), (850, 1000), (860, 1000)))
+    assert df["jump"].tolist() == [False, True, False] and not df["excluded"].any()
+    assert summarize(df).twr == pytest.approx(-0.14)
+
+
+def test_exactly_ten_percent_is_not_a_big_move():
+    assert not frame(nights((100, 100), (110, 100), (99, 100)))["jump"].any()
+
+
+def test_a_big_return_over_many_days_is_possible():
+    df = frame(grid((date(2026, 1, 1), 100, 100), (date(2026, 12, 1), 170, 100)))
+    assert not df["excluded"].any()
+    assert summarize(df).twr == pytest.approx(0.70)
+
+
+def test_after_a_year_a_huge_mistake_still_gives_real_numbers():
+    s = summarize(frame(nights(*[(1000, 1000)] * 200, (1000, 2500), *[(1000, 1000)] * 200)))
+    assert s.twr == pytest.approx(0) and s.twr_per_year == pytest.approx(0)
+
+
+def test_future_and_impossible_dates_are_ignored_and_counted():
+    today = date(2026, 12, 2)
+    rows = nights((1, 1), (2, 1)) + [[to_serial(date(2027, 12, 2)), 9, 1], [1e300, 9, 1], [-4, 9, 1], ["", "", ""]]
+    assert history_frame(rows, today)["value"].tolist() == [1.0, 2.0]
+    assert bad_dates(rows, today) == 3
+
+
+def test_money_weighted_return_of_a_huge_late_deposit():
+    rows = nights(*[(100, 100)] * 364, (10100, 10100), (9595, 10100), start=date(2025, 1, 1))
+    assert summarize(frame(rows)).mwr < -0.99
+
+
+def test_two_possible_rates_is_no_rate():
+    d = date(2026, 1, 1)
+    assert solve_daily_rate([(d, -100), (date(2026, 1, 2), 230), (date(2026, 1, 3), -132)]) is None

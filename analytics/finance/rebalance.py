@@ -13,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 
+from .config import CLASSES_RANGE
 from .sheets import Grid
 
 
@@ -23,23 +24,53 @@ class AssetClass:
     value: float   # USD
 
 
+TARGETS_SLACK = 0.01  # targets may be rounded: 99 % to 101 % is fine
+
+
+class NotReady(RuntimeError):
+    """A price hasn't loaded: the plan can't be computed tonight."""
+
+
+class BadClasses(RuntimeError):
+    """The asset class table makes no sense as it is. The message says what to fix."""
+
+
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def parse_classes(grid: Grid) -> list[AssetClass]:
-    """Rows of asset class | target | value (USD), until the "total" row."""
+    """Rows of asset class | target | value (USD), until the "total" row.
+
+    Raises NotReady if a number hasn't loaded, and BadClasses if the table can't be
+    trusted: a wrong plan looks just like a right one. An empty value is a class with
+    no money yet. An empty table gives an empty list.
+    """
+    rows = [list(row) + [""] * (3 - len(row)) for row in grid
+            if row and isinstance(row[0], str) and row[0].strip()]
+    if not rows:
+        return []
+    names = [row[0].strip() for row in rows]
+    ends = [i for i, name in enumerate(names) if name.lower() == "total"]
+    if not ends:
+        raise BadClasses(f"there is no row called 'total' in {CLASSES_RANGE}")
+    names, rows = names[:ends[0]], rows[:ends[0]]
+
     classes = []
-    for row in grid:
-        if not row or not isinstance(row[0], str) or not row[0].strip():
-            continue
-        name = row[0].strip()
-        if name.lower() == "total":
-            break
-        target = row[1] if len(row) > 1 else None
-        value = row[2] if len(row) > 2 else None
-        if _is_number(target):
-            classes.append(AssetClass(name, float(target), float(value) if _is_number(value) else 0.0))
+    for name, (_, target, value, *_) in zip(names, rows):
+        if isinstance(target, str) and target.startswith("#"):
+            raise NotReady
+        if not _is_number(target):
+            raise BadClasses(f"the target of '{name}' isn't a number")
+        if value not in ("", None) and not _is_number(value):
+            raise NotReady
+        classes.append(AssetClass(name, float(target), float(value or 0)))
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise BadClasses(f"'{repeated[0]}' appears twice")
+    total = sum(c.target for c in classes)
+    if classes and abs(total - 1) > TARGETS_SLACK + 1e-9:
+        raise BadClasses(f"the targets add up to {total:.0%}, not 100%")
     return classes
 
 
