@@ -680,6 +680,11 @@ html[data-estetica="dusk"] .gg-sheet { background: #141416; border: 0; border-ra
 @media (min-width: 700px) { html[data-estetica="dusk"] .gg-sheet { border-radius: 6px; max-width: 480px; } }
 html[data-estetica="dusk"] .gg-f-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 html[data-estetica="dusk"] .gg-f-back, html[data-estetica="dusk"] .gg-f-close { width: 40px; height: 40px; border-radius: 4px; background: #1d1c1f; }
+html[data-estetica="dusk"] .gg-f-del { width: 40px; height: 40px; border-radius: 4px; background: #1d1c1f; }
+html[data-estetica="dusk"] .gg-f-entry { border-radius: 4px; background: #1d1c1f; }
+html[data-estetica="dusk"] .gg-f-entry-name { font-weight: 600; }
+html[data-estetica="dusk"] .gg-f-entry .gg-f-entry-amount { font: 400 24px "JetBrains Mono", ui-monospace, monospace; letter-spacing: -0.03em; }
+html[data-estetica="dusk"] .gg-f-save.gg-btn.is-bad, html[data-estetica="dusk"] .gg-f-save.gg-btn.is-bad:hover { background: #ff9e94; color: #1a0d02; }
 html[data-estetica="dusk"] .gg-f-progress { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #a29d94; margin-top: 14px; padding-top: 12px; border-top: 3px solid #ff8a2a; }
 html[data-estetica="dusk"] .gg-f-label { font-size: 13px; font-weight: 500; color: #a29d94; margin: 18px 0 8px; }
 html[data-estetica="dusk"] .gg-f-opts { gap: 6px; }
@@ -705,7 +710,7 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
   <section class="gg-login" id="gg-login" aria-labelledby="gg-login-title">
     <img src="icon-192.png" alt="" width="80" height="80">
     <h1 class="gg-title" id="gg-login-title"><span class="t-en" lang="en">finance manager</span><span class="t-es" lang="es">gestor financiero</span></h1>
-    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save with the orange button or edit with the pencil.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás con el botón naranja o editás con el lápiz.</span></p>
+    <p class="gg-sub"><span class="t-en" lang="en">Sign in with the Google account that owns gestor. The app reads the spreadsheet and only writes the entries you save with the orange button, or edit or delete with the pencil.</span><span class="t-es" lang="es">Entrá con la cuenta de Google dueña de gestor. La app lee la planilla y solo escribe los registros que guardás con el botón naranja, o editás o borrás con el lápiz.</span></p>
     <button class="gg-btn" type="button" id="gg-entrar"><span class="t-en" lang="en">Sign in with Google</span><span class="t-es" lang="es">Entrar con Google</span></button>
     <p class="gg-note" id="gg-login-msg" hidden><span class="t-en" lang="en">Google didn’t let the app in. Try again; if it keeps happening, check the Google Cloud client.</span><span class="t-es" lang="es">Google no dejó entrar a la app. Probá de nuevo; si se repite, revisá el cliente en Google Cloud.</span></p>
   </section>

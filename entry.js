@@ -4,7 +4,9 @@
    Lists (categories, assets) are read from gestor when the form opens, and
    ordered from least used (top) to most used (bottom, nearest the thumb).
    Edit: the pencil on a row of "Latest transactions" opens the same form, filled in from
-   that row of the log (📋 transactions B:K), and saves over it. */
+   that row of the log (📋 transactions B:K), and saves over it.
+   Delete: only in that edit form, a bin that asks first and then empties the row (it doesn't remove it:
+   rows below would move up, and a retry without signal could then hit another entry). */
 (function () {
   const C = window.GG_CONFIG;
   const API = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(C.spreadsheetId);
@@ -31,7 +33,10 @@
       slow: 'Google did not answer in time.', maybe: ' It may have been saved anyway: tap Save again and the app checks before writing.',
       taken: 'another entry took that row at the same time. Tap Save again to use the next one.',
       full: 'the log is full (last row: {n}). Make room in gestor first.',
-      landed: 'the first try did get saved, in row {n} of {s}. Close this form and check it there.'},
+      landed: 'the first try did get saved, in row {n} of {s}. Close this form and check it there.',
+      del: 'Delete', delAsk: 'Delete this entry?', delNote: 'Its row in gestor is left empty.', keep: 'Cancel', deleting: 'Deleting…', deleted: 'Deleted from gestor ✓',
+      delError: "Couldn't delete: ", delMaybe: ' It may have been deleted anyway: tap Delete again and the app checks first.',
+      delChanged: 'this row changed in gestor since you opened it. Refresh the data and try again.'},
     es: {newFin: '+ Nuevo registro', newInv: '+ Inversión o ahorro', title: 'Nuevo registro', titleInv: 'Inversión o ahorro',
       date: 'Fecha', type: 'Tipo', income: 'Ingreso', expense: 'Gasto', investment: 'Inversión', saving: 'Ahorro',
       category: 'Categoría', amount: 'Monto', payment: 'Medio de pago', paidBy: 'Se cobra por transferencia', savedBy: 'Por transferencia',
@@ -48,7 +53,10 @@
       slow: 'Google no respondió a tiempo.', maybe: ' Puede que igual se haya guardado: tocá Guardar de nuevo y la app lo revisa antes de escribir.',
       taken: 'otra carga ocupó esa fila al mismo tiempo. Tocá Guardar de nuevo para usar la siguiente.',
       full: 'la carga está llena (última fila: {n}). Primero hacé lugar en gestor.',
-      landed: 'el primer intento sí se guardó, en la fila {n} de {s}. Cerrá este formulario y revisalo ahí.'}
+      landed: 'el primer intento sí se guardó, en la fila {n} de {s}. Cerrá este formulario y revisalo ahí.',
+      del: 'Borrar', delAsk: '¿Borrar este registro?', delNote: 'Su fila en gestor queda vacía.', keep: 'Cancelar', deleting: 'Borrando…', deleted: 'Borrado de gestor ✓',
+      delError: 'No se pudo borrar: ', delMaybe: ' Puede que igual se haya borrado: tocá Borrar de nuevo y la app lo revisa antes.',
+      delChanged: 'esta fila cambió en gestor desde que la abriste. Actualizá los datos y probá de nuevo.'}
   };
   const root = () => document.querySelector('.gg');
   const t = (k) => TXT[root() && root().classList.contains('is-es') ? 'es' : 'en'][k];
@@ -196,7 +204,9 @@
 
   const cellOf = (v) => (typeof v === 'number' ? {userEnteredValue: {numberValue: v}} : v ? {userEnteredValue: {stringValue: String(v)}} : {});
   const rgb = (hex) => ({red: parseInt(hex.slice(1, 3), 16) / 255, green: parseInt(hex.slice(3, 5), 16) / 255, blue: parseInt(hex.slice(5, 7), 16) / 255});
-  // cells: {column index (A = 0): value}; only those columns are touched, all in one batchUpdate
+  // cells: {column index (A = 0): value}; only those columns are touched, all in one batchUpdate.
+  // color: a hex paints B:I, NO_COLOR clears it, nothing leaves it as it is
+  const NO_COLOR = 'none';
   async function writeCells(ids, sheet, row, cells, color) {
     const sheetId = ids[sheet];
     const range = (c0, c1) => ({sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: c0, endColumnIndex: c1});
@@ -207,7 +217,7 @@
     });
     const requests = runs.map((x) => ({updateCells: {start: {sheetId, rowIndex: row - 1, columnIndex: x.start}, rows: [{values: x.values.map(cellOf)}], fields: 'userEnteredValue'}}));
     if (1 in cells) requests.push({repeatCell: {range: range(1, 2), cell: {userEnteredFormat: {numberFormat: {type: 'DATE', pattern: 'dd/mm/yyyy'}}}, fields: 'userEnteredFormat.numberFormat'}});
-    if (color) requests.push({repeatCell: {range: range(1, 9), cell: {userEnteredFormat: {backgroundColorStyle: {rgbColor: rgb(color)}}}, fields: 'userEnteredFormat.backgroundColorStyle'}});
+    if (color) requests.push({repeatCell: {range: range(1, 9), cell: color === NO_COLOR ? {} : {userEnteredFormat: {backgroundColorStyle: {rgbColor: rgb(color)}}}, fields: 'userEnteredFormat.backgroundColorStyle'}});
     await api(':batchUpdate', {method: 'POST', body: JSON.stringify({requests})});
   }
   const readRow = async (sheet, row) => (await readLog("'" + sheet + "'!B" + row + ':' + LOGS[sheet].readTo + row))[0] || [];
@@ -223,6 +233,8 @@
   const fresh = (mode) => ({mode, date: today(), kind: null, category: null, amount: '', currency: 'ARS', payment: null,
     desc: '', side: null, asset: null, qty: '', paid: '', ccl: '', invCur: 'USD', fx: '', busy: false, error: null, needScope: false, step: 0,
     loading: false,
+    asking: false,     // the "Delete this entry?" screen is up
+    erasing: false,    // a delete was sent: from then on, finding the row empty means it worked
     edit: null,        // {row, values, orig} of the log row being edited; orig = the form as it was filled from it
     pending: null});   // {sheet, row, cells, form}: a write that may or may not have reached gestor
   const FIELDS = ['kind', 'date', 'desc', 'category', 'amount', 'currency', 'payment', 'side', 'asset', 'qty', 'paid', 'ccl', 'invCur', 'fx'];
@@ -274,6 +286,7 @@
   const stepDone = (step) => (step === 'start' ? !!st.date && !!st.kind : step === 'category' ? !!st.category : true);
   function body() {
     if (!lists || st.loading) return '<p class="gg-f-note">' + esc(st.error || t('loading')) + '</p>';
+    if (st.asking) return askBody();
     const all = steps(), step = all[st.step];
     let h = '<p class="gg-f-progress">' + (st.step + 1) + ' / ' + all.length + '</p>';
     if (step === 'start') {
@@ -316,11 +329,26 @@
     else if (st.edit) h += '<button type="button" class="gg-btn gg-f-save" data-act="next"' + (stepDone(step) ? '' : ' disabled') + '>' + esc(t('next')) + '</button>';
     return h;
   }
+  // "Delete this entry?": the entry as gestor has it, not what may have been typed over it
+  function askBody() {
+    const v = st.edit.values, cur = text(v[7]) || 'ARS', n = Number(v[2]);
+    const line = (x) => (x ? '<p class="gg-f-note">' + esc(x) + '</p>' : '');
+    return '<div class="gg-f-entry"><p class="gg-f-entry-name">' + esc(text(v[1]) || text(v[4])) + '</p>' +
+      line([isoOf(v[0]).split('-').reverse().join('/'), text(v[4])].filter(Boolean).join(' · ')) +
+      '<p class="gg-f-entry-amount">' + esc((n < 0 ? '−' : '') + (cur === 'USD' ? 'US$ ' : '$ ') + Math.abs(n).toLocaleString('es-AR', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2})) + '</p></div>' +
+      line(t('delNote')) + (st.error ? '<p class="gg-f-err" role="alert">' + esc(st.error) + '</p>' : '') +
+      (st.needScope ? '<button type="button" class="gg-btn gg-f-save" data-act="signin">' + esc(t('signin')) + '</button>'
+        : '<button type="button" class="gg-btn gg-f-save is-bad" data-act="erase">' + esc(t(st.busy ? 'deleting' : 'del')) + '</button>') +
+      '<button type="button" class="gg-f-opt gg-f-keep" data-act="keep">' + esc(t('keep')) + '</button>';
+  }
   function render() {
     if (!sheetEl) return;
-    sheetEl.querySelector('.gg-f-title').textContent = t(st.edit ? 'titleEdit' : st.mode === 'inv' ? 'titleInv' : 'title');
+    sheetEl.querySelector('.gg-f-title').textContent = t(st.asking ? 'delAsk' : st.edit ? 'titleEdit' : st.mode === 'inv' ? 'titleInv' : 'title');
     sheetEl.querySelector('.gg-f-close').setAttribute('aria-label', t('close'));
-    sheetEl.querySelector('.gg-f-back').hidden = !lists || st.loading || st.step === 0;
+    sheetEl.querySelector('.gg-f-back').hidden = !lists || st.loading || st.asking || st.step === 0;
+    const bin = sheetEl.querySelector('.gg-f-del');             // only over an entry that was found in the log
+    bin.hidden = !(st.edit && st.edit.values) || st.asking;
+    bin.setAttribute('aria-label', t('del')); bin.title = t('del');
     // Saving needs no category choice when gestor has only one saving category
     if (st.kind === 'saving' && lists && lists.saving.length === 1 && !st.category) { st.category = lists.saving[0].name; }
     sheetEl.querySelector('.gg-f-body').innerHTML = body();
@@ -347,10 +375,11 @@
     }
   }
 
+  const BIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>';
   function openSheet() {
     sheetEl = document.createElement('div');
     sheetEl.className = 'gg-sheet-bg';
-    sheetEl.innerHTML = '<div class="gg-sheet" role="dialog" aria-modal="true" aria-labelledby="gg-f-title"><div class="gg-f-head"><button type="button" class="gg-f-back" data-act="back" aria-label="Back" hidden>‹</button><h2 class="gg-f-title" id="gg-f-title"></h2><button type="button" class="gg-f-close" data-act="close">✕</button></div><div class="gg-f-body"></div></div>';
+    sheetEl.innerHTML = '<div class="gg-sheet" role="dialog" aria-modal="true" aria-labelledby="gg-f-title"><div class="gg-f-head"><button type="button" class="gg-f-back" data-act="back" aria-label="Back" hidden>‹</button><h2 class="gg-f-title" id="gg-f-title"></h2><button type="button" class="gg-f-del" data-act="del" hidden>' + BIN + '</button><button type="button" class="gg-f-close" data-act="close">✕</button></div><div class="gg-f-body"></div></div>';
     root().appendChild(sheetEl);
     document.documentElement.classList.add('gg-sheet-open');
     lockPage();
@@ -391,7 +420,7 @@
     }
     locked = null;
   }
-  const failed = (e) => { st.needScope = !!(e.scope || e.auth); st.error = st.needScope ? t('scope') : t('error') + (e.message || e); };
+  const failed = (e, what = 'error') => { st.needScope = !!(e.scope || e.auth); st.error = st.needScope ? t('scope') : t(what) + (e.message || e); };
   async function open() {
     const inv = (document.querySelector('.gg-tab[aria-selected="true"]') || {}).dataset;
     st = fresh(inv && inv.tab === 'inversiones' ? 'inv' : 'fin');
@@ -533,6 +562,45 @@
     }
   }
 
+  /* --- Deleting: the row stays, empty ---
+     B:I and K, never J (the check's formula spills there). The next free row is the one after the last
+     entry, so a gap in the middle changes nothing. */
+  const BLANK = {1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '', 8: '', 10: ''};
+  async function erase(form, ids) {
+    const {row, values} = form.edit, p = form.pending;
+    const now = await readRow(TX, row);
+    if (form.erasing && holds(now, BLANK)) return;                // an earlier try did reach gestor
+    const saved = [...values];                                    // the same row after an edit whose answer was lost
+    if (p) Object.keys(p.cells).forEach((c) => { saved[c - 1] = p.cells[c]; });
+    if (![values, saved].some((v) => snapshot(v) === snapshot(now))) throw new Error(t('delChanged'));
+    let lost = null, after;
+    form.erasing = true;
+    try { await writeCells(ids, TX, row, BLANK, NO_COLOR); }
+    catch (e) { if (!e.uncertain) { form.erasing = false; throw e; } lost = e; }   // refused: surely not deleted
+    try { after = await readRow(TX, row); }
+    catch (e) { throw new Error(((lost || e).message || t('slow')) + t('delMaybe')); }
+    if (!holds(after, BLANK)) throw lost || new Error(t('delChanged'));
+  }
+  async function remove() {
+    if (st.busy || !st.asking) return;
+    const form = st, all = lists;
+    form.busy = true; form.error = null; render();
+    try {
+      await erase(form, all.ids);
+      close();
+      toast(t('deleted'));
+      window.ggApp.cargar();
+    } catch (e) {
+      form.busy = false;
+      failed(e, 'delError');
+      render();
+    }
+  }
+  function ask(on) {
+    st.asking = on; st.error = null; st.needScope = false; render();
+    sheetEl.querySelector(on ? '[data-act="keep"]' : '.gg-f-del').focus();   // the tapped button is gone; Cancel is the safe one
+  }
+
   /* --- Wiring --- */
   function setup() {
     const r = root(); if (!r) return;
@@ -557,6 +625,9 @@
       if (!b || !sheetEl.contains(b)) return;
       if (b.dataset.act === 'close') close();
       else if (b.dataset.act === 'save') save();
+      else if (b.dataset.act === 'del') ask(true);
+      else if (b.dataset.act === 'keep') ask(false);
+      else if (b.dataset.act === 'erase') remove();
       else if (b.dataset.act === 'signin') window.ggApp.entrar();
       else if (b.dataset.act === 'next') { if (stepDone(steps()[st.step])) { st.step = Math.min(st.step + 1, steps().length - 1); st.error = null; render(); } }
       else if (b.dataset.act === 'back') { st.step = Math.max(0, st.step - 1); st.error = null; render(); }
@@ -594,6 +665,13 @@
     '.gg-f-back { appearance: none; border: 0; background: var(--color-sunk); color: var(--color-fg); width: 36px; height: 36px; border-radius: 999px; font-size: 24px; line-height: 1; cursor: pointer; }',
     '.gg-f-progress { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--gg-naranja); }',
     '.gg-f-close { appearance: none; border: 0; background: var(--color-sunk); color: var(--color-fg); width: 36px; height: 36px; border-radius: 999px; font-size: 16px; cursor: pointer; }',
+    '.gg-f-del { appearance: none; display: grid; place-items: center; padding: 0; border: 0; background: var(--color-sunk); color: var(--color-bad); width: 36px; height: 36px; border-radius: 999px; cursor: pointer; } .gg-f-del[hidden] { display: none; }',
+    '.gg-f-del:focus-visible, .gg-f-keep:focus-visible { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
+    '.gg-f-entry { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--color-sunk); overflow-wrap: anywhere; }',
+    '.gg-f-entry p { margin: 0; } .gg-f-entry .gg-f-note { margin-top: 4px; } .gg-f-entry-name { font-size: 16px; font-weight: 700; }',
+    '.gg-f-entry .gg-f-entry-amount { margin-top: 10px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }',
+    '.gg-btn.gg-f-save.is-bad, .gg-btn.gg-f-save.is-bad:hover { background: var(--color-bad); color: #151413; }',
+    '.gg-f-opt.gg-f-keep { display: block; width: 100%; margin-top: 10px; text-align: center; }',
     '.gg-f-label { margin: 18px 0 8px; font-size: 14px; font-weight: 600; color: var(--color-fg-2); }',
     '.gg-f-opts { display: flex; flex-direction: column; gap: 8px; }',
     '.gg-f-opts.is-grid { display: grid; grid-template-columns: 1fr 1fr; }',

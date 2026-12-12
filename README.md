@@ -5,7 +5,7 @@ income, expenses and investments. Two parts:
 
 | Part | Language | Runs on | Does |
 |---|---|---|---|
-| App (`index.html`, `entry.js`, `sw.js`, `manifest.webmanifest`) | JavaScript, HTML, CSS, D3 | the browser (installable PWA on iPhone and PC), hosted on GitHub Pages | Google sign-in, reads gestor through the Sheets API, draws the dashboard, and adds or edits entries in gestor |
+| App (`index.html`, `entry.js`, `sw.js`, `manifest.webmanifest`) | JavaScript, HTML, CSS, D3 | the browser (installable PWA on iPhone and PC), hosted on GitHub Pages | Google sign-in, reads gestor through the Sheets API, draws the dashboard, and adds, edits or deletes entries in gestor |
 | Analytics (`analytics/`) | Python 3.12, pandas | GitHub Actions | snapshot of the portfolio (started by an Apps Script clock), then time- and money-weighted returns, monthly attribution and a rebalancing projection, written back to gestor; tested with pytest |
 
 Nothing from the spreadsheet is stored in this repository, and the scripts never print amounts
@@ -66,7 +66,7 @@ In GitHub, the same two values are repository secrets used by `.github/workflows
 ## App
 
 - `index.html` — settings at the top of the first script (Google OAuth client and the ranges it reads)
-- `entry.js` — the "+" form: adds and edits income, expenses, savings and trades in gestor
+- `entry.js` — the "+" form: adds income, expenses, savings and trades to gestor, and edits or deletes all but trades
 - `vendor/` — D3 7.9.0, served from here instead of a CDN (a test checks its hash)
 - `manifest.webmanifest`, icons — installable on iPhone ("Add to Home Screen") and on Chrome/Edge
 - `sw.js` — caches the app's own files for a fast, offline start (never the data)
