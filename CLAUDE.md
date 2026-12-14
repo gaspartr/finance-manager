@@ -40,6 +40,7 @@ for the app, `python -m pytest` for `analytics/`. Both must be green.
 ## CI
 
 - `pages.yml`: every push to `main` runs the JS tests and **publishes on Pages only if they pass**.
+  Then `scripts/check-published.mjs` checks that every published file arrives complete.
 - `js-tests.yml`: JS tests on branches and pull requests.
 - `tests.yml`: pytest on every change to `analytics/`.
 - `snapshot.yml`: snapshot + analytics, started only by `workflow_dispatch` (the clock sends

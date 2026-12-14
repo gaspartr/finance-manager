@@ -29,6 +29,8 @@ jobs:
       contents: read
       pages: write             # publish on Pages
       id-token: write          # prove to Pages that this workflow is the one publishing
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -41,3 +43,20 @@ jobs:
           path: .
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346           # v5
+
+  # A green deploy does not prove the site works: Pages once served every file empty
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1               # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce             # v7
+        with:
+          node-version: "24"
+      - name: Published files match the repo
+        run: node scripts/check-published.mjs "$PAGE_URL"
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
