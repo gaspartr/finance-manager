@@ -11,11 +11,15 @@ const CATEGORIES = [
   ['Old category', '', '', 'expense', 'extra', {hidden: true}],   // folded row: must not be offered
   ['Savings', '', '', 'saving', 'savings']
 ];
-// 💼 investments B16:B26 → the assets you can trade
-const ASSETS = ['SPY', 'QQQ', 'BTC'];
+// 💼 investments B15:D26 → the assets you can trade, under their headers; the class tells crypto (Binance) apart
+const ASSETS = [['asset', 'name', 'asset class'], ['SPY', 'Index fund', 'S&P 500'], ['QQQ', 'Tech fund', 'Nasdaq-100'], ['BTC', 'Bitcoin', 'Crypto'], ['total']];
+export const HIST = '📸 portfolio history';
+const HIST_HEAD = ['date', 'value (USD)', 'net invested (USD)', 'value (ARS)', 'exchange rate (ARS per USD)', 'MEP (ARS per USD)', 'CCL (ARS per USD)', 'crypto dollar (ARS per USD)', 'unpriced assets'];
 
 /**
  * opts.rates: {I24, I8, I9} for 📊 dashboard (undefined or '' = empty cell)
+ * opts.history: nightly snapshots for 📸 portfolio history, [{dia, mep, cripto}] (dia = sheet day number);
+ *   undefined = the tab only has its header, null = the tab can't be read
  * opts.usedRows: {tx, inv} how many rows already hold data under each log's first row
  * opts.rows: {tx, inv} the logs' real content instead of filler: arrays of cells from column B on
  * Writes are applied, so a later read sees them. To simulate trouble, set api.intercept to
@@ -65,7 +69,7 @@ export function fakeSheets(opts = {}) {
       const dashMeta = CATEGORIES.map((r) => ({hiddenByUser: !!(r[5] && r[5].hidden)}));
       return ok({sheets: [
         {properties: {sheetId: SHEET_IDS[DASH], title: DASH}, data: [{rowData: dashRows, rowMetadata: dashMeta}]},
-        {properties: {sheetId: SHEET_IDS[INV], title: INV}, data: [{rowData: ASSETS.map((a) => ({values: [{formattedValue: a}]})), rowMetadata: []}]}
+        {properties: {sheetId: SHEET_IDS[INV], title: INV}, data: [{rowData: ASSETS.map((r) => ({values: r.map((v) => ({formattedValue: v}))})), rowMetadata: []}]}
       ]});
     }
     if (url.includes('?fields=sheets(properties(sheetId,title))')) {
@@ -76,6 +80,11 @@ export function fakeSheets(opts = {}) {
         const v = rates[c];
         return v === undefined || v === '' ? {range: `'${DASH}'!${c}`} : {range: `'${DASH}'!${c}`, values: [[v]]};
       })});
+    }
+    if (url.includes("'" + HIST + "'!")) {
+      if (opts.history === null) return Promise.resolve({ok: false, status: 400, json: () => Promise.resolve({error: {message: 'fake API: unable to parse range'}})});
+      const rows = (opts.history || []).map((f) => [f.dia, 1000, 900, '', 1200, f.mep === undefined ? '' : f.mep, 1250, f.cripto === undefined ? '' : f.cripto]);
+      return ok({values: [HIST_HEAD, ...rows]});
     }
     const m = url.match(/\/values\/'([^']+)'!([A-Z])(\d+):([A-Z])(\d+)/);
     if (m && grid[m[1]]) return ok({values: read(m[1], m[2], Number(m[3]), m[4], Number(m[5]))});

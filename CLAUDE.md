@@ -72,7 +72,9 @@ for the app, `python -m pytest` for `analytics/`. Both must be green.
   on every run (`config.ANALYTICS_FORMATS`); if a block moves, update that list.
 - Investments are in USD unless Gaspo says otherwise. Every USD operation freezes an exchange
   rate (transactions K, investments L): the one he typed, or else Google Finance's
-  (dashboard I24).
+  (dashboard I24). A trade paid in dollars without a typed rate takes instead the rate of its day
+  from `📸 portfolio history`: the crypto dollar if the asset's class is crypto (bought in Binance),
+  else the MEP; with no snapshot that day, the closest one before; with none, Google Finance.
 
 **App**
 - No build and no runtime dependencies. D3 7.9.0 is served from `vendor/` (a test checks its hash).

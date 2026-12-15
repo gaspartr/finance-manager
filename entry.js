@@ -21,7 +21,9 @@
       date: 'Date', type: 'Type', income: 'Income', expense: 'Expense', investment: 'Investment', saving: 'Saving',
       category: 'Category', amount: 'Amount', payment: 'Payment', paidBy: 'Paid by transfer', savedBy: 'Paid by transfer',
       desc: 'Description (optional)', notes: 'Notes (optional)', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', asset: 'Asset',
-      qty: 'Quantity', paidIn: 'Paid in', paidUsd: 'Paid in dollars, fee included (US$; for a sale, what you received)', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', fx: 'Exchange rate (optional · blank = Google Finance)', total: 'In dollars', save: 'Save', saving_: 'Saving…',
+      qty: 'Quantity', paidIn: 'Paid in', paidUsd: 'Paid in dollars, fee included (US$; for a sale, what you received)', paid: 'Paid in pesos, fee included (ARS; for a sale, what you received)', ccl: 'CCL (pesos per dollar)', fx: 'Exchange rate (optional · blank = Google Finance)', fxTrade: 'Exchange rate (optional · blank = the suggested one)',
+      tcSug: 'Suggested', tcMep: 'MEP of {d}', tcCripto: 'crypto dollar of {d}', tcBusca: 'Looking up the rate of that day…',
+      tcGoogle: "No snapshot that day or before: today's Google Finance rate will be used.", total: 'In dollars', save: 'Save', saving_: 'Saving…',
       close: 'Close', loading: 'Loading gestor…', saved: 'Saved in gestor ✓', scope: 'The app needs permission to write in gestor. Sign in again to allow it.',
       expired: 'Your session expired. Sign in again: what you typed stays here.', offline: 'No connection. Try again when you have signal.',
       readError: "Couldn't read gestor: ", retry: 'Try again',
@@ -46,7 +48,9 @@
       date: 'Fecha', type: 'Tipo', income: 'Ingreso', expense: 'Gasto', investment: 'Inversión', saving: 'Ahorro',
       category: 'Categoría', amount: 'Monto', payment: 'Medio de pago', paidBy: 'Se cobra por transferencia', savedBy: 'Por transferencia',
       desc: 'Descripción (opcional)', notes: 'Notas (opcional)', side: 'Compra o venta', buy: 'Compra', sell: 'Venta', asset: 'Activo',
-      qty: 'Cantidad', paidIn: 'Pagado en', paidUsd: 'Pagado en dólares, con comisión (US$; en una venta, lo que cobraste)', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', fx: 'Tipo de cambio (opcional · vacío = Google Finance)', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
+      qty: 'Cantidad', paidIn: 'Pagado en', paidUsd: 'Pagado en dólares, con comisión (US$; en una venta, lo que cobraste)', paid: 'Pagado en pesos, con comisión (ARS; en una venta, lo que cobraste)', ccl: 'CCL (pesos por dólar)', fx: 'Tipo de cambio (opcional · vacío = Google Finance)', fxTrade: 'Tipo de cambio (opcional · vacío = el sugerido)',
+      tcSug: 'Sugerido', tcMep: 'MEP del {d}', tcCripto: 'dólar cripto del {d}', tcBusca: 'Buscando el tipo de cambio de ese día…',
+      tcGoogle: 'No hay foto de ese día ni de antes: se usa el de Google Finance de hoy.', total: 'En dólares', save: 'Guardar', saving_: 'Guardando…',
       close: 'Cerrar', loading: 'Leyendo gestor…', saved: 'Guardado en gestor ✓', scope: 'La app necesita permiso para escribir en gestor. Volvé a iniciar sesión para darlo.',
       expired: 'Se venció la sesión. Volvé a entrar: lo que escribiste queda acá.', offline: 'Sin conexión. Probá de nuevo cuando tengas señal.',
       readError: 'No se pudo leer gestor: ', retry: 'Reintentar',
@@ -79,6 +83,16 @@
   const isoOf = (n) => (typeof n === 'number' ? new Date(Date.UTC(1899, 11, 30) + Math.floor(n + 1e-6) * 86400000).toISOString().slice(0, 10) : String(n || '').trim());
   // A number as you'd type it here: "12500,5" (parseAmount reads it back the same)
   const typed = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('es-AR', {maximumFractionDigits: 10, useGrouping: false}) : '');
+  /* The rate a trade paid in dollars freezes when you don't type one: the crypto dollar for a crypto asset (bought in
+     Binance), else the MEP, from the snapshot of the trade's day or, if that day has none (or that rate is missing),
+     the closest one before it. fotos = [{dia, mep, cripto}] with dia a sheet day number.
+     → {valor, fuente: 'cripto' | 'mep', dia} or null when there is no snapshot to use (then Google Finance). */
+  function tcSugerido(fotos, dia, cripto) {
+    const k = cripto ? 'cripto' : 'mep';
+    let best = null;
+    (fotos || []).forEach((f) => { if (f.dia <= dia && f[k] > 0 && (!best || f.dia > best.dia)) best = f; });
+    return best ? {valor: best[k], fuente: k, dia: best.dia} : null;
+  }
 
   // "12.500,50", "12500.5", "1.500" → number. A dot followed by groups of 3 digits is a thousands separator,
   // unless the number starts with 0 ("0.123") or it's a quantity ("1.234" BTC), where a single dot is decimal.
@@ -133,12 +147,12 @@
   let lists = null;   // read once, and again after the refresh button
   async function loadLists() {
     if (lists) return lists;
-    const q = '?includeGridData=true&ranges=' + encodeURIComponent("'" + DASH + "'!B16:F55") + '&ranges=' + encodeURIComponent("'" + INV + "'!B16:B26") +
+    const q = '?includeGridData=true&ranges=' + encodeURIComponent("'" + DASH + "'!B16:F55") + '&ranges=' + encodeURIComponent("'" + INV + "'!B15:D26") +
       '&fields=' + encodeURIComponent('sheets(properties(sheetId,title),data(rowMetadata(hiddenByUser),rowData(values(formattedValue))))');
     const [grid, all] = await Promise.all([api(q), api('?fields=' + encodeURIComponent('sheets(properties(sheetId,title))'))]);
     const ids = {};
     all.sheets.forEach((s) => { ids[s.properties.title] = s.properties.sheetId; });
-    const out = {ids, income: [], expense: [], saving: [], assets: []};
+    const out = {ids, income: [], expense: [], saving: [], assets: [], cripto: []};
     grid.sheets.forEach((s) => {
       const d = s.data && s.data[0]; if (!d) return;
       const rows = d.rowData || [], meta = d.rowMetadata || [];
@@ -150,7 +164,15 @@
           if (out[v[3]]) out[v[3]].push(cat);                       // group in column E: income / expense / saving
         });
       } else {
-        rows.forEach((row) => { const a = row.values && row.values[0] && row.values[0].formattedValue; if (a) out.assets.push(a); });
+        // The asset block of investments, found by its headers: "asset", and "asset class" to tell crypto (Binance) apart
+        const cells = rows.map((row) => (row.values || []).map((c) => String((c && c.formattedValue) || '').trim()));
+        const head = (cells[0] || []).map((h) => h.toLowerCase()), ia = head.indexOf('asset'), ic = head.indexOf('asset class');
+        cells.slice(ia < 0 ? 0 : 1).forEach((v) => {
+          const a = v[ia < 0 ? 0 : ia];
+          if (!a || a.toLowerCase() === 'total') return;
+          out.assets.push(a);
+          if (ic >= 0 && /crypto|cripto/i.test(v[ic] || '')) out.cripto.push(a);
+        });
       }
     });
     lists = out;
@@ -165,6 +187,30 @@
   }
   // The rate you typed wins; otherwise the Google Finance one
   const fxToFreeze = async (f) => (numOf(f, 'fx') > 0 ? numOf(f, 'fx') : rateToday());
+  // The day's MEP and crypto dollar that the nightly snapshot keeps (📸 portfolio history, columns found by header)
+  const HIST = '📸 portfolio history';
+  let fotos = null, fotosVal = null;   // the read in flight, and its rows once it arrived; read again after the refresh button
+  function loadFotos() {
+    if (!fotos) {
+      fotos = api('/values/' + encodeURIComponent("'" + HIST + "'!B5:J2000") + '?valueRenderOption=UNFORMATTED_VALUE').then((j) => {
+        const rows = j.values || [], head = (rows[0] || []).map((h) => String(h).toLowerCase().trim());
+        const id = head.indexOf('date'), im = head.findIndex((h) => h.startsWith('mep')), ic = head.findIndex((h) => h.startsWith('crypto dollar'));
+        const n = (v) => (typeof v === 'number' && v > 0 ? v : null);
+        fotosVal = id < 0 ? [] : rows.slice(1).filter((r) => typeof r[id] === 'number')
+          .map((r) => ({dia: Math.floor(r[id] + 1e-6), mep: im < 0 ? null : n(r[im]), cripto: ic < 0 ? null : n(r[ic])}));
+        return fotosVal;
+      }).catch(() => { fotos = null; fotosVal = []; return []; });   // unreadable: Google Finance, as before
+    }
+    return fotos;
+  }
+  const tcDe = (f) => (fotosVal && realDate(f.date) ? tcSugerido(fotosVal, serial(f.date), !!(lists && lists.cripto.includes(f.asset))) : null);
+  // A trade: the rate you typed wins; else the snapshot's (crypto dollar or MEP); else Google Finance
+  async function fxTrade(f) {
+    if (numOf(f, 'fx') > 0) return numOf(f, 'fx');
+    await loadFotos();
+    const s = tcDe(f);
+    return s ? s.valor : rateToday();
+  }
   // First empty row under the last one with anything in it (formulas to the right don't count)
   const LOGS = {[TX]: {first: 5, last: 3000, lastCol: 'I', readTo: 'K'}, [INV]: {first: 32, last: 500, lastCol: 'H', readTo: 'L'}};
   async function nextRow(sheet) {
@@ -337,7 +383,9 @@
       // Investments are in dollars unless you switch to pesos (then the CCL turns it into dollars)
       h += '<p class="gg-f-label" id="gg-f-g-paidIn">' + esc(t('paidIn')) + '</p><div class="gg-lang gg-f-cur" role="group" aria-labelledby="gg-f-g-paidIn">' + currencies('invCur', ['USD', 'ARS']) + '</div>';
       h += field('paid', st.invCur === 'USD' ? 'paidUsd' : 'paid', ['num']);
-      if (st.invCur === 'USD') h += field('fx', 'fx', ['num', 'warn']);
+      // The suggested rate goes under the field, with where it comes from, before you save
+      if (st.invCur === 'USD') h += label('fx', 'fxTrade') + input('fx', ['num', 'warn']).replace('aria-describedby="', 'aria-describedby="gg-f-tc ') +
+        line('num', 'fx') + line('warn', 'fx') + '<p class="gg-f-note gg-f-hint" id="gg-f-tc" data-tc></p>';
       else h += field('ccl', 'ccl', ['num', 'warn']) + '<p class="gg-f-note" data-total></p>';
     } else if (step === 'money') {
       // Dusk puts the currency beside the amount; Volt, under it
@@ -447,6 +495,16 @@
       el.textContent = !st[k].trim() ? '' : Number.isFinite(n) ? '= ' + typed(n) : t('notNumber');
     });
     sheetEl.querySelectorAll('[data-warn]').forEach((el) => { el.textContent = warning(el.dataset.warn); });
+    const tc = sheetEl.querySelector('[data-tc]');
+    if (tc) {
+      if (!fotosVal) { tc.textContent = t('tcBusca'); loadFotos().then(() => refresh()); }
+      else if (st.fx.trim()) tc.textContent = '';                     // the one you typed wins
+      else {
+        const s = tcDe(st), dd = s && isoOf(s.dia).split('-');
+        tc.textContent = s ? t('tcSug') + ': ' + t(s.fuente === 'cripto' ? 'tcCripto' : 'tcMep').replace('{d}', dd[2] + '/' + dd[1]) + ': ' + s.valor.toLocaleString('es-AR', {maximumFractionDigits: 2}) : t('tcGoogle');
+        tc.classList.toggle('gg-f-warn', !s);
+      }
+    }
     const tot = sheetEl.querySelector('[data-total]');
     if (tot) {
       const a = numOf(st, 'paid'), c = numOf(st, 'ccl');
@@ -580,8 +638,8 @@
     const notes = f.desc.trim();
     if (f.kind === 'investment') {
       // F = paid and G = CCL; the sheet works out the dollars (I = F ÷ G).
-      // Paid in USD: CCL is 1 and L keeps the exchange rate (typed, or Google Finance), so the peso figure never moves.
-      const usd = f.invCur === 'USD', rate = usd ? await fxToFreeze(f) : null;
+      // Paid in USD: CCL is 1 and L keeps the exchange rate (typed, else the snapshot's, else Google Finance), so the peso figure never moves.
+      const usd = f.invCur === 'USD', rate = usd ? await fxTrade(f) : null;
       return Object.assign({1: serial(f.date), 2: f.asset, 3: f.side, 4: numOf(f, 'qty'), 5: numOf(f, 'paid'), 6: usd ? 1 : numOf(f, 'ccl'), 7: notes}, rate ? {11: rate} : {});
     }
     // In USD, K keeps the exchange rate (typed, or Google Finance) so the peso figure never moves
@@ -729,7 +787,7 @@
       // The pencil on a row of "Latest transactions" (Volt and Dusk draw it; the row rides on the button)
       const pen = ev.target.closest('[data-edit-entry]');
       if (pen && !sheetEl) { edit(pen.ggRow); return; }
-      if (ev.target.closest('#gg-refresh, [data-refresh]')) lists = null;   // categories and assets may have changed too
+      if (ev.target.closest('#gg-refresh, [data-refresh]')) { lists = null; fotos = null; fotosVal = null; }   // categories, assets and rates may have changed too
       if (!sheetEl || st.busy) return;                                  // while it saves, nothing closes or changes it
       if (ev.target === sheetEl) { tryClose(); return; }               // tap outside the sheet
       const b = ev.target.closest('[data-set], [data-act]');
@@ -828,5 +886,5 @@
     return b;
   }
   // For the sign-in code: is a form open, bring the draft back, drop it all (sign-out)
-  window.ggEntry = {edit, pencil, abierto: () => !!sheetEl, recuperar: recover, descartar: () => { lists = null; close(); }};
+  window.ggEntry = {tcSugerido, edit, pencil, abierto: () => !!sheetEl, recuperar: recover, descartar: () => { lists = null; close(); }};
 })();

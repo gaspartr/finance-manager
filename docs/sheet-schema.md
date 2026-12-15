@@ -104,7 +104,7 @@ the `total` row, so rows added by hand count. Renaming one of these headers turn
 |---|---|---|
 | B | asset | ticker |
 | C | name | |
-| D | **asset class** | one of the classes of B6:B12. The snapshot takes the class from here |
+| D | **asset class** | one of the classes of B6:B12. The snapshot takes the class from here; the app's form reads it to tell crypto (Binance) apart |
 | E | **price (USD)** | formula: `GOOGLEFINANCE` by `SWITCH` on the ticker, with the CEDEAR ratio (e.g. SPY /60, QQQ /20) or `CURRENCY:xxxUSD` for crypto. A ticker whose quote fails gives `#N/A` (prices still loading: the snapshot waits). No ticker: the manual price of K, or empty |
 | F | **quantity** | net quantity, from the trades |
 | G | **invested (USD)** | net invested, from the trades |
@@ -127,9 +127,18 @@ Trades:
 | I | amount (USD) | formula: sign × F ÷ G |
 | J | net quantity | formula |
 | K | month | formula |
-| L | FX (ARS per USD) | frozen exchange rate for USD trades |
+| L | FX (ARS per USD) | frozen exchange rate for USD trades (see below) |
 
 The app finds `paid`, `CCL` and `amount (USD)` **by header name**: renaming them breaks it.
+
+**Rate of a trade paid in dollars (L).** The one typed in the form wins (it comes from the broker's
+receipt). If none is typed, the form takes the rate of the trade's day from `📸 portfolio history`:
+the crypto dollar (I) if the asset's class in D is `Crypto` (those are bought in Binance), else the
+MEP (G). If that day has no snapshot, or the snapshot lacks that rate, it uses the closest earlier
+one; if there is none, Google Finance (dashboard I24), with a warning. The form shows the suggested
+rate and where it comes from before saving. It reads B15:D26 of investments by the headers `asset`
+and `asset class`, and the history's columns by `date`, `MEP …` and `crypto dollar …`. Trades paid in
+pesos (CCL) and USD rows of transactions (K) are unchanged.
 
 Implied CCL for a CEDEAR paid in pesos: ARS price per unit ÷ (underlying close ÷ ratio); if bought
 before the NYSE open, the previous day's close.
