@@ -33,10 +33,32 @@ from the night before to the night after, and only that day's detail is lost.
 
 A price was missing or partial that night: delete the cells B:F of that row.
 
+## A bad night in the asset history
+
+`📸 asset history` has one row per asset for each night. Nothing reads it for the returns yet,
+so a bad night there only shows in the detail.
+
+1. Filter column B by the night's date.
+2. If the totals of that night were fixed by hand in `📸 portfolio history`, fix the asset rows to
+   match (their values add up to the night's value), or clear the cells B:I of every row of that
+   night: the night then has no detail, which is better than a wrong one.
+3. Don't delete rows (right-click > Delete): clear the cells. Python looks for the night's rows by
+   date, so blank rows in the middle are fine.
+
+For today, don't fix it by hand: run the *Portfolio snapshot* workflow again; it rewrites the day.
+
 ## Today's row
 
 Don't fix it by hand. Fix the trade, then run the *Portfolio snapshot* workflow again:
 it overwrites today's row.
+
+## The run is green with a note
+
+| Note | What it means |
+|---|---|
+| "N assets without price" | Some asset held has no ticker and no manual price. It is saved with status `no price` and the total is short by its value. Type its price in investments K |
+| "dolarapi.com didn't answer" | MEP, CCL and crypto stay empty that run. The next run fills them in |
+| "the assets ... don't add up to the portfolio value" | Usually an asset row added below the `SUM` of the investments total row. Extend the sum |
 
 ## The run is red
 
@@ -46,6 +68,8 @@ it overwrites today's row.
 | "the portfolio value is 0..." or "is negative" | Look at the totals in `💼 investments`: a formula may be showing 0 instead of an error |
 | "missing in ..." | A label was renamed or moved. Put it back, or change `analytics/finance/config.py` |
 | "is full (row 2000)" | Raise `HISTORY_LAST_ROW` in `config.py` and add rows to the tab |
+| "'📸 asset history' is full (row 20000)" | Raise `ASSET_HISTORY_LAST_ROW` in `config.py` and add rows to that tab |
+| "missing in the asset block: ..." | A header of the assets in `💼 investments` was renamed. Put it back, or change `ASSET_LABELS` in `config.py` |
 | "failed with APIError (HTTP 5xx)" | Google failed four times in a row. Wait for the next run |
 
 ## The clock (Apps Script)

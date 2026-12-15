@@ -18,6 +18,10 @@ Grid = list[list[Any]]  # rows of cells, as Google Sheets returns them
 class SheetsGateway(Protocol):
     """What the rest of the code needs from a spreadsheet: read ranges, write cells, set number formats."""
 
+    def ensure_sheet(self, title: str, rows: int, cols: int) -> None:
+        """Create the tab `title` with that many rows and columns, unless it already exists."""
+        ...
+
     def read(self, ranges: list[str]) -> list[Grid]:
         """Return one grid per range, in the same order. Dates come as serial numbers."""
         ...
@@ -84,6 +88,11 @@ class GspreadGateway:
             http_client=PatientClient,
         )
         self._book = client.open_by_key(spreadsheet_id)
+
+    def ensure_sheet(self, title: str, rows: int, cols: int) -> None:
+        # Idempotent: an existing tab (and whatever Gaspo did to it) is left alone.
+        if title not in {sheet.title for sheet in self._book.worksheets()}:
+            self._book.add_worksheet(title=title, rows=rows, cols=cols)
 
     def read(self, ranges: list[str]) -> list[Grid]:
         # One request for every range. UNFORMATTED_VALUE gives numbers instead of

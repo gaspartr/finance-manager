@@ -15,6 +15,7 @@ import time
 from datetime import date
 
 from . import config
+from .dollar_rates import DollarRates, fetch_dollar_rates
 from .sheets import GspreadGateway, SheetsGateway
 from .snapshot import ImpossibleValue, MissingLabel, Saved, SnapshotError, take_snapshot, today_in_gestor
 
@@ -28,7 +29,7 @@ def describe(exc: Exception) -> str:
     return type(exc).__name__ + (f" (HTTP {status})" if status else "")
 
 
-def snapshot_when_ready(gateway: SheetsGateway, day: date) -> Saved | None:
+def snapshot_when_ready(gateway: SheetsGateway, day: date, rates: DollarRates | None = None) -> Saved | None:
     """Save the snapshot, waiting for prices that are still loading. None if they never load.
 
     An impossible value waits too: a formula may be showing a 0 while a price loads.
@@ -38,7 +39,7 @@ def snapshot_when_ready(gateway: SheetsGateway, day: date) -> Saved | None:
             print(f"Prices still loading: retry {attempt} of {PRICE_RETRIES} in {PRICE_WAIT_SECONDS} s.", flush=True)
             time.sleep(PRICE_WAIT_SECONDS)
         try:
-            saved = take_snapshot(gateway, day)
+            saved = take_snapshot(gateway, day, rates)
         except ImpossibleValue:
             if attempt == PRICE_RETRIES:
                 raise
@@ -77,7 +78,10 @@ def run(command: str, gateway: SheetsGateway) -> int:
     day = today_in_gestor()
 
     if command == "snapshot":
-        saved = snapshot_when_ready(gateway, day)
+        rates = fetch_dollar_rates()  # once, before waiting for prices: they don't change in three minutes
+        if rates is None:
+            print("Warning: dolarapi.com didn't answer; MEP, CCL and crypto dollar left empty.")
+        saved = snapshot_when_ready(gateway, day, rates)
         if saved is None:
             print(f"Error: the portfolio value for {day:%d/%m/%Y} isn't a number (prices still loading); "
                   "nothing was saved.", file=sys.stderr)
@@ -85,6 +89,11 @@ def run(command: str, gateway: SheetsGateway) -> int:
         print(f"Snapshot for {day:%d/%m/%Y} saved in row {saved.row} of '{config.SNAPSHOT_SHEET}'.")
         if saved.jump:
             print(f"Check that row: '{config.ANALYTICS_SHEET}' says why.")
+        if saved.unpriced:  # how many, never which ones or how much
+            print(f"{saved.unpriced} asset{'s' if saved.unpriced > 1 else ''} without price.")
+        if saved.mismatch:
+            print(f"Warning: the assets in '{config.ASSET_SHEET}' don't add up to the portfolio value "
+                  "(more than 1 cent apart). Saved anyway; check the asset block in investments.")
         return 0
 
     if command == "analytics":

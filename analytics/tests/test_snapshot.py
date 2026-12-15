@@ -31,18 +31,30 @@ FX = [[1640]]
 DAY = date(2026, 12, 2)
 
 
+# An asset block with no assets held: the per-asset detail has its own tests (test_asset_history.py).
+NO_ASSETS = [["asset", "name", "asset class", "price (USD)", "quantity", "invested (USD)", "value (USD)"], ["total"]]
+
+
 class FakeGateway:
-    """Stands in for Google Sheets: answers reads from a dict and records writes."""
+    """Stands in for Google Sheets: answers reads from a dict and records the history rows written."""
 
     def __init__(self, blocks: dict[str, list]) -> None:
-        self.blocks = blocks
+        self.blocks = {config.ASSETS_RANGE: NO_ASSETS, **blocks}
         self.writes: list[tuple] = []
+
+    def ensure_sheet(self, title, rows, cols):
+        pass
 
     def read(self, ranges):
         return [self.blocks.get(r, []) for r in ranges]
 
-    def write_row(self, sheet, row, first_col, values):
-        self.writes.append((sheet, row, first_col, values))
+    def write_blocks(self, sheet, blocks):
+        for cells, rows in blocks.items():
+            if sheet == config.SNAPSHOT_SHEET and cells.startswith("B"):
+                self.writes.append((sheet, int(cells[1:].split(":")[0]), "B", rows[0]))
+
+    def set_number_formats(self, sheet, formats):
+        pass
 
 
 def test_serial_dates_round_trip():
@@ -62,7 +74,7 @@ def test_parse_pairs_ignores_titles_and_blanks():
 def test_build_snapshot_reads_the_totals():
     snap = build_snapshot(TOTALS, FX, DAY)
     assert snap is not None
-    assert snap.as_row() == [46358, 1500.25, 1400.0, 2_460_410, 1640]
+    assert snap.as_row() == [46358, 1500.25, 1400.0, 2_460_410, 1640, "", "", "", ""]
 
 
 @pytest.mark.parametrize("bad", ["#N/A", "Loading...", "", True])
@@ -73,7 +85,7 @@ def test_build_snapshot_skips_when_prices_are_not_ready(bad):
 
 def test_missing_exchange_rate_leaves_the_cell_empty():
     snap = build_snapshot(TOTALS, [], DAY)
-    assert snap is not None and snap.as_row()[-1] == ""
+    assert snap is not None and snap.as_row()[4] == ""
 
 
 def test_first_snapshot_goes_in_the_first_data_row():
@@ -97,7 +109,7 @@ def test_take_snapshot_writes_one_row():
     row = saved.row
     assert saved.jump is False
     assert row == config.FIRST_DATA_ROW + 1
-    assert gateway.writes == [(config.SNAPSHOT_SHEET, row, "B", [46358, 1500.25, 1400.0, 2_460_410, 1640])]
+    assert gateway.writes == [(config.SNAPSHOT_SHEET, row, "B", [46358, 1500.25, 1400.0, 2_460_410, 1640, "", "", "", ""])]
 
 
 def test_take_snapshot_writes_nothing_when_skipped():

@@ -93,8 +93,25 @@ Conditional format on B5:I3000: `=$E5="income"` paints the row green.
 |---|---|
 | B5:H12 | asset classes and targets. Row 11 = total; row 12 = FIMA (money-market parking, outside the totals). Python reads B6:D12 |
 | J6:K11 | portfolio totals: K6 value USD, K7 value ARS, K8 invested, K9 return USD, K10 return %, K11 core (S&P + Nasdaq). Python reads it |
-| B15:J27 | assets; prices by `SWITCH` on ticker with the CEDEAR ratio (e.g. SPY /60, QQQ /20) or `GOOGLEFINANCE("CURRENCY:xxxUSD")` for crypto. Validation list B16:B26 |
+| B15:L27 | assets (see below). Validation list B16:B26 |
 | B31:L500 | trades: B30 explains the convention, header on row 31, data from **row 32** |
+
+Assets (header on row 15, one row per asset, a `total` row at the end). Python finds the block by
+its header row (the one starting with `asset`) and every column **by header name**, and reads down to
+the `total` row, so rows added by hand count. Renaming one of these headers turns the snapshot red.
+
+| Col | Header | Content |
+|---|---|---|
+| B | asset | ticker |
+| C | name | |
+| D | **asset class** | one of the classes of B6:B12. The snapshot takes the class from here |
+| E | **price (USD)** | formula: `GOOGLEFINANCE` by `SWITCH` on the ticker, with the CEDEAR ratio (e.g. SPY /60, QQQ /20) or `CURRENCY:xxxUSD` for crypto. A ticker whose quote fails gives `#N/A` (prices still loading: the snapshot waits). No ticker: the manual price of K, or empty |
+| F | **quantity** | net quantity, from the trades |
+| G | **invested (USD)** | net invested, from the trades |
+| H | **value (USD)** | F × E |
+| I:J | return (USD), return % | |
+| K | **manual price (USD)** | typed by hand, for assets without a ticker (Argentine bonds, small crypto). Only used when there is no ticker |
+| L | price date | when the manual price was last updated |
 
 Trades:
 
@@ -119,10 +136,28 @@ before the NYSE open, the previous day's close.
 
 ## 📸 portfolio history (written by Python)
 
-Header on row 5: `date | value (USD) | net invested (USD) | value (ARS) | exchange rate (ARS per USD)` (B:F).
+Header on row 5 (B:J): `date | value (USD) | net invested (USD) | value (ARS) | exchange rate (ARS per USD) |
+MEP (ARS per USD) | CCL (ARS per USD) | crypto dollar (ARS per USD) | unpriced assets`.
+F is the BNA of dashboard I8. G:I are the day's sell rates from dolarapi.com (`bolsa`, `contadoconliqui`,
+`cripto`), empty if the site failed. J lists the tickers held that night without a price, comma-separated.
+Python writes the headers of G:J on every run.
 Data from **row 6**, one row a day, up to row 2000 (`config.HISTORY_LAST_ROW`). Python overwrites
 the day's row if it exists. Not edited by hand except to fix a bad night
 ([fixing-the-history.md](fixing-the-history.md)).
+
+## 📸 asset history (written by Python)
+
+Created by Python if it doesn't exist. Header on row 5 (B:I):
+`date | asset | class | quantity | price (USD) | value (USD) | net invested (USD) | status`.
+Data from **row 6**: one row per asset with a quantity other than 0, for each snapshot day, up to row
+20000 (`config.ASSET_HISTORY_LAST_ROW`). A second run on the same day blanks that day's rows and writes
+them again. The values of a day add up to value (USD) of `📸 portfolio history`.
+
+| status | Meaning | price and value |
+|---|---|---|
+| `ok` | price from `GOOGLEFINANCE` | filled |
+| `manual price` | price typed in investments K | filled |
+| `no price` | no ticker and no manual price | empty |
 
 ## 🧮 portfolio analytics (written by Python)
 

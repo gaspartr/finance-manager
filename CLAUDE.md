@@ -97,6 +97,9 @@ for the app, `python -m pytest` for `analytics/`. Both must be green.
 - Idempotent: a second run on the same day overwrites that day's row.
 - "Today" is today in `America/Argentina/Buenos_Aires`.
 - Performance reads only `📸 portfolio history`, never the trades table.
+- The snapshot also writes `📸 asset history` (one row per asset per day) and the day's MEP, CCL and
+  crypto dollar from dolarapi.com (`dollar_rates.py`, the only call outside Google; if it fails the
+  snapshot is still saved). It finds the asset block of investments by header names.
 - Dependencies are locked with hashes (`requirements*.txt`, generated from the `.in` files).
 
 ## Lessons learned
@@ -106,6 +109,8 @@ for the app, `python -m pytest` for `analytics/`. Both must be green.
 - `deleteRange` with a partial shift breaks open-ended ranges, and `insertDimension` adds blank rows
   to side-by-side blocks. Prefer clearing values to deleting cells in gestor.
 - `GOOGLEFINANCE` can lag when the spreadsheet is closed; the snapshot retries for three minutes on
-  `#N/A` and then fails in red instead of saving a wrong value.
+  `#N/A` and then fails in red instead of saving a wrong value. This only works because the price
+  formula of investments returns `#N/A` for a ticker that fails: an `IFERROR(..., "")` there turns a
+  loading price into a silent 0 (it did until 14/12/2026).
 - Git history was rewritten on 03/12/2026. An older clone updates with
   `git fetch` + `git reset --hard origin/main`.

@@ -20,6 +20,41 @@ HISTORY_LAST_ROW = 2000                  # one row a day: full in 2032. Then rai
 HISTORY_RANGE = f"'{SNAPSHOT_SHEET}'!B{FIRST_DATA_ROW}:D{HISTORY_LAST_ROW}"  # date | value (USD) | net invested (USD)
 CLASSES_RANGE = "'💼 investments'!B6:D12"       # asset class | target | value (USD), until "total"
 CONTRIBUTION_RANGE = "'📊 dashboard'!I11"         # monthly investment contribution (USD)
+# Columns G:J of the history: the day's dollar rates (dolarapi.com, sell) and the assets left without a price.
+HISTORY_EXTRA_HEADERS = ["MEP (ARS per USD)", "CCL (ARS per USD)", "crypto dollar (ARS per USD)", "unpriced assets"]
+HISTORY_EXTRA_FORMATS = [(f"G{FIRST_DATA_ROW}:I{HISTORY_LAST_ROW}", "NUMBER", "#,##0.00")]
+
+# --- The asset block of investments, found by its header row (the one starting with "asset"). ---
+# Read wide and tall on purpose: Gaspo adds rows by hand. The block ends at its "total" row.
+ASSETS_RANGE = "'💼 investments'!B1:Q200"
+ASSET_LABELS = {  # what the code calls each column -> its header in gestor
+    "asset": "asset",
+    "class": "asset class",
+    "price": "price (USD)",
+    "quantity": "quantity",
+    "invested": "invested (USD)",
+    "value": "value (USD)",
+}
+MANUAL_PRICE_LABEL = "manual price (USD)"  # optional column: a price typed by hand, for assets without a ticker
+
+# --- The asset history tab, written by Python: one row per asset per snapshot (long format). ---
+ASSET_SHEET = "📸 asset history"
+ASSET_HISTORY_LAST_ROW = 20000           # about 15 assets a day: full in 2030. Then raise it here (the tab grows itself only when created)
+ASSET_HISTORY_DATES = f"'{ASSET_SHEET}'!B{FIRST_DATA_ROW}:B{ASSET_HISTORY_LAST_ROW}"
+ASSET_HISTORY_HEADERS = ["date", "asset", "class", "quantity", "price (USD)", "value (USD)",
+                         "net invested (USD)", "status"]   # B:I
+ASSET_HISTORY_INTRO = [
+    ["asset history"],
+    ["One row per asset with a quantity other than 0, for every snapshot (written by Python, "
+     "finance snapshot). A second run on the same day replaces that day's rows. "
+     "To fix a bad night, see docs/fixing-the-history.md in the repository."],
+]
+ASSET_FORMATS = [
+    (f"B{FIRST_DATA_ROW}:B{ASSET_HISTORY_LAST_ROW}", "DATE", "dd/mm/yyyy"),
+    (f"E{FIRST_DATA_ROW}:E{ASSET_HISTORY_LAST_ROW}", "NUMBER", "#,##0.########"),
+    (f"F{FIRST_DATA_ROW}:F{ASSET_HISTORY_LAST_ROW}", "CURRENCY", "\"US$ \"#,##0.0000"),
+    (f"G{FIRST_DATA_ROW}:H{ASSET_HISTORY_LAST_ROW}", "CURRENCY", "\"US$ \"#,##0.00;\"-US$ \"#,##0.00"),
+]
 
 # --- The tab Python writes (portfolio analytics). Its number formats expect this layout. ---
 ANALYTICS_SHEET = "🧮 portfolio analytics"

@@ -128,6 +128,39 @@ previous row"), handles missing values explicitly, and the same `ret` column is
 reused for the monthly table (`groupby` by month) and the drawdown (`cumprod`,
 `cummax`).
 
+## 10. The asset history is long, not wide
+
+`📸 asset history` has one row per asset per day (`date | asset | class | ...`), not one
+column per asset. Alternatives:
+
+| | Long (chosen) | Wide (a column per asset) |
+|---|---|---|
+| A new asset | one more row, nothing to change | a new column, and old rows have a hole |
+| Per class | sum the rows of a class | needs a class row or a mapping |
+| Size | ~15 rows a day | 1 row a day |
+| Reading it by eye | worse | better |
+
+The level stored is the asset, the finest one: classes come from summing, and an asset that
+changes class later keeps the class it had that night. The class comes from the sheet
+(investments D), never from a list in the code. Net invested per asset is investments G (a
+SUMIF over the trades), so Python still doesn't read the trades.
+
+**Idempotent by day block.** A second run on the same day blanks every row with that date and
+writes the day again after the last row of any other day, in one request. Fewer assets in the
+second run (something sold) leave no leftovers; nothing is ever deleted, only cleared (see the
+lesson about `deleteRange` in CLAUDE.md).
+
+**"Loading" vs "no price".** A ticker whose `GOOGLEFINANCE` fails gives `#N/A` (the snapshot
+waits and retries, then fails in red as before). An asset without a ticker has an empty price,
+or the manual one: it is saved as `no price` (or `manual price`) and the snapshot goes on, because
+some assets never have an automatic price. Before 14/12/2026 the price formula turned every
+error into an empty cell worth 0, so a price that was still loading went unnoticed.
+
+**Dollar rates.** MEP, CCL and crypto (sell) come from dolarapi.com, fetched once per run with the
+standard library (no new dependency). If the site fails the snapshot is saved anyway with those
+cells empty: they are context, the totals don't depend on them. BNA (column F) still comes from
+dashboard I8.
+
 ## Limitations
 
 - Snapshots started on 02/12/2026; returns need at least two.

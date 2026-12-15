@@ -8,8 +8,13 @@ import pytest
 
 from finance import __main__ as cli
 from finance import config
+from finance.dollar_rates import DollarRates
 
 READY = [["value (USD)", 1500.25], ["net invested (USD)", 1400.0]]
+HEADER = ["asset", "name", "asset class", "price (USD)", "quantity", "invested (USD)", "value (USD)"]
+NO_ASSETS = [HEADER, ["total"]]
+# DDD is a made-up ticker: the log must count it, never name it
+ONE_UNPRICED = [HEADER, ["AAA", "x", "Crypto", 50, 2, 100, 100], ["DDD", "x", "Stocks", "", 5, 40, 0], ["total"]]
 LOADING = [["value (USD)", "#N/A"], ["net invested (USD)", 1400.0]]
 SECRET = "SHEET-ID-777 amount 98765.43"
 
@@ -19,14 +24,17 @@ class FakeGateway:
 
     def __init__(self, *totals) -> None:
         self.totals, self.reads, self.writes = list(totals), 0, []
-        self.history, self.blocks = [], {}
+        self.history, self.blocks, self.assets = [], {}, NO_ASSETS
+
+    def ensure_sheet(self, title, rows, cols):
+        pass
 
     def read(self, ranges):
         answer = self.totals[min(self.reads, len(self.totals) - 1)]
         self.reads += 1
         if isinstance(answer, Exception):
             raise answer
-        known = {config.TOTALS_RANGE: answer, config.HISTORY_RANGE: self.history}
+        known = {config.TOTALS_RANGE: answer, config.HISTORY_RANGE: self.history, config.ASSETS_RANGE: self.assets}
         return [known.get(r, []) for r in ranges]
 
     def write_row(self, sheet, row, first_col, values):
@@ -34,6 +42,8 @@ class FakeGateway:
 
     def write_blocks(self, sheet, blocks):
         self.blocks = blocks
+        if sheet == config.SNAPSHOT_SHEET:
+            self.writes += [rows[0] for cells, rows in blocks.items() if cells.startswith("B")]
 
     def set_number_formats(self, sheet, formats):
         pass
@@ -41,9 +51,10 @@ class FakeGateway:
 
 @pytest.fixture
 def run(monkeypatch):
-    """run(gateway) -> (exit code, waits): the snapshot command without Google and without waiting."""
-    def _run(gateway, command="snapshot"):
+    """run(gateway) -> (exit code, waits): the snapshot command without Google, dolarapi.com or waiting."""
+    def _run(gateway, command="snapshot", rates=DollarRates(1480.0, 1510.0, 1500.0)):
         waits: list[float] = []
+        monkeypatch.setattr(cli, "fetch_dollar_rates", lambda: rates)
         monkeypatch.setattr(cli.config, "load_settings", lambda: SimpleNamespace(spreadsheet_id="x", service_account_info={}))
         monkeypatch.setattr(cli, "GspreadGateway", lambda *_: gateway)
         monkeypatch.setattr(cli.time, "sleep", waits.append)
@@ -144,3 +155,34 @@ def test_bad_settings_end_with_code_2(monkeypatch, capsys):
     monkeypatch.setattr(cli.config, "load_settings", missing)
     assert cli.main(["snapshot"]) == 2
     assert "Missing" in capsys.readouterr().err
+
+
+def test_an_asset_without_price_is_counted_in_the_log_but_not_named(run, capsys):
+    gateway = FakeGateway(READY)
+    gateway.assets = ONE_UNPRICED
+    assert run(gateway) == (0, [])
+    out = capsys.readouterr().out
+    assert "1 asset without price." in out
+    assert "DDD" not in out and "40" not in out
+
+
+def test_dolarapi_down_still_saves_and_ends_green_with_a_warning(run, capsys):
+    gateway = FakeGateway(READY)
+    assert run(gateway, rates=None) == (0, [])
+    assert len(gateway.writes) == 1 and gateway.writes[0][5:8] == ["", "", ""]
+    assert "dolarapi.com didn't answer" in capsys.readouterr().out
+
+
+def test_assets_that_do_not_add_up_are_a_warning_without_amounts(run, capsys):
+    gateway = FakeGateway(READY)          # total 1500.25, but the only asset is worth 100
+    gateway.assets = [HEADER, ["AAA", "x", "Crypto", 50, 2, 100, 100], ["total"]]
+    assert run(gateway) == (0, [])
+    out = capsys.readouterr().out
+    assert "don't add up" in out and "1500" not in out and "100" not in out
+
+
+def test_a_price_loading_in_the_asset_block_retries(run):
+    gateway = FakeGateway(READY)
+    gateway.assets = [HEADER, ["AAA", "x", "Crypto", "#N/A", 2, 100, 0], ["total"]]
+    assert run(gateway) == (1, [60, 60, 60])
+    assert gateway.writes == []
