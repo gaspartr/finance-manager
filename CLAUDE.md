@@ -82,12 +82,15 @@ for the app, `python -m pytest` for `analytics/`. Both must be green.
 - Two looks: **Volt** (default) and **Dusk**, stored in `localStorage` `gg-estetica`. Dusk has
   its own markup (`.dk`, `.dk-login`); only the settings panel and the new-entry sheet are shared.
   A visual change usually has to be done in both.
-- Other `localStorage` keys: `gg-cache` (last data), `gg-lang` (EN/ES), `gg-tab`, `gg-borrador`
-  (open form draft). Keep these names: renaming one loses users' saved state.
+- Other `localStorage` keys: `gg-cache` (last data), `gg-lang` (EN/ES), `gg-tab`, `gg-rango` (range of
+  the portfolio chart), `gg-borrador` (open form draft). Keep these names: renaming one loses users' saved state.
 - `sw.js` is network-first and caches only the app's own files, **never data**. Bump its cache
   version when app files change.
 - `entry.js` `writeRow(sheet, row, values, color, extra)`: `extra` = {column index (A = 0): value}
   for cells outside the contiguous block (K = 10, L = 11).
+- The portfolio chart's maths (ranges, TWR, market result, missing nights, flows, class series) lives
+  once in the pure block `window.ggCartera` of `index.html`, tested in `tests/cartera.test.mjs`. Its TWR
+  cases are shared with Python in `analytics/tests/fixtures/twr-cases.json`: change both sides together.
 - Form options go from least used (top) to most used (bottom).
 - Phone layout is ≤ 700 px wide (Gaspo uses an iPhone 16 Pro); mind iOS safe areas.
 

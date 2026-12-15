@@ -143,7 +143,8 @@ F is the BNA of dashboard I8. G:I are the day's sell rates from dolarapi.com (`b
 Python writes the headers of G:J on every run.
 Data from **row 6**, one row a day, up to row 2000 (`config.HISTORY_LAST_ROW`). Python overwrites
 the day's row if it exists. Not edited by hand except to fix a bad night
-([fixing-the-history.md](fixing-the-history.md)).
+([fixing-the-history.md](fixing-the-history.md)). The app reads `B5:J2000` for the "portfolio over
+time" chart: J marks the nights with unpriced assets.
 
 ## 📸 asset history (written by Python)
 
@@ -151,7 +152,10 @@ Created by Python if it doesn't exist. Header on row 5 (B:I):
 `date | asset | class | quantity | price (USD) | value (USD) | net invested (USD) | status`.
 Data from **row 6**: one row per asset with a quantity other than 0, for each snapshot day, up to row
 20000 (`config.ASSET_HISTORY_LAST_ROW`). A second run on the same day blanks that day's rows and writes
-them again. The values of a day add up to value (USD) of `📸 portfolio history`.
+them again. The values of a day add up to value (USD) of `📸 portfolio history`. The app reads
+`B5:I20000` to filter the chart by class (headers `date`, `class`, `value (USD)`, `asset`,
+`net invested (USD)`, `status`, found by name); if the tab is missing the chart still works, without
+the class filter.
 
 | status | Meaning | price and value |
 |---|---|---|

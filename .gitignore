@@ -3,6 +3,7 @@
 *.json
 !package.json
 !package-lock.json
+!analytics/tests/fixtures/twr-cases.json
 *.json.key
 *.pem
 *.p12

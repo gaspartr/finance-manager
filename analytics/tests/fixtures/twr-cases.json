@@ -1,0 +1,19 @@
+{
+  "_about": "Time-weighted return cases shared by pytest (analytics/tests/test_twr_fixture.py) and the app (tests/cartera.test.mjs), so Python and JS always compute the same number. Made-up figures. twr is a fraction (0.01 = 1 %); null = no period counts.",
+  "cases": [
+    {"name": "contribution between snapshots (brief example)", "twr": 0.17333333,
+     "nights": [["2026-12-01", 100, 100], ["2026-12-10", 150, 140], ["2026-12-14", 160, 140]]},
+    {"name": "+10 %, US$ 50 more, then -10 % (design notes)", "twr": -0.01,
+     "nights": [["2026-12-01", 100, 100], ["2026-12-02", 110, 100], ["2026-12-03", 160, 150], ["2026-12-04", 144, 150]]},
+    {"name": "a buy typed wrong and fixed the next day is left out", "twr": 0.01,
+     "nights": [["2026-12-01", 1000, 1000], ["2026-12-02", 1000, 1900], ["2026-12-03", 1000, 1000], ["2026-12-04", 1010, 1000]]},
+    {"name": "an empty portfolio has nothing to grow", "twr": 0.1,
+     "nights": [["2026-12-01", 0, 0], ["2026-12-02", 100, 100], ["2026-12-03", 110, 100]]},
+    {"name": "a big move over more than a week counts", "twr": 1.0,
+     "nights": [["2026-12-01", 100, 100], ["2026-12-10", 200, 100]]},
+    {"name": "a loss of 100 % is left out", "twr": 0.05,
+     "nights": [["2026-11-01", 100, 100], ["2026-12-01", 0, 100], ["2026-12-02", 100, 200], ["2026-12-03", 105, 200]]},
+    {"name": "one snapshot has no return", "twr": null,
+     "nights": [["2026-12-01", 100, 100]]}
+  ]
+}

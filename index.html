@@ -126,6 +126,25 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 /* The reserved height only matters while loading; once drawn, a chart is as tall as its content */
 .gg-chart:has(svg), .gg-chart:has(.gg-empty) { min-height: 0; }
 .gg-chart svg { display: block; overflow: visible; }
+/* Portfolio over time: range, type, market result and marks (same markup in Volt and Dusk) */
+.gg-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+.gg-seg.gg-seg-rango { grid-template-columns: repeat(4, minmax(52px, 1fr)); flex: 0 1 300px; }
+.gg-tipo { display: flex; align-items: center; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gg-tipo select { min-height: 44px; }
+.gg-res { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 4px 0 0; }
+.gg-res strong { font-size: 28px; font-weight: 700; color: var(--color-fg); letter-spacing: -.01em; }
+.gg-res-pct { font-size: 17px; font-weight: 600; color: var(--color-fg-2); }
+.gg-res-txt { flex-basis: 100%; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gg-res:empty { display: none; }
+.gg-aviso-precio { margin: 0; font-size: var(--cds-font-size-caption); color: var(--c-food); }
+.gg-marca { display: inline-block; width: 1em; text-align: center; }
+.gg-marca.m-precio { color: var(--c-food); }
+@media (max-width: 700px) {
+  .gg-periodo { flex-direction: column; align-items: stretch; }
+  .gg-seg.gg-seg-rango { flex-basis: auto; }
+  .gg-tipo { justify-content: space-between; }
+  .gg-tipo select { flex: 1; min-width: 0; }
+}
 .gg-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--gg-font); }
 .gg-chart .domain, .gg-chart .tick line { stroke: var(--cds-chart-axis); }
 .gg-chart .gg-grid line { stroke: var(--cds-chart-grid); }
@@ -576,6 +595,19 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 :is(.dk, .dk-login) .ico { width: 30px; height: 30px; border-radius: var(--r); display: inline-grid; place-items: center; background: var(--p-surface); vertical-align: middle; margin-right: 10px; }
 :is(.dk, .dk-login) .ico svg { width: 16px; height: 16px; }
 :is(.dk, .dk-login) .chart svg { width: 100%; height: 240px; display: block; margin-top: 14px; }
+.dk .dk-plot { position: relative; margin-top: 14px; }
+.dk .dk-plot svg { margin-top: 0; }
+.dk .dk-puente { fill: none; stroke: #ff8a2a; stroke-width: 1.5; stroke-dasharray: 2 4; opacity: .7; }
+.dk .dk-marca { position: absolute; transform: translate(-50%, -50%); font-size: 12px; line-height: 1; color: #f3efe8; text-shadow: 0 0 3px #000, 0 0 1px #000; pointer-events: none; }
+.dk .dk-marca.m-hueco { color: #b5a797; }
+.dk .dk-marca.m-precio, .dk .dk-marcas .m-precio, .dk .dk-aviso-precio { color: #ffab40; }
+.dk .dk-periodo { margin-top: 16px; }
+.dk .dk-res { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 14px 0 0; font-family: var(--font-mono); font-size: 12px; color: var(--p-inv-muted); }
+.dk .dk-res:empty { display: none; }
+.dk .dk-res strong { font-size: 20px; font-weight: 600; color: #f3efe8; }
+.dk .dk-res-pct { font-size: 15px; color: #f3efe8; }
+.dk .dk-aviso-precio { margin: 8px 0 0; font-size: 12px; }
+.dk .dk-marcas { margin-top: 10px; color: var(--p-inv-muted); }
 :is(.dk, .dk-login) .chart .g { stroke: var(--line); }
 :is(.dk, .dk-login) .chart .val { fill: none; stroke: var(--p-accent); stroke-width: 2.5; }
 :is(.dk, .dk-login) .chart .area { fill: url(#fade); }
@@ -860,8 +892,15 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
     <article class="gg-card" id="card-crecimiento">
       <h3><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h3>
       <p class="gg-note"><span class="t-en" lang="en">The orange line is what your portfolio was worth each day, from a snapshot gestor saves every night; the last point is today’s live value. The grey line is what you have put in (buys minus sales). The value history starts with the first snapshot and fills in day by day.</span><span class="t-es" lang="es">La línea naranja es lo que valía tu cartera cada día, según una foto que gestor guarda todas las noches; el último punto es el valor de hoy en vivo. La línea gris es lo que pusiste (compras menos ventas). La historia del valor arranca con la primera foto y se va completando día a día.</span></p>
+      <div class="gg-periodo" data-draw="cartera-controles">
+        <div class="gg-seg gg-seg-rango" role="group"><button type="button" data-rango="1D" aria-pressed="false">1D</button><button type="button" data-rango="1M" aria-pressed="false">1M</button><button type="button" data-rango="1A" aria-pressed="false"><span class="t-en" lang="en">1Y</span><span class="t-es" lang="es">1A</span></button><button type="button" data-rango="Todo" aria-pressed="true"><span class="t-en" lang="en">All</span><span class="t-es" lang="es">Todo</span></button></div>
+        <label class="gg-tipo"><span class="t-en" lang="en">Type</span><span class="t-es" lang="es">Tipo</span><select class="dash-select" data-clase></select></label>
+      </div>
+      <p class="gg-res" data-draw="cartera-resultado" aria-live="polite"></p>
+      <p class="gg-aviso-precio" data-draw="cartera-aviso" hidden></p>
       <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></li><li><span class="gg-sw s-neu"></span><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></li></ul>
-      <div class="gg-chart gg-chart-tall" data-draw="crecimiento-chart" data-source="crecimiento"></div>
+      <div class="gg-chart gg-chart-tall" data-draw="crecimiento-chart" data-source="cartera_periodo"></div>
+      <ul class="gg-legend gg-marcas" data-draw="cartera-marcas"></ul>
     </article>
 
     <div class="gg-cols">
@@ -1042,8 +1081,15 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
             <div class="ph"><h2><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h2><span class="chip" data-draw="dk-ret-chip">—</span></div>
             <div class="big" data-draw="dk-ct" data-k="value (USD)" data-fmt="usd">—</div>
             <p class="sub" style="margin-top:6px" data-draw="dk-ct" data-k="value (ARS)" data-fmt="ars">—</p>
+            <div class="gg-periodo dk-periodo" data-draw="cartera-controles">
+              <div class="gg-seg gg-seg-rango" role="group"><button type="button" data-rango="1D" aria-pressed="false">1D</button><button type="button" data-rango="1M" aria-pressed="false">1M</button><button type="button" data-rango="1A" aria-pressed="false"><span class="t-en" lang="en">1Y</span><span class="t-es" lang="es">1A</span></button><button type="button" data-rango="Todo" aria-pressed="true"><span class="t-en" lang="en">All</span><span class="t-es" lang="es">Todo</span></button></div>
+              <label class="gg-tipo"><span class="t-en" lang="en">Type</span><span class="t-es" lang="es">Tipo</span><select class="dash-select" data-clase></select></label>
+            </div>
+            <p class="dk-res" data-draw="dk-cartera-resultado" aria-live="polite"></p>
+            <p class="dk-aviso-precio" data-draw="cartera-aviso" hidden></p>
             <div data-draw="dk-area"></div>
             <div class="legend" style="color:var(--p-inv-muted)"><span><i style="--c:#ff8a2a"></i><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></span><span><i style="--c:#b5a797"></i><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></span></div>
+            <ul class="gg-legend gg-marcas dk-marcas" data-draw="cartera-marcas"></ul>
           </section>
           <section class="panel s4">
             <h2><span class="t-en" lang="en">Summary</span><span class="t-es" lang="es">Resumen</span></h2>
@@ -1135,7 +1181,8 @@ window.GG_CONFIG = {
     cartera_total: "'💼 investments'!J6:K11",
     cartera:       "'💼 investments'!B15:J27",
     operaciones:   "'💼 investments'!B31:K500",
-    historial:     "'📸 portfolio history'!B5:F2000"
+    historial:     "'📸 portfolio history'!B5:J2000",
+    activos_hist:  "'📸 asset history'!B5:I20000"
   }
 };
 </script>
@@ -1254,7 +1301,8 @@ window.ggApp = (function () {
     clases: {clave: ['asset class', 'value (USD)', 'target'], resto: ['buy this month (USD)', 'shortfall (USD)']},
     cartera: {clave: ['asset', 'quantity', 'value (USD)'], resto: ['name', 'asset class', 'price (USD)', 'invested (USD)', 'return (USD)', 'return %']},
     operaciones: {clave: ['date', 'asset', 'side', 'quantity', 'paid', 'CCL', 'amount (USD)'], resto: []},
-    historial: {clave: ['date', 'value (USD)'], resto: []}
+    historial: {clave: ['date', 'value (USD)'], resto: []},
+    activos_hist: {clave: ['date', 'class', 'value (USD)'], resto: ['asset', 'net invested (USD)', 'status']}
   };
   const ETIQUETAS = {
     config: ['emergency fund target (ARS)', 'exchange rate (ARS per USD) · BNA billete, venta', 'monthly investment contribution (USD)'],
@@ -1444,7 +1492,8 @@ window.ggApp = (function () {
         mostrarGuardado({aviso: 'google'});
         return;
       }
-      if (!Object.keys(d.errores).length) LS.set('gg-cache', JSON.stringify(d));
+      // The asset history is optional (Python creates it with the first snapshot): its absence doesn't stop the cache
+      if (!Object.keys(d.errores).filter((i) => i !== 'activos_hist').length) LS.set('gg-cache', JSON.stringify(d));
       dash.cargar(d);
     } catch (e) {
       if (mia !== sesion) return;
@@ -1531,40 +1580,65 @@ dash.calc('categorias_mes', {
   }
 });
 
-dash.calc('crecimiento', {
-  title: 'Portfolio value and money put in, over time',
-  description: 'Value: one point per nightly snapshot in portfolio history; today uses the live value from investments instead. Invested: running total of buys minus sales from the trades table, extended to today; trades without a date count from the start date.',
+dash.calc('cartera_periodo', {
+  title: 'Portfolio over time, for the chosen range and type',
+  description: 'Value and net invested from the nightly snapshots (portfolio history), or for one asset class from the asset history; today uses the live values of investments. Market result = change in value minus change in net invested; % = time-weighted return, the same formula as the Python analytics. Money in and out comes from the trades by date.',
   inputs: ['historial', 'operaciones', 'cartera_total', 'config'],
   fn: (historial, operaciones, cartera_total, config) => {
+    const G = window.ggCartera, prm = dash.params();
     const dos = (n) => String(n).padStart(2, '0');
     const iso = (v) => typeof v === 'number' ? new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10) : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const suma = (a) => a.reduce((x, y) => x + y, 0);
     const par = (rows, k) => { const f = rows.find((r) => r['Concepto'] === k); return f ? f['Valor'] : null; };
     const d = new Date();
     const hoy = d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
+    const rango = G.RANGOS.includes(prm.rango) ? prm.rango : 'Todo';
+    // The asset block and the asset history are optional: without them there are no types to pick, the rest works
+    const leer = (id) => { const r = dash.data(id); return r.status === 'ok' && Array.isArray(r.data) ? r.data : []; };
+    const activos = leer('cartera').filter((r) => r['asset'] && String(r['asset']).toLowerCase() !== 'total');
+    const claseDe = new Map(activos.map((r) => [r['asset'], r['asset class']]));
+    const hist = leer('activos_hist').map((r) => ({fecha: iso(r['date']), activo: r['asset'], clase: r['class'], valor: r['value (USD)'], invertido: r['net invested (USD)'], estado: r['status']})).filter((r) => r.fecha);
+    // Types: the ones in the asset history, then any held today that isn't there yet (it shows as "no detail yet")
+    const tenidas = activos.filter((r) => num(r['quantity']) && r['asset class']).map((r) => r['asset class']);
+    const clases = Array.from(new Set(G.clases(hist).concat(tenidas)));
+    const clase = clases.includes(prm.clase) ? prm.clase : '';
     const fechadas = operaciones.map((t) => iso(t['date'])).filter(Boolean).sort();
     const inicio = iso(par(config, 'start date (nothing earlier counts)')) || fechadas[0] || hoy;
-    const filas = [];
-    const trades = operaciones
-      .filter((t) => typeof t['amount (USD)'] === 'number')
-      .map((t) => ({fecha: iso(t['date']) || inicio, usd: t['amount (USD)']}))   // already negative for a sale
-      .sort((a, b) => a.fecha.localeCompare(b.fecha));
-    let acum = 0;
-    trades.forEach((t) => {
-      acum += t.usd;
-      const ult = filas[filas.length - 1];
-      if (ult && ult.fecha === t.fecha) ult.usd = acum; else filas.push({fecha: t.fecha, serie: 'invested', usd: acum});
-    });
-    if (filas.length && filas[filas.length - 1].fecha < hoy) filas.push({fecha: hoy, serie: 'invested', usd: acum});
-    historial
-      .filter((h) => iso(h['date']) && iso(h['date']) !== hoy && typeof h['value (USD)'] === 'number')
-      .forEach((h) => filas.push({fecha: iso(h['date']), serie: 'value', usd: h['value (USD)']}));
-    const vivo = par(cartera_total, 'value (USD)');
-    if (typeof vivo === 'number') filas.push({fecha: hoy, serie: 'value', usd: vivo, vivo: true});
-    else {
-      const deHoy = historial.find((h) => iso(h['date']) === hoy && typeof h['value (USD)'] === 'number');
-      if (deHoy) filas.push({fecha: hoy, serie: 'value', usd: deHoy['value (USD)']});
+    const trades = operaciones.filter((t) => num(t['amount (USD)']) !== null)
+      .map((t) => ({fecha: iso(t['date']) || inicio, usd: t['amount (USD)'], clase: claseDe.get(t['asset']) || ''}));
+    let fotos, vivo;
+    if (clase) {
+      fotos = G.serieClase(hist, clase);
+      const mios = activos.filter((r) => r['asset class'] === clase);
+      const v = mios.map((r) => num(r['value (USD)'])), i = mios.map((r) => num(r['invested (USD)']));
+      vivo = fotos.length && mios.length && v.every((x) => x !== null) ? {valor: suma(v), invertido: i.every((x) => x !== null) ? suma(i) : null} : null;
+    } else {
+      fotos = historial.map((h) => ({fecha: iso(h['date']), valor: h['value (USD)'], invertido: num(h['net invested (USD)']),
+        sinPrecio: String(h['unpriced assets'] || '').split(',').map((x) => x.trim()).filter(Boolean)})).filter((f) => f.fecha);
+      vivo = {valor: num(par(cartera_total, 'value (USD)')), invertido: num(par(cartera_total, 'net invested (USD)'))};
     }
-    return filas;
+    const base = {rango, clase, clases, hoy};
+    if (clase && !fotos.length) return Object.assign(base, {vacio: true, puntos: [], escalon: [], huecos: [], flujos: [], resultado: {usd: null, twr: null}, desde: null, aviso: null});
+    const todos = G.serie(fotos, vivo, hoy), t = G.tramo(todos, rango, hoy);
+    const desde = t.pts.length ? t.pts[0].fecha : hoy;
+    // Net invested as a step line from the trades: what was in when the range starts, then each change
+    const movs = G.flujos(trades, clase);
+    let acum = 0, alInicio = 0;
+    const escalon = [];
+    movs.forEach((m) => { acum += m.usd; if (m.fecha <= desde) alInicio = acum; else escalon.push({fecha: m.fecha, usd: acum}); });
+    if (movs.length) { escalon.unshift({fecha: desde, usd: alInicio}); escalon.push({fecha: hoy, usd: acum}); }
+    const ultima = todos.filter((p) => !p.vivo).pop();
+    return Object.assign(base, {
+      vacio: false,
+      puntos: t.pts,
+      desde: t.desde,
+      resultado: G.resultado(t.pts),
+      escalon,
+      huecos: G.nochesSinFoto(fotos.filter((f) => num(f.valor) !== null).map((f) => f.fecha), hoy).filter((f) => f > desde),
+      flujos: movs.filter((m) => m.fecha > desde && m.fecha <= hoy),
+      aviso: ultima && ultima.sinPrecio.length ? {fecha: ultima.fecha, activos: ultima.sinPrecio} : null
+    });
   }
 });
 
@@ -1621,7 +1695,12 @@ dash.calc('fondo_falta', {
       fondoAria: (p) => 'Emergency fund: ' + p + ' of the goal', noDate: 'No date',
       split: 'Where your income went:', splitAria: 'Where your income went this month:', sobro: 'Left over', falto: 'Short by',
       sobroMes: 'Left over this month', faltoMes: 'Short this month', min: 'Min', max: 'Max', medio: {},
-      crecAria: 'Portfolio value and net invested over time', noCrec: 'No trades or snapshots yet.', vivo: 'today, live', valorL: 'Value: ', invL: 'Net invested: ', resL: 'Return: '
+      crecAria: 'Portfolio value and net invested over time', noCrec: 'No trades or snapshots yet.', vivo: 'today, live', valorL: 'Value: ', invL: 'Net invested: ', resL: 'Return: ',
+      rangos: {'1D': '1D', '1M': '1M', '1A': '1Y', Todo: 'All'}, rangoAria: 'Range', tipoTodo: 'All types',
+      resMercado: 'market result', desde: 'since ', sinFoto: 'No snapshot', aporteL: 'Money in: ', retiroL: 'Money out: ',
+      sinPrecioL: 'Without price: ', claseVacia: 'No per-asset detail for this type yet: it starts with the next snapshot.',
+      marcas: {aporte: 'Money in', retiro: 'Money out', hueco: 'No snapshot that night', precio: 'Assets without price'},
+      avisoPrecio: (a, f) => a + (a.indexOf(',') > -1 ? ' have' : ' has') + ' no price in the snapshot of ' + f + ': the value is understated.'
     },
     es: {
       loading: 'Cargando…', connect: 'Esperando permiso para leer Google Sheets.', error: 'No se pudo cargar.',
@@ -1641,7 +1720,12 @@ dash.calc('fondo_falta', {
       split: 'A dónde fue tu ingreso:', splitAria: 'A dónde fue tu ingreso este mes:', sobro: 'Te sobró', falto: 'Te faltó',
       sobroMes: 'Te sobró este mes', faltoMes: 'Te faltó este mes', min: 'Mín.', max: 'Máx.',
       medio: {cash: 'Efectivo', transfer: 'Transferencia', 'debit card': 'Tarjeta de débito', 'credit card': 'Tarjeta de crédito'},
-      crecAria: 'Valor de la cartera e invertido neto a lo largo del tiempo', noCrec: 'Todavía no hay operaciones ni fotos.', vivo: 'hoy, en vivo', valorL: 'Valor: ', invL: 'Invertido neto: ', resL: 'Resultado: '
+      crecAria: 'Valor de la cartera e invertido neto a lo largo del tiempo', noCrec: 'Todavía no hay operaciones ni fotos.', vivo: 'hoy, en vivo', valorL: 'Valor: ', invL: 'Invertido neto: ', resL: 'Resultado: ',
+      rangos: {'1D': '1D', '1M': '1M', '1A': '1A', Todo: 'Todo'}, rangoAria: 'Rango', tipoTodo: 'Todos los tipos',
+      resMercado: 'resultado de mercado', desde: 'desde ', sinFoto: 'Sin foto', aporteL: 'Aporte: ', retiroL: 'Retiro: ',
+      sinPrecioL: 'Sin precio: ', claseVacia: 'Todavía no hay detalle por activo para este tipo: arranca con la próxima foto.',
+      marcas: {aporte: 'Aporte', retiro: 'Retiro', hueco: 'Noche sin foto', precio: 'Activos sin precio'},
+      avisoPrecio: (a, f) => a + ' sin precio en la foto del ' + f + ': el valor está subestimado.'
     }
   };
   const lang = () => { const r = document.querySelector('.gg'); return r && r.classList.contains('is-es') ? 'es' : 'en'; };
@@ -1706,17 +1790,27 @@ dash.calc('fondo_falta', {
         return {ym, v: Math.max(0, (r && gg.num(r['Invertido (USD)'])) || 0), elegible: ventana.includes(ym), sel: ym === sel};
       });
     },
-    // Portfolio over time: the day with a point closest to t (ms) → [date, [value, net invested, return]]
-    diaCartera: (filas, t, usd) => {
+    // Portfolio over time, from cartera_periodo: the nearest day with a point, a missing night or money in/out
+    diaPeriodo: (k, t, usd) => {
       const ms = (f) => Date.parse(f + 'T00:00:00Z');
-      const dia = filas.map((r) => r.fecha).reduce((a, b) => (Math.abs(ms(b) - t) < Math.abs(ms(a) - t) ? b : a));
-      const val = filas.find((r) => r.serie === 'value' && r.fecha === dia);
-      const inv = filas.filter((r) => r.serie === 'invested' && r.fecha <= dia).sort((a, b) => a.fecha.localeCompare(b.fecha)).pop();
-      const T = TXT[lang()], lineas = [];
-      if (val) lineas.push(T.valorL + usd(val.usd));
-      if (inv) lineas.push(T.invL + usd(inv.usd));
-      if (val && inv && inv.usd) lineas.push(T.resL + usd(val.usd - inv.usd) + ' (' + gg.pct((val.usd - inv.usd) / inv.usd) + ')');
-      return [gg.fecha(dia) + (val && val.vivo ? ' · ' + T.vivo : ''), lineas];
+      const dias = k.puntos.map((p) => p.fecha).concat(k.huecos, k.flujos.map((f) => f.fecha));
+      if (!dias.length) return ['', []];
+      const dia = dias.reduce((a, b) => (Math.abs(ms(b) - t) < Math.abs(ms(a) - t) ? b : a));
+      const T = TXT[lang()], L = [];
+      const p = k.puntos.find((x) => x.fecha === dia), inv = k.escalon.filter((e) => e.fecha <= dia).pop();
+      const fl = k.flujos.find((f) => f.fecha === dia);
+      if (p) L.push(T.valorL + usd(p.valor)); else if (k.huecos.includes(dia)) L.push(T.sinFoto);
+      if (inv) L.push(T.invL + usd(inv.usd));
+      if (fl) L.push((fl.usd > 0 ? T.aporteL : T.retiroL) + usd(Math.abs(fl.usd)));
+      if (p && p.sinPrecio && p.sinPrecio.length) L.push(T.sinPrecioL + p.sinPrecio.join(', '));
+      return [gg.fecha(dia) + (p && p.vivo ? ' · ' + T.vivo : ''), L];
+    },
+    // The market result of the range in words: [amount, percent, "market result · 1M · since 20/11/2026"]
+    resPeriodo: (k, usd) => {
+      const T = TXT[lang()], r = k.resultado, signo = (v) => (v > 0 ? '+' : '');
+      const quien = k.clase || T.tipoTodo;
+      return [r.usd === null ? '—' : signo(r.usd) + usd(r.usd), r.twr === null ? '—' : signo(r.twr) + gg.pct(r.twr),
+        T.resMercado + ' · ' + T.rangos[k.rango] + ' · ' + quien + (k.desde ? ' · ' + T.desde + gg.fecha(k.desde) : '')];
     },
     sinCompras: (ym) => (lang() === 'es' ? 'Todavía no hay compras en ' + gg.mesNombre(ym).split(' ')[0].toLowerCase() : 'No buys in ' + gg.mesNombre(ym).split(' ')[0] + ' yet'),
     // buy / sell as a word in the page's language
@@ -1950,7 +2044,8 @@ dash.draw('alerta', (p) => {
     }
     return;
   }
-  const ids = Object.keys(e), dias = ids.length ? 0 : diasSinFoto();
+  // The asset history is optional (Python creates it with the first snapshot): without it only the type filter has nothing
+  const ids = Object.keys(e).filter((i) => i !== 'activos_hist'), dias = ids.length ? 0 : diasSinFoto();
   p.hidden = !ids.length && dias < 2;
   if (p.hidden) { p.textContent = ''; return; }
   if (!ids.length) { p.textContent = es ? 'Última foto del portafolio: hace ' + dias + ' días.' : 'Last portfolio photo: ' + dias + ' days ago.'; return; }
@@ -2240,22 +2335,146 @@ window.ggAlloc = (function () {
 })();
 </script>
 <script>
+/* ---------- Portfolio over time: ranges, market result, nights without a snapshot, money in and out ----------
+   Pure functions (no page, no gestor), tested in tests/cartera.test.mjs. Dates are 'YYYY-MM-DD' strings.
+   A snapshot ("foto") is {fecha, valor, invertido, sinPrecio: [tickers]}.
+   The return follows analytics/finance/performance.py exactly (same formula, same nights left out);
+   tests/fixtures/twr-cases.json is run by both test suites so the two never drift apart. */
+window.ggCartera = (function () {
+  const DIA = 864e5;
+  const IMPOSIBLE = 0.5, IMPOSIBLE_DIAS = 7;   // config.IMPOSSIBLE_MOVE and IMPOSSIBLE_MOVE_DAYS in the Python
+  const RANGOS = ['1D', '1M', '1A', 'Todo'];
+  const ms = (f) => Date.parse(f + 'T00:00:00Z');
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const porFecha = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+
+  // n months before f, on the same day or the last day of a shorter month (31/03 − 1 month = 28/02)
+  function mesesAntes(f, n) {
+    const [y, m, d] = f.split('-').map(Number);
+    const ultimo = new Date(Date.UTC(y, m - 1 - n + 1, 0)).getUTCDate();
+    return iso(Date.UTC(y, m - 1 - n, Math.min(d, ultimo)));
+  }
+
+  // The curve: one point per snapshot before today (the last one of a repeated date wins), then today's
+  // live value, or today's snapshot when there is no live value
+  function serie(fotos, vivo, hoy) {
+    const dias = new Map();
+    fotos.filter((f) => f && f.fecha && f.fecha < hoy && num(f.valor) !== null)
+      .forEach((f) => dias.set(f.fecha, {fecha: f.fecha, valor: f.valor, invertido: num(f.invertido), sinPrecio: f.sinPrecio || []}));
+    const pts = Array.from(dias.values()).sort(porFecha);
+    if (vivo && num(vivo.valor) !== null) pts.push({fecha: hoy, valor: vivo.valor, invertido: num(vivo.invertido), sinPrecio: [], vivo: true});
+    else {
+      const f = fotos.filter((x) => x && x.fecha === hoy && num(x.valor) !== null).pop();
+      if (f) pts.push({fecha: hoy, valor: f.valor, invertido: num(f.invertido), sinPrecio: f.sinPrecio || []});
+    }
+    return pts;
+  }
+
+  // The last day before a range starts: its point (or the latest one before it) is where the range is measured from.
+  // null = all of it. 1D compares with the last snapshot before today.
+  function corte(rango, hoy) {
+    if (rango === '1D') return iso(ms(hoy) - DIA);
+    if (rango === '1M') return mesesAntes(hoy, 1);
+    if (rango === '1A') return mesesAntes(hoy, 12);
+    return null;
+  }
+
+  // The points a range covers, from its starting point on. desde = the first date, when the range asks for
+  // more than there is (it then starts at the first point and says so)
+  function tramo(pts, rango, hoy) {
+    const c = corte(rango, hoy);
+    if (!pts.length || c === null) return {pts, desde: null};
+    let i = -1;
+    pts.forEach((p, k) => { if (p.fecha <= c) i = k; });
+    return i === -1 ? {pts, desde: pts[0].fecha} : {pts: pts.slice(i), desde: null};
+  }
+
+  // Time-weighted return, as performance.py: chain (value − new money) / previous value − 1 over the periods.
+  // Left out like there: nothing to grow (previous value ≤ 0), a loss of 100 % or more, or ±50 % in a week or less.
+  // null when no period counts (one point, or all of them left out)
+  function twr(pts) {
+    const p = pts.filter((x) => num(x.valor) !== null && num(x.invertido) !== null);
+    let crecimiento = 1, periodos = 0;
+    for (let i = 1; i < p.length; i++) {
+      const antes = p[i - 1].valor;
+      if (!(antes > 0)) continue;
+      const mov = (p[i].valor - (p[i].invertido - p[i - 1].invertido)) / antes - 1;
+      const dias = (ms(p[i].fecha) - ms(p[i - 1].fecha)) / DIA;
+      if (mov <= -1 || (Math.abs(mov) > IMPOSIBLE && dias <= IMPOSIBLE_DIAS)) continue;
+      crecimiento *= 1 + mov; periodos++;
+    }
+    return periodos ? crecimiento - 1 : null;
+  }
+
+  // Market result of the points: US$ = change in value − change in net invested; % = time-weighted return
+  function resultado(pts) {
+    if (pts.length < 2) return {usd: null, twr: null};
+    const a = pts[0], b = pts[pts.length - 1];
+    const usd = a.invertido === null || b.invertido === null ? null : (b.valor - a.valor) - (b.invertido - a.invertido);
+    return {usd, twr: twr(pts)};
+  }
+
+  // Days without a snapshot between the first and the last one (today never counts)
+  function nochesSinFoto(fechas, hoy) {
+    const f = Array.from(new Set(fechas.filter(Boolean))).sort(), faltan = [];
+    for (let i = 1; i < f.length; i++) {
+      for (let t = ms(f[i - 1]) + DIA; t < ms(f[i]); t += DIA) { if (iso(t) < hoy) faltan.push(iso(t)); }
+    }
+    return faltan;
+  }
+
+  // Money in (+) and out (−) per day, from the trades [{fecha, usd, clase}]; only one class when clase is given
+  function flujos(trades, clase) {
+    const dias = new Map();
+    trades.filter((t) => t.fecha && num(t.usd) !== null && (!clase || t.clase === clase))
+      .forEach((t) => dias.set(t.fecha, (dias.get(t.fecha) || 0) + t.usd));
+    return Array.from(dias, ([fecha, usd]) => ({fecha, usd})).filter((f) => Math.abs(f.usd) >= 0.005).sort(porFecha);
+  }
+
+  // The asset history [{fecha, activo, clase, valor, invertido, estado}] as one snapshot per day for a class.
+  // Every day with detail is there: a class not held that day is worth 0
+  function serieClase(filas, clase) {
+    const dias = new Map();
+    filas.filter((r) => r && r.fecha).forEach((r) => {
+      if (!dias.has(r.fecha)) dias.set(r.fecha, {fecha: r.fecha, valor: 0, invertido: 0, sinPrecio: []});
+      if (r.clase !== clase) return;
+      const d = dias.get(r.fecha);
+      d.valor += num(r.valor) || 0; d.invertido += num(r.invertido) || 0;
+      if (r.estado === 'no price') d.sinPrecio.push(r.activo);
+    });
+    return Array.from(dias.values()).sort(porFecha);
+  }
+
+  // The classes that appear in the asset history, in order of first appearance
+  const clases = (filas) => Array.from(new Set(filas.map((r) => r && r.clase).filter(Boolean)));
+
+  return {RANGOS, mesesAntes, serie, corte, tramo, twr, resultado, nochesSinFoto, flujos, serieClase, clases};
+})();
+</script>
+<script>
 /* ---------- Investments tab ---------- */
 dash.draw('crecimiento-chart', (el) => {
-  const c = dash.data('crecimiento');
-  if (c.status !== 'ok' || !Array.isArray(c.data)) { el.replaceChildren(gg.estado(c.status)); return; }
+  const c = dash.data('cartera_periodo');
+  if (c.status !== 'ok' || !c.data) { el.replaceChildren(gg.estado(c.status)); return; }
+  const k = c.data;
+  if (k.vacio) { el.replaceChildren(gg.vacio(gg.t('claseVacia'))); return; }
   const fecha = (s) => new Date(s + 'T00:00:00Z');
-  const inv = c.data.filter((r) => r.serie === 'invested').map((r) => ({d: fecha(r.fecha), f: r.fecha, v: r.usd}));
-  const val = c.data.filter((r) => r.serie === 'value').map((r) => ({d: fecha(r.fecha), f: r.fecha, v: r.usd, vivo: !!r.vivo})).sort((a, b) => a.d - b.d);
+  const val = k.puntos.map((p) => ({d: fecha(p.fecha), f: p.fecha, v: p.valor, vivo: !!p.vivo, sp: !p.vivo && p.sinPrecio && p.sinPrecio.length > 0}));
+  const inv = k.escalon.map((e) => ({d: fecha(e.fecha), f: e.fecha, v: e.usd}));
   if (!inv.length && !val.length) { el.replaceChildren(gg.vacio(gg.t('noCrec'))); return; }
   const todos = inv.concat(val);
   let [x0, x1] = d3.extent(todos, (p) => p.d);
-  if (x1 - x0 < 14 * 864e5) x0 = new Date(+x1 - 14 * 864e5);
+  const minimo = (k.rango === 'Todo' ? 14 : 1) * 864e5;
+  if (x1 - x0 < minimo) x0 = new Date(+x1 - minimo);
   const W = Math.max(280, el.clientWidth || 700), H = 260;
   const m = {t: 14, r: 96, b: 28, l: 8};
-  const yS = d3.scaleLinear().domain([0, (d3.max(todos, (p) => p.v) || 1) * 1.1]).nice().range([H - m.b, m.t]);
+  // The scale fits the range (it doesn't start at 0), so a month's move is visible; the figures are on the axis
+  const lo = d3.min(todos, (p) => p.v), hi = d3.max(todos, (p) => p.v), pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.05 || 1;
+  const yS = d3.scaleLinear().domain([Math.max(0, lo - pad), hi + pad]).nice().range([H - m.b, m.t]);
+  const T = TXT_rango();
   const svg = d3.create('svg').attr('width', W).attr('height', H).attr('viewBox', [0, 0, W, H])
-    .attr('role', 'img').attr('aria-label', gg.t('crecAria'));
+    .attr('role', 'img').attr('aria-label', gg.t('crecAria') + ' · ' + T);
   el.replaceChildren(svg.node());
   const yAxisG = svg.append('g').attr('class', 'gg-grid');
   yAxisG.call(d3.axisLeft(yS).ticks(4).tickFormat((v) => gg.usd0(v)).tickSize(0));
@@ -2267,21 +2486,55 @@ dash.draw('crecimiento-chart', (el) => {
     .call(d3.axisLeft(yS).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
   const x = d3.scaleUtc().domain([x0, x1]).range([m.l + 6, W - m.r]);
   const xA = svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')')
-    .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - m.l - m.r) / 90))).tickSize(0).tickPadding(8)
+    .call(d3.axisBottom(x).ticks(Math.max(2, Math.min(Math.floor((W - m.l - m.r) / 90), k.rango === '1D' ? 2 : 12))).tickSize(0).tickPadding(8)
       .tickFormat((d) => d.getUTCDate() + ' ' + gg.abbr(d.getUTCMonth())));
   xA.select('.domain').style('stroke', 'var(--cds-chart-axis)');
   if (inv.length) {
     svg.append('path').datum(inv).attr('fill', 'none').style('stroke', gg.color.neutro).style('stroke-width', 2)
       .attr('d', d3.line().curve(d3.curveStepAfter).x((p) => x(p.d)).y((p) => yS(p.v)));
   }
+  // Nights without a snapshot are not data: the line breaks there and a dotted segment bridges the gap
+  const hueco = (a, b) => k.huecos.some((h) => h > a.f && h < b.f);
+  const tramos = [];
+  val.forEach((p, i) => { if (i && hueco(val[i - 1], p)) tramos.push(null); tramos.push(p); });
   if (val.length > 1) {
-    svg.append('path').datum(val).attr('fill', 'none').style('stroke', gg.color.inversion).style('stroke-width', 2.5)
-      .style('stroke-linejoin', 'round').attr('d', d3.line().x((p) => x(p.d)).y((p) => yS(p.v)));
+    val.forEach((p, i) => {
+      if (!i || !hueco(val[i - 1], p)) return;
+      svg.append('line').attr('x1', x(val[i - 1].d)).attr('y1', yS(val[i - 1].v)).attr('x2', x(p.d)).attr('y2', yS(p.v))
+        .style('stroke', gg.color.inversion).style('stroke-width', 1.5).style('stroke-dasharray', '2 4').style('opacity', 0.7);
+    });
+    svg.append('path').datum(tramos).attr('fill', 'none').style('stroke', gg.color.inversion).style('stroke-width', 2.5)
+      .style('stroke-linejoin', 'round').attr('d', d3.line().defined((p) => p !== null).x((p) => x(p.d)).y((p) => yS(p.v)));
   }
+  const pocos = val.length <= 62;   // a dot per night only while they don't crowd the line
   val.forEach((p, i) => {
     const ultimo = i === val.length - 1;
+    if (!pocos && !ultimo) return;
     svg.append('circle').attr('cx', x(p.d)).attr('cy', yS(p.v)).attr('r', ultimo ? 5 : 3)
       .style('fill', ultimo ? 'var(--color-panel)' : gg.color.inversion).style('stroke', gg.color.inversion).style('stroke-width', ultimo ? 2.5 : 0);
+  });
+  /* Marks: missing nights on the axis (hollow), money in/out on the invested line (triangle up/down),
+     nights with assets left without a price on the value line (diamond). Shapes, not only colours */
+  const base = H - m.b - 6;
+  /* On a phone a month of nights is ~7 px apart: shrink the ring so two missing nights in a row don't merge */
+  const rHueco = Math.max(2, Math.min(3.5, (x(new Date(+x0 + 864e5)) - x(x0)) / 2 - 1));
+  k.huecos.forEach((f) => {
+    if (fecha(f) < x0) return;
+    svg.append('circle').attr('class', 'gg-m-hueco').attr('cx', x(fecha(f))).attr('cy', base).attr('r', rHueco)
+      .style('fill', 'var(--color-panel)').style('stroke', 'var(--color-fg-muted)').style('stroke-width', 1.5);
+  });
+  const invEn = (f) => { const e = inv.filter((p) => p.f <= f).pop(); return e ? e.v : null; };
+  k.flujos.forEach((fl) => {
+    const v = invEn(fl.fecha);
+    if (v === null) return;
+    svg.append('path').attr('class', fl.usd > 0 ? 'gg-m-aporte' : 'gg-m-retiro')
+      .attr('d', d3.symbol(d3.symbolTriangle, 70)())
+      .attr('transform', 'translate(' + x(fecha(fl.fecha)) + ',' + yS(v) + ')' + (fl.usd < 0 ? ' rotate(180)' : ''))
+      .style('fill', 'var(--color-fg)').style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+  });
+  val.filter((p) => p.sp).forEach((p) => {
+    svg.append('path').attr('class', 'gg-m-precio').attr('d', d3.symbol(d3.symbolDiamond, 60)())
+      .attr('transform', 'translate(' + x(p.d) + ',' + yS(p.v) + ')').style('fill', 'var(--c-food)').style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
   });
   /* End labels, kept apart when the two lines end close together */
   const fin = [];
@@ -2296,10 +2549,79 @@ dash.draw('crecimiento-chart', (el) => {
     const t = svg.append('text').attr('class', e.cls).attr('x', W - m.r + 10).attr('y', e.y + 4).text(gg.usd(e.v));
     if (e.col) t.style('fill', e.col).style('font-weight', 600);
   });
-  /* Tooltip: nearest day with a point */
+  /* Tooltip: nearest day with a point, a missing night or money in/out */
   svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r + 6).attr('height', H - m.t - m.b).style('fill', 'transparent')
-    .each(function () { gg.valor(this, (ev) => gg.diaCartera(c.data, +x.invert(d3.pointer(ev)[0]), gg.usd)); });
+    .each(function () { gg.valor(this, (ev) => gg.diaPeriodo(k, +x.invert(d3.pointer(ev)[0]), gg.usd)); });
 });
+
+// "1M · Crypto": the range and type the chart shows, for its accessible name
+function TXT_rango() {
+  const c = dash.data('cartera_periodo');
+  if (c.status !== 'ok' || !c.data) return '';
+  return gg.t('rangos')[c.data.rango] + ' · ' + (c.data.clase || gg.t('tipoTodo'));
+}
+
+// Range buttons and type selector, the same markup in both looks
+dash.draw('cartera-controles', (box) => {
+  const c = dash.data('cartera_periodo'), k = c.status === 'ok' ? c.data : null;
+  const rango = k ? k.rango : (dash.params().rango || 'Todo');
+  const g = box.querySelector('[role="group"]');
+  if (g) g.setAttribute('aria-label', gg.t('rangoAria'));
+  box.querySelectorAll('[data-rango]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rango === rango)));
+  const sel = box.querySelector('select[data-clase]');
+  if (!sel) return;
+  const ops = [['', gg.t('tipoTodo')]].concat((k ? k.clases : []).map((x) => [x, x]));
+  sel.replaceChildren(...ops.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
+  sel.value = k ? k.clase : '';
+  sel.disabled = ops.length < 2;
+});
+
+dash.draw('cartera-resultado', (p) => {
+  const c = dash.data('cartera_periodo');
+  if (c.status !== 'ok' || !c.data || c.data.vacio) { p.replaceChildren(); return; }
+  const [usd, pct, txt] = gg.resPeriodo(c.data, gg.usd);
+  const a = document.createElement('strong'), b = document.createElement('span'), t = document.createElement('span');
+  a.textContent = usd; b.className = 'gg-res-pct'; b.textContent = pct; t.className = 'gg-res-txt'; t.textContent = txt;
+  p.replaceChildren(a, b, t);
+});
+
+dash.draw('cartera-aviso', (p) => {
+  const c = dash.data('cartera_periodo'), a = c.status === 'ok' && c.data && c.data.aviso;
+  p.hidden = !a;
+  p.textContent = a ? gg.t('avisoPrecio')(a.activos.join(', '), gg.fecha(a.fecha).slice(0, 5)) : '';
+});
+
+// The legend of the marks, with only the ones the chart shows
+dash.draw('cartera-marcas', (ul) => {
+  const c = dash.data('cartera_periodo'), k = c.status === 'ok' && c.data && !c.data.vacio ? c.data : null;
+  const M = gg.t('marcas'), items = [];
+  if (k) {
+    if (k.flujos.some((f) => f.usd > 0)) items.push(['m-aporte', '▲', M.aporte]);
+    if (k.flujos.some((f) => f.usd < 0)) items.push(['m-retiro', '▼', M.retiro]);
+    if (k.huecos.length) items.push(['m-hueco', '○', M.hueco]);
+    if (k.puntos.some((p) => !p.vivo && p.sinPrecio && p.sinPrecio.length)) items.push(['m-precio', '◆', M.precio]);
+  }
+  ul.hidden = !items.length;
+  ul.replaceChildren(...items.map(([cls, glifo, txt]) => {
+    const li = document.createElement('li'), g = document.createElement('span');
+    g.className = 'gg-marca ' + cls; g.setAttribute('aria-hidden', 'true'); g.textContent = glifo;
+    li.append(g, txt); return li;
+  }));
+});
+
+// Range and type: the range is remembered on this device (gg-rango), the type is not
+(function () {
+  try { const r = window.localStorage.getItem('gg-rango'); if (window.ggCartera.RANGOS.includes(r)) dash.setParams({rango: r}); } catch (e) { /* no storage */ }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-rango]') : null;
+    if (!b) return;
+    try { window.localStorage.setItem('gg-rango', b.dataset.rango); } catch (e) { /* no storage */ }
+    dash.setParams({rango: b.dataset.rango});
+  });
+  document.addEventListener('change', (ev) => {
+    if (ev.target && ev.target.matches && ev.target.matches('select[data-clase]')) dash.setParams({clase: ev.target.value});
+  });
+})();
 
 dash.draw('clases-chart', (el) => {
   const c = dash.data('clases');
@@ -2717,41 +3039,67 @@ dash.draw('ops-empty', (p) => {
     m.setAttribute('role', 'img'); m.setAttribute('aria-label', (es() ? 'Núcleo: ' : 'Core: ') + f.pct(v / 2e6) + (es() ? ' de la meta' : ' of the goal'));
   });
 
-  // Portfolio over time: the value as an orange area, net invested as a dashed step line
+  // Portfolio over time: the value as an orange area, net invested as a dashed step line, marks on top
   dash.draw('dk-area', (d) => {
-    const c = dash.data('crecimiento');
-    if (c.status !== 'ok' || !Array.isArray(c.data)) { d.replaceChildren(estado(c.status)); return; }
+    const c = dash.data('cartera_periodo');
+    if (c.status !== 'ok' || !c.data) { d.replaceChildren(estado(c.status)); return; }
+    const k = c.data;
+    if (k.vacio) { d.replaceChildren(el('p', 'small', gg.t('claseVacia'))); return; }
     const t = (s) => Date.parse(s + 'T00:00:00Z');
-    const inv = c.data.filter((r) => r.serie === 'invested').map((r) => ({x: t(r.fecha), v: r.usd})).sort((a, b) => a.x - b.x);
-    const val = c.data.filter((r) => r.serie === 'value').map((r) => ({x: t(r.fecha), v: r.usd})).sort((a, b) => a.x - b.x);
+    const inv = k.escalon.map((r) => ({x: t(r.fecha), f: r.fecha, v: r.usd}));
+    const val = k.puntos.map((r) => ({x: t(r.fecha), f: r.fecha, v: r.valor, sp: !r.vivo && r.sinPrecio && r.sinPrecio.length > 0}));
     if (!inv.length && !val.length) { d.replaceChildren(el('p', 'small', gg.t('noCrec'))); return; }
     const todos = inv.concat(val);
     let x0 = Math.min(...todos.map((p) => p.x)); const x1 = Math.max(...todos.map((p) => p.x));
-    if (x1 - x0 < 14 * 864e5) x0 = x1 - 14 * 864e5;
+    const minimo = (k.rango === 'Todo' ? 14 : 1) * 864e5;
+    if (x1 - x0 < minimo) x0 = x1 - minimo;
     const vs = todos.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
     const y0 = Math.max(0, lo - (hi - lo) * 0.25), y1 = hi + (hi - lo) * 0.08 || hi * 1.1 || 1;
-    const X = (x) => ((x - x0) / (x1 - x0 || 1) * 1000).toFixed(1);
-    const Y = (v) => (220 - (v - y0) / (y1 - y0 || 1) * 190).toFixed(1);
-    const pts = (a) => a.map((p) => X(p.x) + ',' + Y(p.v)).join(' ');
+    const X = (x) => (x - x0) / (x1 - x0 || 1) * 1000;
+    const Y = (v) => 220 - (v - y0) / (y1 - y0 || 1) * 190;
+    const pt = (p) => X(p.x).toFixed(1) + ',' + Y(p.v).toFixed(1);
     let paso = '';
-    inv.forEach((p, i) => { paso += (i ? ' ' + X(p.x) + ',' + Y(inv[i - 1].v) + ' ' : '') + X(p.x) + ',' + Y(p.v); });
-    if (inv.length) paso += ' 1000,' + Y(inv[inv.length - 1].v);
+    inv.forEach((p, i) => { paso += (i ? ' ' + X(p.x).toFixed(1) + ',' + Y(inv[i - 1].v).toFixed(1) + ' ' : '') + pt(p); });
+    if (inv.length) paso += ' 1000,' + Y(inv[inv.length - 1].v).toFixed(1);
+    // A night without a snapshot breaks the line; a dotted segment bridges it
+    const hueco = (a, b) => k.huecos.some((h) => h > a.f && h < b.f);
+    const tramos = [[]];
+    val.forEach((p, i) => { if (i && hueco(val[i - 1], p)) tramos.push([]); tramos[tramos.length - 1].push(p); });
+    const puentes = val.map((p, i) => (i && hueco(val[i - 1], p) ? '<line class="dk-puente" x1="' + X(val[i - 1].x).toFixed(1) + '" y1="' + Y(val[i - 1].v).toFixed(1) + '" x2="' + X(p.x).toFixed(1) + '" y2="' + Y(p.v).toFixed(1) + '" vector-effect="non-scaling-stroke"/>' : '')).join('');
     const linea = (y) => '<line class="g" x1="0" y1="' + y + '" x2="1000" y2="' + y + '" style="stroke:#3a2c20" vector-effect="non-scaling-stroke"/>';
-    const area = val.length > 1 ? '<polygon class="area" points="' + pts(val) + ' ' + X(val[val.length - 1].x) + ',220 ' + X(val[0].x) + ',220"/>' : '';
-    const valor = val.length > 1 ? '<polyline class="val" style="stroke:#ff8a2a" vector-effect="non-scaling-stroke" points="' + pts(val) + '"/>' : '';
-    d.innerHTML = '<svg viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="' + gg.t('crecAria') + '">' +
+    // The area is filled only under nights with a snapshot: a gap stays empty
+    const area = tramos.filter((tr) => tr.length > 1).map((tr) => '<polygon class="area" style="fill:url(#dk-fade)" points="' + tr.map(pt).join(' ') + ' ' + X(tr[tr.length - 1].x).toFixed(1) + ',220 ' + X(tr[0].x).toFixed(1) + ',220"/>').join('');
+    const valor = tramos.filter((tr) => tr.length > 1).map((tr) => '<polyline class="val" style="stroke:#ff8a2a" vector-effect="non-scaling-stroke" points="' + tr.map(pt).join(' ') + '"/>').join('');
+    const plot = el('div', 'dk-plot');
+    plot.innerHTML = '<svg viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="' + gg.t('crecAria') + ' · ' + gg.t('rangos')[k.rango] + ' · ' + (k.clase || gg.t('tipoTodo')) + '">' +
       '<defs><linearGradient id="dk-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></linearGradient></defs>' +
-      linea(60) + linea(140) + linea(220) + area.replace('class="area"', 'class="area" style="fill:url(#dk-fade)"') +
-      (inv.length ? '<polyline class="inv" style="stroke:#b5a797" vector-effect="non-scaling-stroke" points="' + paso + '"/>' : '') + valor + '</svg>';
+      linea(60) + linea(140) + linea(220) + area +
+      (inv.length ? '<polyline class="inv" style="stroke:#b5a797" vector-effect="non-scaling-stroke" points="' + paso + '"/>' : '') + valor + puentes + '</svg>';
+    // Marks as text glyphs over the stretched SVG, so they keep their shape at any width
+    const marca = (cls, glifo, x, y) => { const s = el('span', 'dk-marca ' + cls, glifo); s.setAttribute('aria-hidden', 'true'); s.style.left = (X(x) / 10).toFixed(2) + '%'; s.style.top = (y / 240 * 100).toFixed(2) + '%'; plot.append(s); };
+    k.huecos.forEach((f) => { if (t(f) >= x0) marca('m-hueco', '○', t(f), 226); });
+    const invEn = (f) => { const e = inv.filter((p) => p.f <= f).pop(); return e ? e.v : null; };
+    k.flujos.forEach((fl) => { const v = invEn(fl.fecha); if (v !== null) marca(fl.usd > 0 ? 'm-aporte' : 'm-retiro', fl.usd > 0 ? '▲' : '▼', t(fl.fecha), Y(v)); });
+    val.filter((p) => p.sp).forEach((p) => marca('m-precio', '◆', p.x, Y(p.v)));
     // The scale doesn't start at zero, so the figures go in words: lowest and highest above, first and last day below
-    const svg = d.firstChild, vv = (val.length ? val : inv).map((p) => p.v), dia = (ms) => new Date(ms).toISOString().slice(0, 10);
+    const svg = plot.firstChild, vv = (val.length ? val : inv).map((p) => p.v), dia = (ms) => new Date(ms).toISOString().slice(0, 10);
     const cab = el('p', 'dk-rango'), eje = el('div', 'dk-eje'), t0 = Math.min(...todos.map((p) => p.x));
     cab.append(el('span', '', gg.t('min') + ' ' + f.usd(Math.min(...vv))), el('span', '', gg.t('max') + ' ' + f.usd(Math.max(...vv))));
     (t0 === x1 ? [x1] : [t0, x1]).forEach((x) => { const e = el('time', '', gg.fecha(dia(x))); e.dateTime = dia(x); eje.append(e); });
     // With less than two weeks of history the line starts further right, and its date with it
     eje.style.paddingLeft = Math.min(45, (t0 - x0) / (x1 - x0 || 1) * 100).toFixed(1) + '%';
-    d.prepend(cab); d.append(eje);
-    gg.valor(svg, (ev) => { const b = svg.getBoundingClientRect(); return gg.diaCartera(c.data, x0 + (ev.clientX - b.left) / (b.width || 1) * (x1 - x0), f.usd); });
+    d.replaceChildren(cab, plot, eje);
+    gg.valor(svg, (ev) => { const b = svg.getBoundingClientRect(); return gg.diaPeriodo(k, x0 + (ev.clientX - b.left) / (b.width || 1) * (x1 - x0), f.usd); });
+  });
+
+  // The market result of the range, between the big value and the chart
+  dash.draw('dk-cartera-resultado', (p) => {
+    const c = dash.data('cartera_periodo');
+    if (c.status !== 'ok' || !c.data || c.data.vacio) { p.replaceChildren(); return; }
+    const [usd, pct, txt] = gg.resPeriodo(c.data, f.usd), r = c.data.resultado.usd;
+    const a = el('strong', '', usd);
+    a.style.color = r === null || r === 0 ? '' : r > 0 ? 'var(--up)' : 'var(--down)';
+    p.replaceChildren(a, el('span', 'dk-res-pct', pct), el('span', 'dk-res-txt', txt));
   });
 
   dash.draw('dk-alloc', (d) => {
