@@ -1731,7 +1731,7 @@ dash.calc('fondo_falta', {
       split: 'Where your income went:', splitAria: 'Where your income went this month:', sobro: 'Left over', falto: 'Short by',
       sobroMes: 'Left over this month', faltoMes: 'Short this month', min: 'Min', max: 'Max', medio: {},
       crecAria: 'Portfolio value and net invested over time', noCrec: 'No trades or snapshots yet.', vivo: 'today, live', valorL: 'Value: ', invL: 'Net invested: ', resL: 'Return: ',
-      rangos: {'1D': '1D', '1M': '1M', '1A': '1Y', Todo: 'All'}, rangoAria: 'Range', tipoTodo: 'All types',
+      rangos: {'1D': '1D', '1M': '1M', '1A': '1Y', Todo: 'All'}, rangoAria: 'Range', tipoTodo: 'All types', tipoOpcion: 'All',
       resMercado: 'market result', desde: 'since ', sinFoto: 'No snapshot', aporteL: 'Money in: ', retiroL: 'Money out: ',
       sinPrecioL: 'Without price: ', claseVacia: 'No per-asset detail for this type yet: it starts with the next snapshot.',
       marcas: {aporte: 'Money in', retiro: 'Money out', hueco: 'No snapshot that night', precio: 'Assets without price'},
@@ -1756,7 +1756,7 @@ dash.calc('fondo_falta', {
       sobroMes: 'Te sobró este mes', faltoMes: 'Te faltó este mes', min: 'Mín.', max: 'Máx.',
       medio: {cash: 'Efectivo', transfer: 'Transferencia', 'debit card': 'Tarjeta de débito', 'credit card': 'Tarjeta de crédito'},
       crecAria: 'Valor de la cartera e invertido neto a lo largo del tiempo', noCrec: 'Todavía no hay operaciones ni fotos.', vivo: 'hoy, en vivo', valorL: 'Valor: ', invL: 'Invertido neto: ', resL: 'Resultado: ',
-      rangos: {'1D': '1D', '1M': '1M', '1A': '1A', Todo: 'Todo'}, rangoAria: 'Rango', tipoTodo: 'Todos los tipos',
+      rangos: {'1D': '1D', '1M': '1M', '1A': '1A', Todo: 'Todo'}, rangoAria: 'Rango', tipoTodo: 'Todos los tipos', tipoOpcion: 'Todas',
       resMercado: 'resultado de mercado', desde: 'desde ', sinFoto: 'Sin foto', aporteL: 'Aporte: ', retiroL: 'Retiro: ',
       sinPrecioL: 'Sin precio: ', claseVacia: 'Todavía no hay detalle por activo para este tipo: arranca con la próxima foto.',
       marcas: {aporte: 'Aporte', retiro: 'Retiro', hueco: 'Noche sin foto', precio: 'Activos sin precio'},
@@ -2605,7 +2605,7 @@ dash.draw('cartera-controles', (box) => {
   box.querySelectorAll('[data-rango]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rango === rango)));
   const sel = box.querySelector('select[data-clase]');
   if (!sel) return;
-  const ops = [['', gg.t('tipoTodo')]].concat((k ? k.clases : []).map((x) => [x, x]));
+  const ops = [['', gg.t('tipoOpcion')]].concat((k ? k.clases : []).map((x) => [x, x]));
   sel.replaceChildren(...ops.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
   sel.value = k ? k.clase : '';
   sel.disabled = ops.length < 2;
