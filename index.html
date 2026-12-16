@@ -145,6 +145,25 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   .gg-tipo { justify-content: space-between; }
   .gg-tipo select { flex: 1; min-width: 0; }
 }
+/* The range and type sit on the right of the card's title row (Volt and Dusk), in a compact size;
+   on a phone they drop to their own full-width row under the title. The legend and the marks share one line. */
+.gg-cardhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+#dash-root .gg-periodo { gap: 8px 12px; }
+#dash-root .gg-periodo .gg-seg.gg-seg-rango { grid-template-columns: repeat(4, minmax(38px, auto)); flex: 0 0 auto; }
+#dash-root .gg-periodo .gg-seg button { height: 28px; padding: 0 10px; font-size: 13px; }
+#dash-root .gg-periodo .gg-tipo { gap: 6px; }
+/* "All types" already says what the select is: its "Type" label stays for screen readers only */
+#dash-root .gg-periodo .gg-tipo > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#dash-root .gg-periodo .dash-select { min-height: 34px; padding: 4px 28px 4px 10px; font-size: 13px; background-position: right 10px center; }
+.gg-leyendas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+@media (max-width: 700px) {
+  /* one row on a phone too: the range takes what is left, the type keeps its own width */
+  #dash-root .gg-cardhead .gg-periodo, #dash-root .dk-ph-r .gg-periodo { flex: 1 1 100%; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; }
+  #dash-root .gg-periodo .gg-seg.gg-seg-rango { flex: 1 1 0; min-width: 0; grid-template-columns: repeat(4, 1fr); }
+  #dash-root .gg-periodo .gg-seg button { height: 32px; padding: 0 4px; }
+  #dash-root .gg-periodo .gg-tipo { flex: 0 1 auto; min-width: 0; max-width: 52%; }
+  #dash-root .gg-periodo .dash-select { min-height: 36px; width: 100%; padding: 4px 26px 4px 10px; background-position: right 8px center; font-size: 16px; text-overflow: ellipsis; }   /* 16px keeps iOS from zooming in on focus */
+}
 .gg-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--gg-font); }
 .gg-chart .domain, .gg-chart .tick line { stroke: var(--cds-chart-axis); }
 .gg-chart .gg-grid line { stroke: var(--cds-chart-grid); }
@@ -602,6 +621,15 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 .dk .dk-marca.m-hueco { color: #b5a797; }
 .dk .dk-marca.m-precio, .dk .dk-marcas .m-precio, .dk .dk-aviso-precio { color: #ffab40; }
 .dk .dk-periodo { margin-top: 16px; }
+.dk .ph.dk-ph-ctl { align-items: center; flex-wrap: wrap; }
+.dk .dk-ph-t { display: flex; align-items: center; gap: 10px; }   /* the result pill sits next to the title */
+.dk .dk-ph-r { display: flex; align-items: center; margin-left: auto; }
+.dk .dk-ph-r .dk-periodo { margin-top: 0; }
+.dk .dk-leyendas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; }
+.dk .dk-leyendas .legend, .dk .dk-leyendas .dk-marcas { margin-top: 0; font-size: 12px; }
+@media (max-width: 700px) {
+  .dk .dk-ph-r { flex: 1 1 100%; }
+}
 .dk .dk-res { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 14px 0 0; font-family: var(--font-mono); font-size: 12px; color: var(--p-inv-muted); }
 .dk .dk-res:empty { display: none; }
 .dk .dk-res strong { font-size: 20px; font-weight: 600; color: #f3efe8; }
@@ -890,17 +918,21 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
     </div>
 
     <article class="gg-card" id="card-crecimiento">
-      <h3><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h3>
-      <p class="gg-note"><span class="t-en" lang="en">The orange line is what your portfolio was worth each day, from a snapshot gestor saves every night; the last point is today’s live value. The grey line is what you have put in (buys minus sales). The value history starts with the first snapshot and fills in day by day.</span><span class="t-es" lang="es">La línea naranja es lo que valía tu cartera cada día, según una foto que gestor guarda todas las noches; el último punto es el valor de hoy en vivo. La línea gris es lo que pusiste (compras menos ventas). La historia del valor arranca con la primera foto y se va completando día a día.</span></p>
-      <div class="gg-periodo" data-draw="cartera-controles">
-        <div class="gg-seg gg-seg-rango" role="group"><button type="button" data-rango="1D" aria-pressed="false">1D</button><button type="button" data-rango="1M" aria-pressed="false">1M</button><button type="button" data-rango="1A" aria-pressed="false"><span class="t-en" lang="en">1Y</span><span class="t-es" lang="es">1A</span></button><button type="button" data-rango="Todo" aria-pressed="true"><span class="t-en" lang="en">All</span><span class="t-es" lang="es">Todo</span></button></div>
-        <label class="gg-tipo"><span class="t-en" lang="en">Type</span><span class="t-es" lang="es">Tipo</span><select class="dash-select" data-clase></select></label>
+      <div class="gg-cardhead">
+        <h3><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h3>
+        <div class="gg-periodo" data-draw="cartera-controles">
+          <div class="gg-seg gg-seg-rango" role="group"><button type="button" data-rango="1D" aria-pressed="false">1D</button><button type="button" data-rango="1M" aria-pressed="false">1M</button><button type="button" data-rango="1A" aria-pressed="false"><span class="t-en" lang="en">1Y</span><span class="t-es" lang="es">1A</span></button><button type="button" data-rango="Todo" aria-pressed="true"><span class="t-en" lang="en">All</span><span class="t-es" lang="es">Todo</span></button></div>
+          <label class="gg-tipo"><span class="t-en" lang="en">Type</span><span class="t-es" lang="es">Tipo</span><select class="dash-select" data-clase></select></label>
+        </div>
       </div>
+      <p class="gg-note"><span class="t-en" lang="en">The orange line is what your portfolio was worth each day, from a snapshot gestor saves every night; the last point is today’s live value. The grey line is what you have put in (buys minus sales). The value history starts with the first snapshot and fills in day by day.</span><span class="t-es" lang="es">La línea naranja es lo que valía tu cartera cada día, según una foto que gestor guarda todas las noches; el último punto es el valor de hoy en vivo. La línea gris es lo que pusiste (compras menos ventas). La historia del valor arranca con la primera foto y se va completando día a día.</span></p>
       <p class="gg-res" data-draw="cartera-resultado" aria-live="polite"></p>
       <p class="gg-aviso-precio" data-draw="cartera-aviso" hidden></p>
-      <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></li><li><span class="gg-sw s-neu"></span><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></li></ul>
       <div class="gg-chart gg-chart-tall" data-draw="crecimiento-chart" data-source="cartera_periodo"></div>
-      <ul class="gg-legend gg-marcas" data-draw="cartera-marcas"></ul>
+      <div class="gg-leyendas">
+        <ul class="gg-legend"><li><span class="gg-sw s-inv"></span><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></li><li><span class="gg-sw s-neu"></span><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></li></ul>
+        <ul class="gg-legend gg-marcas" data-draw="cartera-marcas"></ul>
+      </div>
     </article>
 
     <div class="gg-cols">
@@ -1078,18 +1110,21 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
         <div class="page-h"><div><h1><span class="t-en" lang="en">Portfolio</span><span class="t-es" lang="es">Cartera</span></h1><p data-draw="dk-inv-sub">—</p></div></div>
         <div class="bento">
           <section class="panel dark s8 chart">
-            <div class="ph"><h2><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h2><span class="chip" data-draw="dk-ret-chip">—</span></div>
+            <div class="ph dk-ph-ctl"><div class="dk-ph-t"><h2><span class="t-en" lang="en">Portfolio over time</span><span class="t-es" lang="es">La cartera en el tiempo</span></h2><span class="chip" data-draw="dk-ret-chip">—</span></div><div class="dk-ph-r">
+              <div class="gg-periodo dk-periodo" data-draw="cartera-controles">
+                <div class="gg-seg gg-seg-rango" role="group"><button type="button" data-rango="1D" aria-pressed="false">1D</button><button type="button" data-rango="1M" aria-pressed="false">1M</button><button type="button" data-rango="1A" aria-pressed="false"><span class="t-en" lang="en">1Y</span><span class="t-es" lang="es">1A</span></button><button type="button" data-rango="Todo" aria-pressed="true"><span class="t-en" lang="en">All</span><span class="t-es" lang="es">Todo</span></button></div>
+                <label class="gg-tipo"><span class="t-en" lang="en">Type</span><span class="t-es" lang="es">Tipo</span><select class="dash-select" data-clase></select></label>
+              </div>
+            </div></div>
             <div class="big" data-draw="dk-ct" data-k="value (USD)" data-fmt="usd">—</div>
             <p class="sub" style="margin-top:6px" data-draw="dk-ct" data-k="value (ARS)" data-fmt="ars">—</p>
-            <div class="gg-periodo dk-periodo" data-draw="cartera-controles">
-              <div class="gg-seg gg-seg-rango" role="group"><button type="button" data-rango="1D" aria-pressed="false">1D</button><button type="button" data-rango="1M" aria-pressed="false">1M</button><button type="button" data-rango="1A" aria-pressed="false"><span class="t-en" lang="en">1Y</span><span class="t-es" lang="es">1A</span></button><button type="button" data-rango="Todo" aria-pressed="true"><span class="t-en" lang="en">All</span><span class="t-es" lang="es">Todo</span></button></div>
-              <label class="gg-tipo"><span class="t-en" lang="en">Type</span><span class="t-es" lang="es">Tipo</span><select class="dash-select" data-clase></select></label>
-            </div>
             <p class="dk-res" data-draw="dk-cartera-resultado" aria-live="polite"></p>
             <p class="dk-aviso-precio" data-draw="cartera-aviso" hidden></p>
             <div data-draw="dk-area"></div>
-            <div class="legend" style="color:var(--p-inv-muted)"><span><i style="--c:#ff8a2a"></i><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></span><span><i style="--c:#b5a797"></i><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></span></div>
-            <ul class="gg-legend gg-marcas dk-marcas" data-draw="cartera-marcas"></ul>
+            <div class="dk-leyendas">
+              <div class="legend" style="color:var(--p-inv-muted)"><span><i style="--c:#ff8a2a"></i><span class="t-en" lang="en">Value (USD)</span><span class="t-es" lang="es">Valor (USD)</span></span><span><i style="--c:#b5a797"></i><span class="t-en" lang="en">Net invested (USD)</span><span class="t-es" lang="es">Invertido neto (USD)</span></span></div>
+              <ul class="gg-legend gg-marcas dk-marcas" data-draw="cartera-marcas"></ul>
+            </div>
           </section>
           <section class="panel s4">
             <h2><span class="t-en" lang="en">Summary</span><span class="t-es" lang="es">Resumen</span></h2>
