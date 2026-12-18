@@ -770,6 +770,7 @@ html[data-estetica="dusk"] .gg-look-check { border-radius: 3px; }
 html[data-estetica="dusk"] .gg-sheet-bg { background: rgba(0,0,0,.66); }
 html[data-estetica="dusk"] .gg-sheet { background: #141416; border: 0; border-radius: 14px 14px 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 1px #36343a, 0 30px 80px -20px rgba(0,0,0,.9); font-family: "Schibsted Grotesk", system-ui, sans-serif; }
 @media (min-width: 700px) { html[data-estetica="dusk"] .gg-sheet { border-radius: 6px; max-width: 480px; } }
+html[data-estetica="dusk"] .gg-sheet-bg.is-kb .gg-sheet { padding-bottom: calc(20px + var(--gg-kb)); }   /* keyboard up: see entry.js fitToViewport */
 html[data-estetica="dusk"] .gg-f-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 html[data-estetica="dusk"] .gg-f-back, html[data-estetica="dusk"] .gg-f-close { border-radius: 4px; background: #1d1c1f; }
 html[data-estetica="dusk"] .gg-f-del { border-radius: 4px; background: #1d1c1f; }
@@ -799,6 +800,9 @@ html[data-estetica="dusk"] .gg-f-amt .gg-f-cur { grid-area: 1 / 2; margin: 0; }
 html[data-estetica="dusk"] .gg-f-amt .gg-f-hint { grid-area: 3 / 1 / 4 / -1; }
 html[data-estetica="dusk"] .gg-f-input { height: 48px; padding: 0 14px; border-radius: 4px; border: 1px solid #36343a; background: #141416; font: 400 16px "JetBrains Mono", ui-monospace, monospace; }
 html[data-estetica="dusk"] .gg-f-input:focus { outline: 2px solid #ff8a2a; outline-offset: -1px; }
+html[data-estetica="dusk"] .gg-f-input { caret-color: #ff8a2a; }
+/* the date reads like the options under it, centred in its box (iOS draws it at the top otherwise) */
+html[data-estetica="dusk"] .gg-f-input[type="date"] { height: 48px; line-height: 46px; font: 400 15px/46px "Schibsted Grotesk", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 html[data-estetica="dusk"] .gg-f-input.is-amount { height: 56px; padding: 0 0 6px; border: 0; border-radius: 0; background: none; font-size: clamp(20px, calc(400px / var(--gg-len, 1)), 44px); font-weight: 400; letter-spacing: -0.05em; line-height: 1.1; font-stretch: 100%; }
 html[data-estetica="dusk"] .gg-f-input.is-amount:focus { outline: 0; }
 html[data-estetica="dusk"] .gg-f-cur.gg-lang { display: inline-flex; padding: 2px; border-radius: 4px; background: #1d1c1f; border: 0; }

@@ -538,13 +538,27 @@
      overflow: hidden doesn't stop iOS from scrolling the page, so the body is pinned in place
      (position: fixed, shifted up by the scroll) and put back where it was on close. */
   let locked = null;
+  // The backdrop always covers the whole screen, so nothing of the page shows around the sheet or
+  // behind the see-through bar of the keyboard. With the keyboard up, the sheet keeps its bottom
+  // edge at the bottom of the screen and pads its content up above the keyboard (--gg-kb).
+  // iOS 26 standalone reports a visualViewport shorter than the screen even with no keyboard
+  // (about the status bar's height), so a small difference is not taken for a keyboard.
+  const KB_MIN = 120;
   function fitToViewport() {
     const vv = window.visualViewport;
     if (!sheetEl || !vv) return;
-    // The backdrop covers only what is visible: with the keyboard up, the sheet sits right above it
+    const full = window.innerHeight, kb = full - vv.height;
+    if (kb < KB_MIN) {
+      sheetEl.style.removeProperty('top'); sheetEl.style.removeProperty('height'); sheetEl.style.removeProperty('bottom');
+      sheetEl.style.removeProperty('--gg-kb'); sheetEl.classList.remove('is-kb');
+      return;
+    }
+    // iOS may pan the visible area down when it focuses a field: follow it, at full height
     sheetEl.style.top = vv.offsetTop + 'px';
-    sheetEl.style.height = vv.height + 'px';
+    sheetEl.style.height = full + 'px';
     sheetEl.style.bottom = 'auto';
+    sheetEl.style.setProperty('--gg-kb', kb + 'px');
+    sheetEl.classList.add('is-kb');
   }
   function lockPage() {
     if (locked) return;
@@ -831,6 +845,8 @@
     '.gg-sheet { box-sizing: border-box; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }',
     '@media (min-width: 700px) { .gg-sheet-bg { align-items: center; } .gg-sheet { border-radius: 20px; } }',
     '.gg-sheet-bg::backdrop { background: none; }',
+    // keyboard up: the sheet reaches under it, its content stops above it, and a focused field scrolls into the part left in sight
+    '.gg-sheet-bg.is-kb .gg-sheet { padding-bottom: calc(20px + var(--gg-kb)); scroll-padding-bottom: calc(20px + var(--gg-kb)); }',
     '.gg-f-head { display: flex; align-items: center; gap: 10px; }',
     '.gg-f-title:focus, .gg-f-err:focus, .gg-f-note:focus { outline: none; } .gg-f-title { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }',
     '.gg-f-back, .gg-f-close { appearance: none; display: grid; place-items: center; flex: none; padding: 0; border: 0; background: var(--color-sunk); color: var(--color-fg); width: 44px; height: 44px; border-radius: 999px; cursor: pointer; } .gg-f-back[hidden], .gg-f-close[hidden] { display: none; }',
@@ -849,10 +865,12 @@
     '.gg-f-opt { appearance: none; text-align: left; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-2); border-radius: 14px; padding: 14px 16px; font: inherit; font-size: 16px; cursor: pointer; }',
     '.gg-f-opt[aria-pressed="true"] { border: 2px solid var(--gg-naranja); background: rgba(255,115,0,.12); font-weight: 700; }',
     '.gg-f-input { box-sizing: border-box; width: 100%; background: var(--color-sunk); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 12px; padding: 13px 14px; font: inherit; font-size: 16px; color-scheme: dark; }',
-    '.gg-f-input:focus { outline: 2px solid var(--gg-naranja); outline-offset: 1px; }',
+    '.gg-f-input:focus { outline: 2px solid var(--gg-naranja); outline-offset: 1px; } .gg-f-input { caret-color: var(--gg-naranja); }',
     '.gg-f-input.is-amount { font-size: 34px; font-weight: 700; font-stretch: 90%; letter-spacing: -0.02em; }',
-    '.gg-f-input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 50px; text-align: left; }',
-    '.gg-f-input[type="date"]::-webkit-date-and-time-value { text-align: left; }',
+    // iOS draws the date at the top of the box: a line as tall as the box puts it in the middle
+    '.gg-f-input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; height: 50px; padding-top: 0; padding-bottom: 0; line-height: 48px; text-align: left; }',
+    '.gg-f-input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: inherit; }',
+    '.gg-f-input[type="date"]::-webkit-datetime-edit { padding: 0; line-height: inherit; }',
     '.gg-f-cur { margin-top: 10px; } .gg-f-label + .gg-f-cur { margin-top: 0; }',
     '.gg-f-cur .gg-lang-btn { position: relative; } .gg-f-cur .gg-lang-btn::after { content: ""; position: absolute; inset: -8px 0; }',     // 44 px to the finger
     '.gg-f-note { margin: 14px 0 0; color: var(--color-fg-muted); font-size: 14px; }',
