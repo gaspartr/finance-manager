@@ -3,5 +3,5 @@
 #   uv pip compile requirements.in -o requirements.txt --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28
 #   uv pip compile requirements-dev.in -o requirements-dev.txt --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28
 gspread>=6.1,<7
-google-auth>=2.29,<3
+google-auth>=2.63.5,<3
 pandas>=2.2,<4
