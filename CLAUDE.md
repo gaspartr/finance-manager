@@ -81,9 +81,12 @@ for the app, `python -m pytest` for `analytics/`. Both must be green.
 - Settings (OAuth client, ranges it reads) are at the top of the first `<script>` in `index.html`.
   The app finds trade columns by header name (`paid`, `CCL`, `amount (USD)`): renaming them in
   gestor means updating `index.html`.
-- Two looks: **Volt** (default) and **Dusk**, stored in `localStorage` `gg-estetica`. Dusk has
-  its own markup (`.dk`, `.dk-login`); only the settings panel and the new-entry sheet are shared.
-  A visual change usually has to be done in both.
+- Two looks: **Volt** (default) and **Dusk**, stored in `localStorage` `gg-estetica`. They share one
+  markup (`.dk`, `.dk-login`) and Dusk's CSS (`html[data-estetica="dusk"]`, always set). Volt adds `html[data-foil]`,
+  which turns the orange cards, main buttons and monthly bars iridescent: a visual change goes once, in Dusk, then
+  check it in Volt. `window.ggFoil` picks where the colours fan out from: always under something solid or outside
+  on the black, and a new spot per visit and per tab.
+- The first Volt (its own markup, `.gg-tile` etc.) is archived: hidden, never shown, kept only because tests read it.
 - Other `localStorage` keys: `gg-cache` (last data), `gg-lang` (EN/ES), `gg-tab`, `gg-rango` (range of
   the portfolio chart), `gg-borrador` (open form draft). Keep these names: renaming one loses users' saved state.
 - `sw.js` is network-first and caches only the app's own files, **never data**. Bump its cache

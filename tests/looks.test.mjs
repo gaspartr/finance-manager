@@ -145,3 +145,24 @@ test('without the classes table the Dusk card hides its header and says why', as
   await start({sheet: {edit: (b) => { b.clases = CLASES.slice(0, 1); }}});
   const d = p.$('[data-draw="dk-compra-empty"]'); assert.equal(d.hidden, false); assert.equal(d.previousElementSibling.hidden, true); assert.notEqual(d.textContent, '');
 });
+
+/* --- Volt is Dusk's design with foil cards --- */
+const look = () => ({...p.w.document.documentElement.dataset});
+test('Volt is the default: Dusk design plus foil, and an unknown saved look falls back to it', async () => {
+  await start(); assert.deepEqual(look(), {estetica: 'dusk', foil: ''}); p.close();
+  await start({local: {'gg-estetica': 'electrica'}}); assert.equal(look().foil, '');
+});
+test('a saved Dusk stays Dusk, and Settings switches both ways and remembers it', async () => {
+  await start({local: {'gg-estetica': 'dusk'}}); assert.equal('foil' in look(), false);
+  assert.equal(p.$('.gg-look[data-estetica="dusk"]').getAttribute('aria-checked'), 'true');
+  await p.click('.gg-look[data-estetica="volt"]');
+  assert.equal(look().foil, ''); assert.equal(p.w.localStorage.getItem('gg-estetica'), 'volt'); assert.equal(p.$('.gg-look[data-estetica="volt"]').getAttribute('aria-checked'), 'true');
+  await p.click('.gg-look[data-estetica="dusk"]'); assert.equal('foil' in look(), false); assert.equal(p.w.localStorage.getItem('gg-estetica'), 'dusk');
+});
+test('Volt foil: the buttons point stays put on a redraw and moves on another tab', async () => {
+  await start(); const frame = () => new Promise((r) => p.w.requestAnimationFrame(() => r()));
+  const spot = () => ['bx', 'by', 'ba'].map((k) => p.w.document.documentElement.style.getPropertyValue('--gg-foil-' + k)).join(' ');
+  await frame(); const a = spot(); assert.match(a, /% (-11px|calc)/);
+  p.w.dash.todo(); await frame(); assert.equal(spot(), a);
+  await p.click('.dk .gg-tab[data-tab="inversiones"]'); await frame(); assert.notEqual(spot(), a);
+});
