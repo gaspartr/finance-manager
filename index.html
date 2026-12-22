@@ -821,10 +821,11 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
 /* ---------- Look "Volt": Dusk's design with iridescent (foil) cards where Dusk has orange ones ----------
    The colours fan out from one point, --fx --fy, turned by --fa. window.ggFoil puts that point under something
    solid, or on the black outside, so the start of the fan never shows; until it runs, it sits outside the card. */
-:root { --gg-foil: #dfe0ee, #f1c5dc, #cfc4f1, #b8d3f3, #e4eef4, #f5dccb, #dcc6ec, #dfe0ee; }
+:root { --gg-foil: #dfe0ee, #f1c5dc, #cfc4f1, #b8d3f3, #e4eef4, #f5dccb, #dcc6ec, #dfe0ee;
+  --gg-foil-tira: linear-gradient(100deg, #f3a9cd, #b9a4f5 36%, #93c1f7 68%, #f7d3b8); }   /* the same hues in a strip, a step stronger: thin lines, small bars and letters */
 html[data-foil] :is(.dk .panel.dark, .dk-login .login-l) {
   --p-inv-bg: transparent; --p-inv-ink: #1a1722; --p-inv-muted: #48424f; --p-inv-surface: #1a172229; --p-ink: #1a1722; --p-muted: #48424f; --line: #1a172230; --up: #0f5733; --down: #9c1f2b;
-  --gg-alloc-1: #5f45c0; --gg-alloc-2: #bd3f80; --gg-alloc-3: #2f70b8; --gg-alloc-4: #b05627; --gg-alloc-5: #1a1722; --gg-alloc-track: #1a172229; --gg-alloc-ink: #1a1722; --gg-alloc-muted: #48424f;
+  --gg-alloc-1: #5f45c0; --gg-alloc-2: #bd3f80; --gg-alloc-3: #2f70b8; --gg-alloc-4: #8a2d55; --gg-alloc-5: #1a1722; --gg-alloc-track: #1a172229; --gg-alloc-ink: #1a1722; --gg-alloc-muted: #48424f;
   --dk-linea: #1a1722; --dk-invertido: #6b5f7c; --dk-grilla: #1a172224; --dk-relleno: .26;
   color: #1a1722; box-shadow: inset 0 0 0 1px #ffffff8c;
   background: linear-gradient(#ffffff2e, #ffffff00 40%), conic-gradient(from var(--fa, 20deg) at var(--fx, 50%) var(--fy, -14px), var(--gg-foil)); }
@@ -841,20 +842,37 @@ html[data-foil] .dk :is(.dk-res strong, .dk-res-pct) { color: #1a1722; }
 html[data-foil] .dk .dk-puente { stroke: #1a1722; }
 html[data-foil] .dk .dk-marca { color: #1a1722; text-shadow: none; }
 html[data-foil] .dk .dk-marca.m-hueco { color: #48424f; }
-html[data-foil] .dk :is(.dk-marca.m-precio, .dk-marcas .m-precio, .dk-aviso-precio) { color: #8a3b00; }
+html[data-foil] .dk :is(.dk-marca.m-precio, .dk-marcas .m-precio, .dk-aviso-precio) { color: #8f2a63; }
 /* Main buttons: their text is too thin to hide the point, so it sits just outside them */
 html[data-foil] :is(.dk .btn--solid, .dk .fab, .dk-login .btn--solid, .gg-f-save.gg-btn:not(.is-bad)) { color: #1a1722; box-shadow: inset 0 0 0 1px #ffffff8c;
   background: linear-gradient(#ffffff2e, #ffffff00 40%), conic-gradient(from var(--gg-foil-ba, 20deg) at var(--gg-foil-bx, 30%) var(--gg-foil-by, -11px), var(--gg-foil)); }
 html[data-foil] :is(.dk .btn--solid, .dk-login .btn--solid, .gg-f-save.gg-btn:not(.is-bad)):hover { filter: brightness(1.05); }
-html[data-foil] .dk .tb[aria-selected="true"] { color: #d9c9f5; }   /* the open tab on a phone: the foil's lilac */
 html[data-foil] .dk .fab { box-shadow: inset 0 0 0 1px #ffffff8c, 0 10px 24px -10px #cfc4f180; }
 /* Invested per month: one fan across every bar, its point on the black between two bars or above one */
 html[data-foil] .dk .cols.one > div > span { background: conic-gradient(from var(--fa, 20deg) at var(--fx, 50%) var(--fy, -14px), var(--gg-foil)); }
-html[data-foil] .dk .dk-aportes-panel .cols > div.is-sel { background: #cfc4f117; box-shadow: 0 0 0 4px #cfc4f117; }
+html[data-foil] .dk .cols > div.is-sel { background: #cfc4f117; box-shadow: 0 0 0 4px #cfc4f117; }
 /* Sign-in: the point hides behind the dark preview. On a phone the strip under the clock stays black */
 html[data-foil] .dk-login .preview { background: #1a1722; box-shadow: none; animation: none; }
 html[data-foil] .dk-login .preview .lbl { color: #b9b4c2; }
 html[data-foil] .dk-login .login-l { background: linear-gradient(#0a0a0b, #0a0a0b) top / 100% env(safe-area-inset-top, 0px) no-repeat, linear-gradient(#ffffff2e, #ffffff00 40%), conic-gradient(from var(--fa, 20deg) at var(--fx, 50%) var(--fy, -14px), var(--gg-foil)); }
+/* No orange left in Volt: what had it as an accent takes the strip, and lilac where a gradient can't go (outlines, caret) */
+html[data-foil] .gg, html[data-foil] .gg:not(.is-out) { --gg-naranja: #d9c9f5; --gg-naranja-2: #e6dbf9; --gg-on-naranja: #1a1722; }
+html[data-foil] :is(.dk, .dk-login) { --p-accent: #d9c9f5; --p-accent-ink: #1a1722; --dk-inversion: var(--gg-foil-tira); --dk-ahorro: #f3efe8; }   /* savings go cream: in lilac they looked like the strip */
+html[data-foil] .dk :is(.cols, .legend) { --dk-inversion: linear-gradient(0deg, #f7d3b8, #f3a9cd 32%, #b9a4f5 62%, #93c1f7); }
+html[data-foil] :is(.dk .tb[aria-selected="true"] span, .dk .cl .cur, .gg-f-opt[aria-pressed="true"] .gg-f-most) { background: var(--gg-foil-tira); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-foil] .dk .tb[aria-selected="true"] { --dk-icono: url(#dk-foil-icono); }
+#dk-i-wallet, #dk-i-chart { stroke: var(--dk-icono, currentColor); }
+html[data-foil] .dk .chip.solid { background: var(--gg-foil-tira); }
+html[data-foil] .dk .target .fill { background: var(--gg-foil-tira); }
+html[data-foil] .dk-login .dk-area-line { stroke: url(#dk-foil-linea); }
+html[data-foil] #dk-area-fade stop { stop-color: #b9a4f5; }
+/* New entry sheet and settings: steps, the amount's line, the chosen option and the field in use */
+html[data-foil] .gg-f-segs .is-on, html[data-foil] .gg-f-amt::after { background: var(--gg-foil-tira); }
+html[data-foil] .gg-f-opt[aria-pressed="true"] { border: 2px solid transparent; padding: 0 12px; box-shadow: none; background: linear-gradient(#26232e, #26232e) padding-box, var(--gg-foil-tira) border-box; }
+html[data-foil] .gg-f-input { caret-color: #d9c9f5; }
+html[data-foil] .gg-f-input:not(.is-amount):focus { outline: 0; border: 2px solid transparent; padding: 0 13px; background: linear-gradient(#141416, #141416) padding-box, var(--gg-foil-tira) border-box; }
+html[data-foil] .gg-look[aria-checked="true"] { border-color: transparent; background: linear-gradient(#26232e, #26232e) padding-box, var(--gg-foil-tira) border-box; }
+html[data-foil] .gg-look[aria-checked="true"] .gg-look-check { background: var(--gg-foil-tira) border-box; border-color: transparent; }
 </style>
 </head>
 <body>
@@ -1037,6 +1055,8 @@ html[data-foil] .dk-login .login-l { background: linear-gradient(#0a0a0b, #0a0a0
 
   <!-- ================= Dusk: the Taste noche design, with its own markup (shown only when Dusk is the look) ================= -->
   <svg class="dk-sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <linearGradient id="dk-foil-icono" gradientUnits="userSpaceOnUse" x1="2" y1="4" x2="22" y2="20"><stop offset="0" stop-color="#f3a9cd"/><stop offset=".36" stop-color="#b9a4f5"/><stop offset=".68" stop-color="#93c1f7"/><stop offset="1" stop-color="#f7d3b8"/></linearGradient>
+    <linearGradient id="dk-foil-linea" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0"><stop offset="0" stop-color="#f3a9cd"/><stop offset=".36" stop-color="#b9a4f5"/><stop offset=".68" stop-color="#93c1f7"/><stop offset="1" stop-color="#f7d3b8"/></linearGradient>
     <symbol id="dk-i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></symbol>
     <symbol id="dk-i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></symbol>
     <symbol id="dk-i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
@@ -1137,7 +1157,7 @@ html[data-foil] .dk-login .login-l { background: linear-gradient(#0a0a0b, #0a0a0
           </section>
           <section class="panel s7">
             <div class="ph"><h2><span class="t-en" lang="en">Month by month</span><span class="t-es" lang="es">Mes a mes</span></h2><span class="chip" data-draw="dk-anio">—</span></div>
-            <div class="legend"><span><i style="--c:var(--pg)"></i><span class="t-en" lang="en">Income</span><span class="t-es" lang="es">Ingresos</span></span><span><i style="--c:var(--pk)"></i><span class="t-en" lang="en">Expenses</span><span class="t-es" lang="es">Gastos</span></span><span><i style="--c:var(--pv)"></i><span class="t-en" lang="en">Savings</span><span class="t-es" lang="es">Ahorro</span></span><span><i style="--c:var(--p-accent)"></i><span class="t-en" lang="en">Investing</span><span class="t-es" lang="es">Inversión</span></span></div>
+            <div class="legend"><span><i style="--c:var(--pg)"></i><span class="t-en" lang="en">Income</span><span class="t-es" lang="es">Ingresos</span></span><span><i style="--c:var(--pk)"></i><span class="t-en" lang="en">Expenses</span><span class="t-es" lang="es">Gastos</span></span><span><i style="--c:var(--dk-ahorro, var(--pv))"></i><span class="t-en" lang="en">Savings</span><span class="t-es" lang="es">Ahorro</span></span><span><i style="--c:var(--dk-inversion, var(--p-accent))"></i><span class="t-en" lang="en">Investing</span><span class="t-es" lang="es">Inversión</span></span></div>
             <div data-draw="dk-cols"></div>
           </section>
 
@@ -3081,7 +3101,7 @@ dash.draw('ops-empty', (p) => {
       : 'Emergency fund at ' + f.pct(prog) + ' of ' + f.ars(meta) + '. ' + f.ars(falta) + ' to go.';
   });
 
-  const COLOR = {Ingreso: 'var(--pg)', Gasto: 'var(--pk)', Ahorro: 'var(--pv)', 'Inversión': 'var(--p-accent)'};
+  const COLOR = {Ingreso: 'var(--pg)', Gasto: 'var(--pk)', Ahorro: 'var(--dk-ahorro, var(--pv))', 'Inversión': 'var(--dk-inversion, var(--p-accent))'};
   dash.draw('dk-hbar', (d) => {
     const c = dash.data('categorias_mes');
     if (c.status !== 'ok' || !Array.isArray(c.data)) { d.replaceChildren(estado(c.status)); return; }
@@ -3099,7 +3119,7 @@ dash.draw('ops-empty', (p) => {
 
   dash.draw('dk-anio', (c) => { c.textContent = String(gg.mesSel()).slice(0, 4) || '—'; });
 
-  const SERIES = [['Ingresos', 'var(--pg)'], ['Gastos', 'var(--pk)'], ['Ahorro', 'var(--pv)'], ['Inversión', 'var(--p-accent)']];
+  const SERIES = [['Ingresos', 'var(--pg)'], ['Gastos', 'var(--pk)'], ['Ahorro', 'var(--dk-ahorro, var(--pv))'], ['Inversión', 'var(--dk-inversion, var(--p-accent))']];
   const iniciales = (sel) => {
     const cl = el('div', 'cl');
     INICIALES[gg.lang()].split('').forEach((x, i) => { const s = el('span', '', x); if (i === sel) s.className = 'cur'; cl.append(s); });
