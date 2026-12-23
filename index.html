@@ -668,6 +668,7 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 .gg-alloc-svg { display: block; width: min(100%, 280px); height: auto; overflow: visible; }
 .gg-alloc-svg .seg { fill: none; stroke-width: 28; }
 .gg-alloc-svg .brd { fill: none; stroke: none; stroke-width: 0.8; stroke-linejoin: round; pointer-events: none; }
+.gg-alloc-svg .som { display: none; pointer-events: none; }
 .gg-alloc-svg .trk { fill: none; stroke: var(--gg-alloc-track); stroke-width: 28; }
 .gg-alloc-svg .lbl { fill: var(--gg-alloc-muted); font: 500 12px var(--gg-font); letter-spacing: .06em; text-transform: uppercase; }
 .gg-alloc-svg .val { fill: var(--gg-alloc-ink); font-family: var(--gg-alloc-num); font-weight: var(--gg-alloc-num-w); font-size: 26px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -832,6 +833,7 @@ html[data-foil] :is(.dk .panel.dark, .dk-login .login-l) {
   color: #1a1722; box-shadow: inset 0 0 0 1px #ffffff8c;
   background: linear-gradient(#ffffff2e, #ffffff00 40%), conic-gradient(from var(--fa, 20deg) at var(--fx, 50%) var(--fy, -14px), var(--gg-foil)); }
 html[data-foil] :is(.dk .panel.dark, .dk-login .login-l)::before { display: none; }
+html[data-foil] .dk .gg-alloc-svg .som { display: inline; }   /* the donut casts a short shadow on the card */
 html[data-foil] .dk .gg-alloc-svg .brd { stroke: #111013; }   /* every slice, and its square in the legend, has a black edge */
 html[data-foil] .dk .gg-alloc-leg .sw { box-shadow: 0 0 0 1px #111013; }
 html[data-foil] .dk .panel.dark :focus-visible { outline-color: #1a1722; }
@@ -2494,6 +2496,7 @@ window.ggAlloc = (function () {
      o: {center: "US$ 1.000", centerLabel: "Total", pct: (n) => "60 %", tiny: "<1 %", key: "real / target", money: (v) => "US$ 600" (hover),
          aria: (a) => text for screen readers, empty: node shown when there is nothing to draw} */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  let nSombra = 0;   // each donut names its own gradient
   function render(host, a, o) {
     if (a.empty) { host.replaceChildren(o.empty); return; }
     const R = 80, C = 2 * Math.PI * R;
@@ -2510,6 +2513,11 @@ window.ggAlloc = (function () {
       return 'M' + pt(r1, from + cut(r1)) + 'A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + pt(r1, from + len - cut(r1)) +
         'L' + pt(r0, from + len - cut(r0)) + 'A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + pt(r0, from + cut(r0)) + 'Z';
     };
+    // A short shadow around the whole ring, outside it. Only Volt shows it (.som in the CSS); L is how far out it reaches
+    const L = 7, F = R + 14 + L, som = 'gg-som-' + (++nSombra);
+    segs += '<g class="som"><defs><radialGradient id="' + som + '" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="' + F + '">' +
+      [[0, .34], [.3, .19], [.62, .07], [1, 0]].map(([k, op]) => '<stop offset="' + ((R + 14 + L * k) / F).toFixed(4) + '" stop-color="#1a1722" stop-opacity="' + op + '"></stop>').join('') +
+      '</radialGradient></defs><circle cx="100" cy="100" r="' + (R + 13.5 + L / 2) + '" fill="none" stroke="url(#' + som + ')" stroke-width="' + (L + 1) + '"></circle></g>';
     a.slices.forEach((x, i) => {
       if (!(x.share > 0)) return;
       const len = x.share * C;
