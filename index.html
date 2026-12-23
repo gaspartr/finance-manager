@@ -667,6 +667,7 @@ html.gg-leyendo .dk [data-refresh] svg { animation: gg-spin .9s linear infinite;
 .gg-alloc-in { display: grid; justify-items: center; gap: 18px; }
 .gg-alloc-svg { display: block; width: min(100%, 280px); height: auto; overflow: visible; }
 .gg-alloc-svg .seg { fill: none; stroke-width: 28; }
+.gg-alloc-svg .brd { fill: none; stroke: none; stroke-width: 0.8; stroke-linejoin: round; pointer-events: none; }
 .gg-alloc-svg .trk { fill: none; stroke: var(--gg-alloc-track); stroke-width: 28; }
 .gg-alloc-svg .lbl { fill: var(--gg-alloc-muted); font: 500 12px var(--gg-font); letter-spacing: .06em; text-transform: uppercase; }
 .gg-alloc-svg .val { fill: var(--gg-alloc-ink); font-family: var(--gg-alloc-num); font-weight: var(--gg-alloc-num-w); font-size: 26px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -823,14 +824,16 @@ html[data-estetica="dusk"] .gg-toast { border-radius: 4px; background: #f3efe8; 
    solid, or on the black outside, so the start of the fan never shows; until it runs, it sits outside the card. */
 :root { --gg-foil: #dfe0ee, #f1c5dc, #cfc4f1, #b8d3f3, #e4eef4, #f5dccb, #dcc6ec, #dfe0ee;
   --gg-foil-tira: linear-gradient(100deg, #f3a9cd, #b9a4f5 36%, #93c1f7 68%, #f7d3b8); }   /* the same hues in a strip, a step stronger: thin lines, small bars and letters */
-/* The composition donut: the hues of the bars in Finances (lilac, mint, blue, pink, cream), a touch stronger so they read on the light card */
+/* The composition donut: the hues of the bars in Finances (lilac, mint, blue, pink, cream). Each slice has a black edge (.brd), so they read on the light card */
 html[data-foil] :is(.dk .panel.dark, .dk-login .login-l) {
   --p-inv-bg: transparent; --p-inv-ink: #1a1722; --p-inv-muted: #48424f; --p-inv-surface: #1a172229; --p-ink: #1a1722; --p-muted: #48424f; --line: #1a172230; --up: #0f5733; --down: #9c1f2b;
-  --gg-alloc-1: #ab8ffa; --gg-alloc-2: #7fdb9c; --gg-alloc-3: #6fadf7; --gg-alloc-4: #f782a9; --gg-alloc-5: #fffaf0; --gg-alloc-track: #1a172229; --gg-alloc-ink: #1a1722; --gg-alloc-muted: #48424f;
+  --gg-alloc-1: #c9b6ff; --gg-alloc-2: #a8e6b8; --gg-alloc-3: #93c1f7; --gg-alloc-4: #f6a8c0; --gg-alloc-5: #f3efe8; --gg-alloc-track: #1a172229; --gg-alloc-ink: #1a1722; --gg-alloc-muted: #48424f;
   --dk-linea: #1a1722; --dk-invertido: #6b5f7c; --dk-grilla: #1a172224; --dk-relleno: .26;
   color: #1a1722; box-shadow: inset 0 0 0 1px #ffffff8c;
   background: linear-gradient(#ffffff2e, #ffffff00 40%), conic-gradient(from var(--fa, 20deg) at var(--fx, 50%) var(--fy, -14px), var(--gg-foil)); }
 html[data-foil] :is(.dk .panel.dark, .dk-login .login-l)::before { display: none; }
+html[data-foil] .dk .gg-alloc-svg .brd { stroke: #111013; }   /* every slice, and its square in the legend, has a black edge */
+html[data-foil] .dk .gg-alloc-leg .sw { box-shadow: 0 0 0 1px #111013; }
 html[data-foil] .dk .panel.dark :focus-visible { outline-color: #1a1722; }
 html[data-foil] .dk .panel.dark .usado .fill { background: #1a1722; animation: none; }   /* it may be hiding the point: full from the start */
 html[data-foil] .dk .panel.dark .flows { background: none; gap: 8px; }
@@ -2497,11 +2500,22 @@ window.ggAlloc = (function () {
     const shown = a.slices.filter((x) => x.share > 0);
     const gap = shown.length > 1 ? 2.5 : 0;      // a thin cut between slices, in the card's own colour
     let at = 0, segs = '';
+    // The edge of one slice, drawn inside it. Only Volt paints it (.brd in the CSS); W is its width
+    const W = 0.8, edge = (from, len) => {
+      const r1 = R + 14 - W / 2, r0 = R - 14 + W / 2;
+      const pt = (r, d) => (100 + r * Math.sin(d / R)).toFixed(2) + ' ' + (100 - r * Math.cos(d / R)).toFixed(2);
+      const ring = (r) => 'M' + pt(r, 0) + 'A' + r + ' ' + r + ' 0 1 1 ' + pt(r, C / 2) + 'A' + r + ' ' + r + ' 0 1 1 ' + pt(r, 0) + 'Z';
+      if (len > C - 0.01) return ring(r1) + ring(r0);
+      const big = len > C / 2 ? 1 : 0, cut = (r) => Math.min(W / 2 * R / r, len / 2);   // the same width on the long and the short side
+      return 'M' + pt(r1, from + cut(r1)) + 'A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + pt(r1, from + len - cut(r1)) +
+        'L' + pt(r0, from + len - cut(r0)) + 'A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + pt(r0, from + cut(r0)) + 'Z';
+    };
     a.slices.forEach((x, i) => {
       if (!(x.share > 0)) return;
       const len = x.share * C;
       segs += '<circle class="seg" cx="100" cy="100" r="' + R + '" style="stroke:var(--gg-alloc-' + (i % 5 + 1) + ')" stroke-dasharray="' +
-        Math.max(len - gap, 0.75).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 100 100)" data-i="' + i + '"></circle>';
+        Math.max(len - gap, 0.75).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 100 100)" data-i="' + i + '"></circle>' +
+        '<path class="brd" d="' + edge(at, Math.max(len - gap, 0.75)) + '"></path>';
       at += len;
     });
     // The total shrinks to fit the hole (about 120 of the 132 units inside the ring)
