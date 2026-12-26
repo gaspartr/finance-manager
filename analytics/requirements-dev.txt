@@ -352,9 +352,9 @@ cryptography==51.0.1 \
     # via
     #   -c requirements.txt
     #   google-auth
-google-auth==2.63.3 \
-    --hash=sha256:20de3285321a509e1497a5bc7e75f35f0bce0fe47f751345b1d2a929d79ea6f0 \
-    --hash=sha256:88963208be0f9c55f54dd7901cbad9c99665be28ef8876a943a8fbaa4e540a4c
+google-auth==2.63.7 \
+    --hash=sha256:98b2b03bdd951e643512e34d3da528c1a7af85d4d2fead61512c3f5a89a3b944 \
+    --hash=sha256:f16b9bebc3ce358cbc1196d2ce052c8aad0742a0ab869ec07f85de586abb6058
     # via
     #   -c requirements.txt
     #   -r requirements.in
